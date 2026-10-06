@@ -4,6 +4,8 @@ import { prisma } from "../prisma";
 import { moduleDelegate } from "../prisma-delegates";
 import { toWire } from "../produksi/produksi.repo";
 import { timeToHHMM } from "../utils";
+import { toWireTimestamp } from "../timezone";
+import { jakartaDayRange } from "../timezone";
 
 /** Dashboard aggregates — mirrors csServices `dashboard.service` / `dashboard.repo`. */
 
@@ -58,15 +60,7 @@ interface AggregateRow {
 
 /** Inclusive [gte, lt) range on `createdAt` for a `YYYY-MM-DD` filter pair. */
 function dateRange(dateFrom?: string, dateTo?: string): Record<string, Date> | undefined {
-  if (!dateFrom && !dateTo) return undefined;
-  const range: Record<string, Date> = {};
-  if (dateFrom) range.gte = new Date(`${dateFrom}T00:00:00.000Z`);
-  if (dateTo) {
-    const next = new Date(`${dateTo}T00:00:00.000Z`);
-    next.setUTCDate(next.getUTCDate() + 1);
-    range.lt = next;
-  }
-  return range;
+  return jakartaDayRange(dateFrom, dateTo);
 }
 
 async function aggregate(moduleKey: ModuleKey, dateFrom?: string, dateTo?: string): Promise<AggregateRow | null> {
@@ -257,7 +251,7 @@ async function recentActivities(
         finishGood: Number(row[info.fgField] ?? 0),
         timeStart: timeToHHMM(row.timeStart as Date | string | null),
         timeEnd: timeToHHMM(row.timeEnd as Date | string | null),
-        createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : (row.createdAt as string | null),
+        createdAt: row.createdAt instanceof Date ? toWireTimestamp(row.createdAt) : (row.createdAt as string | null),
       });
     }
   }

@@ -1,5 +1,6 @@
 import { AppError } from "../http";
 import { normalizeJobdesc } from "../utils";
+import { toWireTimestamp } from "../timezone";
 import * as repo from "./lhp-master.repo";
 import { invalidateKodeIndex } from "./lhp.service";
 import type { KodeWrite, MesinAliasWrite } from "../validation/lhp.schema";
@@ -37,7 +38,7 @@ function toKodeDto(row: Record<string, unknown>): Record<string, unknown> {
     size: row.size,
     className: row.class_name,
     st: row.st === null || row.st === undefined ? null : Number(row.st),
-    updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : row.updated_at,
+    updatedAt: row.updated_at instanceof Date ? toWireTimestamp(row.updated_at) : row.updated_at,
   };
 }
 
@@ -157,7 +158,7 @@ function toAliasDto(row: Record<string, unknown>): Record<string, unknown> {
     area: row.area,
     jobdescNorm: row.jobdesc_norm,
     namaMc: row.nama_mc,
-    updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : row.updated_at,
+    updatedAt: row.updated_at instanceof Date ? toWireTimestamp(row.updated_at) : row.updated_at,
   };
 }
 

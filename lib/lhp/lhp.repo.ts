@@ -1,6 +1,7 @@
 import { LHP_BATCH_SIZE } from "../constants";
 import type { LhpArea, ModuleConfig } from "../constants";
 import { prisma } from "../prisma";
+import { jakartaDayRange } from "../timezone";
 import { moduleDelegate, type ModuleDelegateInfo } from "../prisma-delegates";
 
 /** LHP data repository: reads production rows for LHP areas. */
@@ -27,15 +28,7 @@ function createdAtRange(
   dateFrom?: string,
   dateTo?: string,
 ): Record<string, Date> | undefined {
-  if (!dateFrom && !dateTo) return undefined;
-  const range: Record<string, Date> = {};
-  if (dateFrom) range.gte = new Date(`${dateFrom}T00:00:00.000Z`);
-  if (dateTo) {
-    const next = new Date(`${dateTo}T00:00:00.000Z`);
-    next.setUTCDate(next.getUTCDate() + 1);
-    range.lt = next;
-  }
-  return range;
+  return jakartaDayRange(dateFrom, dateTo);
 }
 
 /**
@@ -59,8 +52,8 @@ function buildWhere(
 
   if (search) {
     where.OR = [
-      ...info.searchFields.map((field) => ({ [field]: { contains: search } })),
-      { operator: { fullName: { contains: search } } },
+      ...info.searchFields.map((field) => ({ [field]: { contains: search, mode: "insensitive" as const } })),
+      { operator: { fullName: { contains: search, mode: "insensitive" as const } } },
     ];
   }
 

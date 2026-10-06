@@ -3,7 +3,7 @@
 Aplikasi konsolidasi dari 4 repo lama (`auth-backend`, `csServices`, `dashboard`,
 `production-entry-website`) menjadi **satu aplikasi Next.js**:
 
-- **Satu backend** — Route Handlers `app/api/**` di atas **satu database MySQL `jfi_db`** (16 tabel).
+- **Satu backend** — Route Handlers `app/api/**` di atas **satu database Postgres (Neon)** (16 tabel).
 - **Satu frontend** dengan **dua area**: `/dashboard/*` (admin) dan `/entry/*` (operator), plus `/login` bersama.
 
 Referensi spesifikasi ada di folder [`final/`](./final) (`spek/backend.md`, `spek/frontend.md`, `KONTEKS.md`, `referensi/`).
@@ -13,14 +13,12 @@ Referensi spesifikasi ada di folder [`final/`](./final) (`spek/backend.md`, `spe
 ```bash
 # 1. Siapkan environment
 cp .env.example .env        # Windows: copy .env.example .env
-#    isi DB_USER / DB_PASSWORD dan JWT_ACCESS_SECRET / JWT_REFRESH_SECRET
+#    isi DATABASE_URL (Neon) dan JWT_ACCESS_SECRET / JWT_REFRESH_SECRET
 
-# 2. Pastikan MySQL 8 berjalan
-
-# 3. (opsional) jalankan migrasi + seed manual
+# 2. (opsional) jalankan migrasi + seed manual
 npm run migrate             # migrasi juga otomatis saat request API pertama
 
-# 4. Jalankan dev server
+# 3. Jalankan dev server
 npm run dev                 # http://localhost:3000
 ```
 
@@ -54,7 +52,7 @@ app/
 └── dashboard/                   # area admin (17 route)
 lib/
 ├── db.ts env.ts http.ts utils.ts constants.ts
-├── migrate.ts migrate-schema.ts migrate-seed.ts bootstrap.ts
+├── migrate.ts bootstrap.ts
 ├── auth/                        # jwt, password, guard, repo, service
 ├── produksi/                    # entry CRUD, dashboard stats/all-data
 ├── lhp/                         # calc, kode, shift, efficiency, service, repo
@@ -69,7 +67,7 @@ Lapisan backend mengikuti kode lama: `route handler → (validation) → service
 
 1. **Dua gaya envelope** — auth `{ status, data }`, cs **flat**. Jangan diseragamkan.
 2. **Path eksternal** `/api/auth/*` dan `/api/cs/produksi/*` dipertahankan.
-3. **Satu DB** `jfi_db`; `id` **signed INT**; FK `operator_id → users(id)`
+3. **Satu DB** (Postgres/Neon); `id` **signed INT**; FK `operator_id → users(id)`
    **ON DELETE SET NULL** (hapus user ≠ hapus data produksi).
 4. **JWT HS256** — access `{ sub, username, role_id, role_name, permissions[] }` (15m),
    refresh `{ sub }` (7d). `permissions = (role ∪ ALLOW) − DENY`.

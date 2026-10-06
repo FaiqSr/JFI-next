@@ -9,7 +9,7 @@
  */
 import "dotenv/config";
 import { PrismaClient, type Prisma } from "@prisma/client";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "../lib/auth/password";
 import { SEED_CHUNK_SIZE } from "../lib/constants";
 import { DEFAULT_ROLES } from "../lib/seed/roles.data";
@@ -30,16 +30,9 @@ function env(key: string, fallback = ""): string {
 }
 
 function buildClient(): PrismaClient {
-  const adapter = new PrismaMariaDb({
-    host: env("DB_HOST", "127.0.0.1"),
-    port: Number(env("DB_PORT", "3306")),
-    user: env("DB_USER"),
-    password: env("DB_PASSWORD") === "" ? undefined : env("DB_PASSWORD"),
-    database: env("DB_NAME", "jfi_db"),
-    connectionLimit: 5,
-    collation: "utf8mb4_unicode_ci",
-  });
-  return new PrismaClient({ adapter });
+  const url = env("DATABASE_URL");
+  if (!url) throw new Error("DATABASE_URL is required to seed the database.");
+  return new PrismaClient({ adapter: new PrismaPg(url) });
 }
 
 /* ─────────────────────────────── roles/permissions ─────────────────────────────── */

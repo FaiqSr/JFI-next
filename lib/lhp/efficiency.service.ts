@@ -1,5 +1,6 @@
 import { LHP_SUMMARY_CAP, MODULES } from "../constants";
 import { timeToHHMM } from "../utils";
+import { toWireTimestamp } from "../timezone";
 import * as repo from "./lhp.repo";
 import * as masterRepo from "./lhp-master.repo";
 import { buildKodeIndex, resolveKode } from "./kode";
@@ -167,7 +168,7 @@ async function buildFlat(
 
     const createdAt =
       row.created_at instanceof Date
-        ? row.created_at.toISOString()
+        ? toWireTimestamp(row.created_at)
         : (row.created_at as string | null);
 
     flat.push({

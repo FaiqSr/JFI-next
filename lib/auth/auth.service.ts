@@ -4,6 +4,7 @@ import { signAccessToken, signRefreshToken, verifyRefreshToken } from "./jwt";
 import * as repo from "./auth.repo";
 import type { AuthUser } from "./guard";
 import { ADMIN_ROLE_NAME } from "../constants";
+import { toWireTimestamp } from "../timezone";
 
 /** Auth domain service — ported from auth-backend `user.service` / `role.service`. */
 
@@ -358,8 +359,8 @@ export async function createRole(input: {
     id,
     name: role?.name ?? input.name,
     description: role?.description ?? null,
-    created_at: role?.created_at ?? new Date(),
-    updated_at: role?.updated_at ?? new Date(),
+    created_at: role?.created_at ?? toWireTimestamp(new Date()) ?? "",
+    updated_at: role?.updated_at ?? toWireTimestamp(new Date()) ?? "",
     permissions: [],
   };
 }

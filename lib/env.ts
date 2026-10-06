@@ -33,14 +33,11 @@ const str = (fallback = "") =>
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 
-  DB_HOST: str("127.0.0.1"),
-  DB_PORT: intish(3306),
-  DB_USER: z.string({ message: "DB_USER is required" }).min(1, "DB_USER is required"),
-  DB_PASSWORD: z
-    .string({ message: "DB_PASSWORD is required" })
-    .min(0)
-    .default(""),
-  DB_NAME: str("jfi_db"),
+  // Neon/Postgres connection string. Required for any DB access; the app lazily
+  // validates env so `next build` (which may run without a DB) still succeeds.
+  DATABASE_URL: z
+    .string({ message: "DATABASE_URL is required" })
+    .min(1, "DATABASE_URL is required"),
 
   JWT_ACCESS_SECRET: z
     .string({ message: "JWT_ACCESS_SECRET is required" })
@@ -82,11 +79,7 @@ export function getEnv(): Env {
 
   const parsed = envSchema.safeParse({
     NODE_ENV: process.env.NODE_ENV,
-    DB_HOST: process.env.DB_HOST,
-    DB_PORT: process.env.DB_PORT,
-    DB_USER: process.env.DB_USER,
-    DB_PASSWORD: process.env.DB_PASSWORD,
-    DB_NAME: process.env.DB_NAME,
+    DATABASE_URL: process.env.DATABASE_URL,
     JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET,
     JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET,
     ACCESS_TOKEN_EXPIRES_IN: process.env.ACCESS_TOKEN_EXPIRES_IN,
@@ -117,7 +110,7 @@ export function getEnv(): Env {
   return cached;
 }
 
-/** True when the app is configured enough to talk to MySQL (used to skip migrate during build). */
+/** True when the app is configured enough to talk to Postgres (used to skip migrate during build). */
 export function hasDatabaseEnv(): boolean {
-  return Boolean(process.env.DB_USER) && Boolean(process.env.JWT_ACCESS_SECRET);
+  return Boolean(process.env.DATABASE_URL) && Boolean(process.env.JWT_ACCESS_SECRET);
 }

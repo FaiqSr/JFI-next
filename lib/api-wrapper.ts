@@ -2,7 +2,7 @@ import { ZodError } from "zod";
 import { ensureBootstrapped } from "./bootstrap";
 import { AppError, readJsonBody, zodIssuesToErrors, type Pagination } from "./http";
 import { ERROR_MESSAGES } from "./constants";
-import { isDuplicateError, isForeignKeyError, type MysqlError } from "./db-errors";
+import { isDuplicateError, isForeignKeyError, type PgError } from "./db-errors";
 import { createApiLog, createErrorLog } from "./log.service";
 import { checkRateLimit, clientIp } from "./rate-limit";
 
@@ -95,7 +95,7 @@ export function withApi(
         createErrorLog({
           message: err instanceof Error ? err.message : String(err),
           stack: err instanceof Error ? err.stack : null,
-          code: (err as MysqlError)?.code ?? null,
+          code: (err as PgError)?.code ?? null,
           route: path,
           method,
         });

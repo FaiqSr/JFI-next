@@ -1,4 +1,5 @@
 import { prisma } from "../prisma";
+import { toWireTimestamp } from "../timezone";
 
 /** Prisma-backed access for auth tables. */
 
@@ -6,8 +7,8 @@ export interface RoleRow {
   id: number;
   name: string;
   description: string | null;
-  created_at: Date | string;
-  updated_at: Date | string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface UserRow {
@@ -18,16 +19,16 @@ export interface UserRow {
   role_id: number;
   role_name: string;
   is_active: number;
-  created_at: Date | string;
-  updated_at: Date | string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface PermissionRow {
   id: number;
   code: string;
   description: string | null;
-  created_at: Date | string;
-  updated_at: Date | string;
+  created_at: string;
+  updated_at: string;
 }
 
 /**
@@ -53,8 +54,8 @@ function toUserRow(u: {
     role_id: u.roleId,
     role_name: u.role.name,
     is_active: u.isActive ? 1 : 0,
-    created_at: u.createdAt,
-    updated_at: u.updatedAt,
+    created_at: toWireTimestamp(u.createdAt) ?? "",
+    updated_at: toWireTimestamp(u.updatedAt) ?? "",
   };
 }
 
@@ -69,8 +70,8 @@ function toRoleRow(r: {
     id: r.id,
     name: r.name,
     description: r.description,
-    created_at: r.createdAt,
-    updated_at: r.updatedAt,
+    created_at: toWireTimestamp(r.createdAt) ?? "",
+    updated_at: toWireTimestamp(r.updatedAt) ?? "",
   };
 }
 
@@ -85,8 +86,8 @@ function toPermissionRow(p: {
     id: p.id,
     code: p.code,
     description: p.description,
-    created_at: p.createdAt,
-    updated_at: p.updatedAt,
+    created_at: toWireTimestamp(p.createdAt) ?? "",
+    updated_at: toWireTimestamp(p.updatedAt) ?? "",
   };
 }
 
@@ -151,8 +152,8 @@ export interface UserListRow {
   role_id: number;
   role_name: string;
   is_active: number;
-  created_at: Date | string;
-  updated_at: Date | string;
+  created_at: string;
+  updated_at: string;
 }
 
 export async function listUsers(params: {
@@ -163,9 +164,9 @@ export async function listUsers(params: {
   const where = params.search
     ? {
         OR: [
-          { username: { contains: params.search } },
-          { fullName: { contains: params.search } },
-          { role: { name: { contains: params.search } } },
+          { username: { contains: params.search, mode: "insensitive" as const } },
+          { fullName: { contains: params.search, mode: "insensitive" as const } },
+          { role: { name: { contains: params.search, mode: "insensitive" as const } } },
         ],
       }
     : {};
@@ -189,8 +190,8 @@ export async function listUsers(params: {
       role_id: u.roleId,
       role_name: u.role.name,
       is_active: u.isActive ? 1 : 0,
-      created_at: u.createdAt,
-      updated_at: u.updatedAt,
+      created_at: toWireTimestamp(u.createdAt) ?? "",
+      updated_at: toWireTimestamp(u.updatedAt) ?? "",
     })),
     total,
   };
@@ -288,7 +289,7 @@ export async function listRoles(params: {
   offset: number;
 }): Promise<{ rows: RoleRow[]; total: number }> {
   const where = params.search
-    ? { OR: [{ name: { contains: params.search } }, { description: { contains: params.search } }] }
+    ? { OR: [{ name: { contains: params.search, mode: "insensitive" as const } }, { description: { contains: params.search, mode: "insensitive" as const } }] }
     : {};
 
   const [total, rows] = await Promise.all([

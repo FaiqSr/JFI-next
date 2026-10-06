@@ -1,4 +1,5 @@
 /** Shared primitive helpers: pagination parsing, date filters, string normalisation. */
+import { toWireTimestamp } from "./timezone";
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const MONTH_RE = /^\d{4}-\d{2}$/;
@@ -141,7 +142,7 @@ export function timeToHHMM(value: string | Date | null | undefined): string | nu
 /** ISO date (YYYY-MM-DD) from a Date or date string. */
 export function toDateOnly(value: Date | string | null | undefined): string | null {
   if (!value) return null;
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (value instanceof Date) return toWireTimestamp(value)?.slice(0, 10) ?? null;
   const s = String(value);
   if (s.includes("T")) return s.slice(0, 10);
   return s.slice(0, 10);

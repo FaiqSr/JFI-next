@@ -1,5 +1,7 @@
 import type { ModuleConfig } from "../constants";
 import { timeToHHMM } from "../utils";
+import { toWireTimestamp } from "../timezone";
+import { jakartaDayRange } from "../timezone";
 import { prisma } from "../prisma";
 import { moduleDelegate, toPrismaData } from "../prisma-delegates";
 
@@ -115,7 +117,7 @@ export function toWire(row: Record<string, unknown>): EntryRow {
     if (TIME_WIRE_KEYS.has(field)) {
       out[wireKey] = timeToHHMM(value as Date | string | null);
     } else if (field === "createdAt") {
-      out[wireKey] = value instanceof Date ? value.toISOString() : value;
+      out[wireKey] = value instanceof Date ? toWireTimestamp(value) : value;
     } else if (field === "operatorId") {
       out.operatorId = value === null || value === undefined ? null : Number(value);
     } else if (field === "operator_full_name") {
@@ -184,21 +186,15 @@ function listWhere(
 
   if (params.search) {
     const clauses = [
-      ...info.searchFields.map((field) => ({ [field]: { contains: params.search } })),
-      { operator: { fullName: { contains: params.search } } },
+      ...info.searchFields.map((field) => ({ [field]: { contains: params.search, mode: "insensitive" as const } })),
+      { operator: { fullName: { contains: params.search, mode: "insensitive" as const } } },
     ];
     where.OR = clauses;
   }
 
   if (params.dateFrom || params.dateTo) {
-    const createdAt: Record<string, Date> = {};
-    if (params.dateFrom) createdAt.gte = new Date(`${params.dateFrom}T00:00:00.000Z`);
-    if (params.dateTo) {
-      const next = new Date(`${params.dateTo}T00:00:00.000Z`);
-      next.setUTCDate(next.getUTCDate() + 1);
-      createdAt.lt = next;
-    }
-    where.createdAt = createdAt;
+    const createdAt = jakartaDayRange(params.dateFrom, params.dateTo);
+    if (createdAt) where.createdAt = createdAt;
   }
 
   return where;

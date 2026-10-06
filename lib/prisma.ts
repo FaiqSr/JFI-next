@@ -1,33 +1,22 @@
 /**
- * Prisma client singleton backed by the MariaDB driver adapter.
+ * Prisma client singleton backed by the Postgres driver adapter (Neon).
  *
- * Prisma 7 removed the Rust query engine; the client talks to MySQL through
- * `@prisma/adapter-mariadb`. The adapter is built from the same `DB_*` env
- * values the rest of the app uses (so `DATABASE_URL` is not required at
- * runtime — only the Prisma CLI reads it, via prisma.config.ts).
+ * Prisma 7 removed the Rust query engine; the client talks to Postgres through
+ * `@prisma/adapter-pg`. The adapter is built from `DATABASE_URL`, the same value
+ * the Prisma CLI reads via prisma.config.ts.
  *
  * The instance is cached on `globalThis` so Next.js hot-reload does not open a
  * new pool on every edit.
  */
 import { PrismaClient } from "@prisma/client";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { getEnv } from "./env";
 
 function createClient(): PrismaClient {
   const env = getEnv();
-  const adapter = new PrismaMariaDb({
-    host: env.DB_HOST,
-    port: env.DB_PORT,
-    user: env.DB_USER,
-    // An empty string makes the driver authenticate with a password; `undefined`
-    // correctly connects to a passwordless account (same fix as the old mysql2 pool).
-    password: env.DB_PASSWORD === "" ? undefined : env.DB_PASSWORD,
-    database: env.DB_NAME,
-    connectionLimit: 10,
-    // The MariaDB driver wants `collation`, not `charset`, when given a collation name.
-    collation: "utf8mb4_unicode_ci",
-  });
-
+  // `PrismaPg` accepts a connection string directly and manages the pool.
+  // Neon's pooled endpoint (…-pooler…) is safe for serverless.
+  const adapter = new PrismaPg(env.DATABASE_URL);
   return new PrismaClient({ adapter });
 }
 
@@ -35,7 +24,7 @@ const globalForPrisma = globalThis as unknown as { __jfiPrisma?: PrismaClient };
 
 /**
  * Lazily creates the client. Nothing connects until the first query, so build
- * time (no DB env) stays safe — mirrors the old lazy mysql2 pool.
+ * time (no DB env) stays safe — mirrors the old lazy connection pool.
  */
 export function getPrisma(): PrismaClient {
   if (!globalForPrisma.__jfiPrisma) {

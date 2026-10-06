@@ -32,12 +32,12 @@ export async function listKode(params: {
   const where: Record<string, unknown> = { area: params.area };
   if (params.search) {
     where.OR = [
-      { kode: { contains: params.search } },
-      { sizeNorm: { contains: params.search } },
-      { proses: { contains: params.search } },
-      { namaMc: { contains: params.search } },
-      { size: { contains: params.search } },
-      { className: { contains: params.search } },
+      { kode: { contains: params.search, mode: "insensitive" as const } },
+      { sizeNorm: { contains: params.search, mode: "insensitive" as const } },
+      { proses: { contains: params.search, mode: "insensitive" as const } },
+      { namaMc: { contains: params.search, mode: "insensitive" as const } },
+      { size: { contains: params.search, mode: "insensitive" as const } },
+      { className: { contains: params.search, mode: "insensitive" as const } },
     ];
   }
 
@@ -193,8 +193,8 @@ export async function listAlias(params: {
   const where: Record<string, unknown> = { area: params.area };
   if (params.search) {
     where.OR = [
-      { jobdescNorm: { contains: params.search } },
-      { namaMc: { contains: params.search } },
+      { jobdescNorm: { contains: params.search, mode: "insensitive" as const } },
+      { namaMc: { contains: params.search, mode: "insensitive" as const } },
     ];
   }
 
@@ -296,7 +296,7 @@ export async function masterCatalog(
       namaMc: { not: "" },
       size: { not: "" },
       sizeNorm: { not: "", notIn: ["NSTD"] },
-      NOT: { namaMc: { contains: "-NSTD" } },
+      NOT: { namaMc: { contains: "-NSTD", mode: "insensitive" as const } },
     },
     select: { namaMc: true, size: true },
     orderBy: { namaMc: "asc" },

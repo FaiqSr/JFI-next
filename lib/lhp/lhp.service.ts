@@ -8,6 +8,7 @@ import {
   type LhpArea,
 } from "../constants";
 import { isValidDate, timeToHHMM } from "../utils";
+import { toWireTimestamp } from "../timezone";
 import * as repo from "./lhp.repo";
 import * as masterRepo from "./lhp-master.repo";
 import { buildKodeIndex, resolveKode, prosesFromProductName, type KodeIndex } from "./kode";
@@ -160,7 +161,7 @@ function buildRow(
       ? null
       : Number(source.operator_id);
   const createdAt = source.created_at instanceof Date
-    ? source.created_at.toISOString()
+    ? toWireTimestamp(source.created_at)
     : (source.created_at as string | null);
 
   return {

@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { toWireTimestamp } from "./timezone";
 
 /** Log reader service (keyset pagination) — mirrors csServices `log.service` reads. */
 
@@ -76,7 +77,7 @@ function logDelegate(table: LogTable) {
 function toWire(table: LogTable, row: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(row)) {
-    out[camel(key)] = value instanceof Date ? value.toISOString() : value;
+    out[camel(key)] = value instanceof Date ? toWireTimestamp(value) : value;
   }
   if (table === "api") {
     // Body columns default to null (never populated unless API_LOG_BODIES=true).

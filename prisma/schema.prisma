@@ -1,14 +1,20 @@
-// Prisma schema for `jfi_db` (16 tables).
+// Prisma schema for the Neon Postgres database `neondb` (16 tables).
 //
-// Mirrors lib/migrate-schema.ts 1:1. Every model keeps the original table name
-// via @@map / @map so the physical database is untouched by this migration.
+// Converted from the original MySQL/MariaDB schema. Table/column names are kept
+// identical via @@map / @map so the repositories and the legacy wire contract are
+// untouched by the engine migration.
 //
-// Type mapping notes:
-//   - TINYINT(1)  -> Boolean  (is_active, is_confirmed, ...)
-//   - JSON        -> Json?    (log tables)
-//   - DECIMAL     -> Decimal  (cs_kode_lhp.st) — read with .toNumber()
-//   - TIME        -> DateTime @db.Time(0) — read as Date; formatted by timeToHHMM
-//   - TIMESTAMP   -> DateTime @db.Timestamp(0)
+// Type mapping notes (MySQL -> Postgres):
+//   - TINYINT(1)      -> Boolean            (is_active, is_confirmed, ...)
+//   - TINYINT         -> SmallInt           (shift)
+//   - TIMESTAMP       -> Timestamptz(0)     (created_at/updated_at)
+//   - TIME            -> Time(0)            (time_start/time_end)
+//   - JSON            -> JsonB              (log tables)
+//   - DECIMAL(10,6)   -> Decimal(10,6)      (cs_kode_lhp.st) — read with .toNumber()
+//   - AUTO_INCREMENT  -> serial (autoincrement())
+//
+// Timestamptz is deliberate: the app renders dates as `toISOString().slice(0,10)`
+// and times as `timeToHHMM`, so it needs tz-independent instants.
 
 generator client {
   provider = "prisma-client-js"
@@ -16,7 +22,7 @@ generator client {
 
 // The connection URL lives in prisma.config.ts (Prisma 7 removed `url` here).
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 /* ─────────────────────────────── auth ─────────────────────────────── */
@@ -25,8 +31,8 @@ model Role {
   id          Int      @id @default(autoincrement())
   name        String   @unique(map: "uq_roles_name") @db.VarChar(50)
   description String?  @db.VarChar(255)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(0)
 
   users           User[]
   rolePermissions RolePermission[]
@@ -41,8 +47,8 @@ model User {
   fullName  String   @map("full_name") @db.VarChar(150)
   roleId    Int      @map("role_id")
   isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(0)
 
   role        Role                   @relation(fields: [roleId], references: [id], onDelete: Restrict, map: "fk_users_role")
   overrides   UserPermissionOverride[]
@@ -61,8 +67,8 @@ model Permission {
   id          Int      @id @default(autoincrement())
   code        String   @unique(map: "uq_permissions_code") @db.VarChar(100)
   description String?  @db.VarChar(255)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(0)
 
   rolePermissions RolePermission[]
   overrides       UserPermissionOverride[]
@@ -86,8 +92,8 @@ model UserPermissionOverride {
   userId       Int      @map("user_id")
   permissionId Int      @map("permission_id")
   effect       Effect
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(0)
 
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_user_permission_overrides_user")
   permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade, map: "fk_user_permission_overrides_permission")
@@ -126,10 +132,10 @@ model TblRingSatu {
   checkingF      Int?     @map("checking_f")
   finishGoodFg   Int?     @map("finish_good_fg")
   reject         Int?
-  shift          Int?     @db.TinyInt
+  shift          Int?     @db.SmallInt
   materialNoted  String?  @map("material_noted") @db.Text
   operatorId     Int?     @map("operator_id")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
 
   operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_ring_satu_operator")
 
@@ -160,10 +166,10 @@ model TblRingDua {
   checkingF      Int?     @map("checking_f")
   finishGoodFg   Int?     @map("finish_good_fg")
   reject         Int?
-  shift          Int?     @db.TinyInt
+  shift          Int?     @db.SmallInt
   materialNoted  String?  @map("material_noted") @db.Text
   operatorId     Int?     @map("operator_id")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
 
   operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_ring_dua_operator")
 
@@ -194,10 +200,10 @@ model TblRingTiga {
   checkingF      Int?     @map("checking_f")
   finishGoodFg   Int?     @map("finish_good_fg")
   reject         Int?
-  shift          Int?     @db.TinyInt
+  shift          Int?     @db.SmallInt
   materialNoted  String?  @map("material_noted") @db.Text
   operatorId     Int?     @map("operator_id")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
 
   operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_ring_tiga_operator")
 
@@ -228,9 +234,9 @@ model TblDjg {
   notedSizeOdId  String?  @map("noted_size_od_id") @db.Text
   materialNoted  String?  @map("material_noted") @db.Text
   reject         Int?
-  shift          Int?     @db.TinyInt
+  shift          Int?     @db.SmallInt
   operatorId     Int?     @map("operator_id")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
 
   operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_djg_operator")
 
@@ -265,9 +271,9 @@ model TblSe {
   checkingF      Int?     @map("checking_f")
   finishGoodFg   Int?     @map("finish_good_fg")
   reject         Int?
-  shift          Int?     @db.TinyInt
+  shift          Int?     @db.SmallInt
   operatorId     Int?     @map("operator_id")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
 
   operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_se_operator")
 
@@ -300,9 +306,9 @@ model TblGnm {
   checkingF      Int?     @map("checking_f")
   finishGoodFg   Int?     @map("finish_good_fg")
   reject         Int?
-  shift          Int?     @db.TinyInt
+  shift          Int?     @db.SmallInt
   operatorId     Int?     @map("operator_id")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
 
   operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_gnm_operator")
 
@@ -320,9 +326,9 @@ model TblApiLog {
   statusCode   Int      @map("status_code")
   durationMs   Int      @map("duration_ms")
   ip           String?  @db.VarChar(64)
-  requestBody  Json?    @map("request_body")
-  responseBody Json?    @map("response_body")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  requestBody  Json?    @map("request_body") @db.JsonB
+  responseBody Json?    @map("response_body") @db.JsonB
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
 
   @@index([createdAt], map: "idx_tbl_api_logs_created_at")
   @@map("tbl_api_logs")
@@ -335,8 +341,8 @@ model TblErrorLog {
   code        String?  @db.VarChar(50)
   route       String?  @db.VarChar(255)
   method      String?  @db.VarChar(10)
-  requestBody Json?    @map("request_body")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  requestBody Json?    @map("request_body") @db.JsonB
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
 
   @@index([createdAt], map: "idx_tbl_error_logs_created_at")
   @@map("tbl_error_logs")
@@ -347,10 +353,10 @@ model TblAuditLog {
   tableName String   @map("table_name") @db.VarChar(100)
   action    String   @db.VarChar(10)
   recordId  Int?     @map("record_id")
-  oldData   Json?    @map("old_data")
-  newData   Json?    @map("new_data")
+  oldData   Json?    @map("old_data") @db.JsonB
+  newData   Json?    @map("new_data") @db.JsonB
   actor     String?  @db.VarChar(255)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
 
   @@index([createdAt], map: "idx_tbl_audit_logs_created_at")
   @@map("tbl_audit_logs")
@@ -367,7 +373,7 @@ model CsKodeLhp {
   size      String   @default("") @db.VarChar(60)
   className String?  @map("class_name") @db.VarChar(60)
   st        Decimal? @db.Decimal(10, 6)
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(0)
 
   @@id([area, kode, sizeNorm, proses])
   @@index([area, namaMc, sizeNorm, proses], map: "idx_kode_lhp_lookup")
@@ -378,7 +384,7 @@ model CsMesinAlias {
   area         String   @db.VarChar(10)
   jobdescNorm  String   @map("jobdesc_norm") @db.VarChar(80)
   namaMc       String   @map("nama_mc") @db.VarChar(60)
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(0)
 
   @@id([area, jobdescNorm])
   @@map("cs_mesin_alias")
