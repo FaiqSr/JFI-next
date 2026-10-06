@@ -284,7 +284,6 @@ const aliasRows = MESIN_ALIAS_SOURCE.map((a) => ({
   area: a.area,
   jobdescNorm: normalizeJobdesc(a.jobdesc),
   namaMc: a.namaMc,
-  isConfirmed: a.isConfirmed,
 }));
 
 const aliasLines = [
@@ -306,14 +305,13 @@ const aliasLines = [
   "  area: LhpArea;",
   "  jobdescNorm: string;",
   "  namaMc: string;",
-  "  isConfirmed: boolean;",
   "}",
   "",
   "export const MESIN_ALIAS_SEED: MesinAliasSeedRow[] = [",
 ];
 for (const a of aliasRows) {
   aliasLines.push(
-    `  { area: ${JSON.stringify(a.area)}, jobdescNorm: ${JSON.stringify(a.jobdescNorm)}, namaMc: ${JSON.stringify(a.namaMc)}, isConfirmed: ${a.isConfirmed} },`,
+    `  { area: ${JSON.stringify(a.area)}, jobdescNorm: ${JSON.stringify(a.jobdescNorm)}, namaMc: ${JSON.stringify(a.namaMc)} },`,
   );
 }
 aliasLines.push("];", "");
@@ -328,5 +326,5 @@ for (const name of reportOrder) {
 console.log(`total ${totalRows} rows / ${totalUnique} unique / ${totalConflicts} conflicts`);
 console.log(`wrote ${SEED_OUT}`);
 console.log(`wrote ${join(MASTERS, "duplicates.txt")}`);
-console.log(`mesin alias: ${aliasRows.length} rows (${aliasRows.filter((a) => a.isConfirmed).length} confirmed)`);
+console.log(`mesin alias: ${aliasRows.length} rows`);
 console.log(`wrote ${ALIAS_OUT}`);

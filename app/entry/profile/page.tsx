@@ -57,10 +57,11 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="w-full">
       <PageHeader
         title="Profil Saya"
-        subtitle="Kelola informasi akun dan sandi"
+        eyebrow="Akun"
+        subtitle="Kelola informasi akun dan sandi."
         action={
           <Link
             href="/entry"
@@ -92,7 +93,7 @@ export default function ProfilePage() {
               className="w-full rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-2 text-sm text-zinc-500"
             />
           </div>
-          <div className="col-span-2">
+          <div className="col-span-1 sm:col-span-2">
             <label htmlFor="fullName" className="mb-1 block text-xs font-medium text-zinc-600">
               Nama Lengkap
             </label>
@@ -130,7 +131,7 @@ export default function ProfilePage() {
               className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900"
             />
           </div>
-          <p className="col-span-2 text-xs text-zinc-500">Kosongkan bila tidak ingin mengganti sandi.</p>
+          <p className="col-span-1 text-xs text-zinc-500 sm:col-span-2">Kosongkan bila tidak ingin mengganti sandi.</p>
         </FormCard>
 
         <button

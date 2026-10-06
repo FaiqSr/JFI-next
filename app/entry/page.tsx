@@ -28,7 +28,7 @@ export default function EntryLanding() {
   const { user, signOut } = useSession();
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4 py-5 sm:py-8">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
       {user ? (
         <div className="flex w-full items-center justify-between gap-2">
           <span className="truncate rounded-full bg-white px-3 py-1 text-xs font-semibold text-zinc-700 shadow-sm">
@@ -44,9 +44,12 @@ export default function EntryLanding() {
         </div>
       ) : null}
 
-      <div className="flex flex-1 flex-col items-center justify-center py-8">
-        <EntryLogo size={200} />
-        <span className="mt-4 rounded-full bg-white px-5 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-zinc-700 shadow-sm">
+      <div className="flex flex-1 flex-col items-center justify-center py-6">
+        <EntryLogo size={180} />
+        <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">
+          JEIL FAJAR INDONESIA
+        </p>
+        <span className="mt-2 rounded-full bg-white px-5 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-zinc-700 shadow-sm">
           Work Sheet
         </span>
 

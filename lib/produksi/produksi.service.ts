@@ -115,6 +115,11 @@ export async function updateEntry(
   const createSchema = MODULE_SCHEMAS[module.slug];
   createSchema.parse(merged);
 
+  // `existing` was already loaded above, so the record is known to exist. An
+  // update with no writable columns (every submitted field was dropped) is a
+  // legitimate no-op — do NOT report it as "record not found".
+  if (Object.keys(values).length === 0) return;
+
   const affected = await repo.updateEntry(module, id, values);
   if (affected === 0) throw new AppError(`${module.label} record not found`, 404);
 

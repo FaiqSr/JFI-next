@@ -83,11 +83,11 @@ Lapisan backend mengikuti kode lama: `route handler → (validation) → service
 
 ## Catatan penting
 
-- **Seed `cs_kode_lhp`**: seeder menyertakan marker digest sha256 (`source='seed_meta'`)
-  agar reseed idempoten; baris `manual` tidak pernah tertimpa. Data seed di
-  `lib/seed/kode-lhp.data.ts` diregenerasi secara deterministik mengikuti distribusi
-  area yang didokumentasikan (RING_1 532, RING_2 778, RING_3 815, SE 848). Untuk data
-  plant yang sesungguhnya, ganti modul ini dengan dump resmi lalu jalankan `npm run migrate`.
+- **Seed `cs_kode_lhp`**: seeder memakai guard jumlah baris per area — area yang sudah
+  terisi tidak pernah ditimpa, sehingga suntingan admin awet dan seed tetap idempoten.
+  Data seed di `lib/seed/kode-lhp.data.ts` diregenerasi secara deterministik mengikuti
+  distribusi area yang didokumentasikan (RING_1 529, RING_2 778, RING_3 815, SE 847). Untuk
+  data plant yang sesungguhnya, ganti modul ini dengan dump resmi lalu jalankan `npm run migrate`.
 - **Rate limit** heavy aktif di: `dashboard/all-data`, `lhp/export`, `lhp/efficiency/*`, `logs*`.
 - **Auto-refresh 30 detik** hanya untuk stats di halaman Overview.
 - **Draft autosave** form entry memakai kunci `jfi.entry.{ring1..3}.v5`, `se.v4`, `djg.v2`, `gnm.v1`.

@@ -18,23 +18,21 @@ const EMPTY_FORM = {
   size: "",
   className: "",
   st: "",
-  isActive: true,
 };
 
 const PAGE_SIZE = 25;
 
 /**
  * Visible table columns, mirroring the owner's master export header
- * (Kode · Nama MC · SIZE · PROSES PRODUKSI · ST) plus the two operational
- * columns (Sumber/Aktif) and the Aksi column for managers.
- * `Size Norm` and `Class` stay in the DB/form (part of the composite key) but
- * are intentionally not shown.
+ * (Kode · Nama MC · SIZE · PROSES PRODUKSI · ST) plus the Aksi column for
+ * managers. `Size Norm` and `Class` stay in the DB/form (part of the composite
+ * key) but are intentionally not shown.
  */
 function COLUMNS(canManage: boolean): string[] {
-  return ["Kode", "Nama MC", "Size", "Proses Produksi", "ST", "Sumber", "Aktif", ...(canManage ? ["Aksi"] : [])];
+  return ["Kode", "Nama MC", "Size", "Proses Produksi", "ST", ...(canManage ? ["Aksi"] : [])];
 }
 
-/** Master KODE LHP (Tabel Effisien) CRUD â€” composite key in the body. */
+/** Master KODE LHP (Tabel Effisien) CRUD” composite key in the body. */
 export default function MasterKodePage() {
   const { user } = useSession();
   const foremanArea = user ? foremanAreaOfRole(user.role_name) : null;
@@ -97,7 +95,6 @@ export default function MasterKodePage() {
       size: row.size,
       className: row.className ?? "",
       st: row.st === null ? "" : String(row.st),
-      isActive: row.isActive,
     });
     setFormError(null);
     setFormOpen(true);
@@ -118,7 +115,6 @@ export default function MasterKodePage() {
       size: form.size,
       className: form.className || null,
       st,
-      isActive: form.isActive,
     };
 
     setSaving(true);
@@ -232,8 +228,6 @@ export default function MasterKodePage() {
                   <td className="table-cell">{row.size}</td>
                   <td className="table-cell">{row.proses || "-"}</td>
                   <td className="table-cell tabular-nums">{row.st ?? "-"}</td>
-                  <td className="table-cell tabular-nums text-slate-500">{row.source}</td>
-                  <td className="table-cell">{row.isActive ? "Ya" : "Tidak"}</td>
                   {canManage ? (
                     <td className="table-cell">
                       <div className="flex gap-1.5">
@@ -278,10 +272,6 @@ export default function MasterKodePage() {
           <Field label="Size" value={form.size} onChange={(v) => setForm((f) => ({ ...f, size: v }))} />
           <Field label="Class" value={form.className} onChange={(v) => setForm((f) => ({ ...f, className: v }))} />
           <Field label="Standard Time (ST)" value={form.st} onChange={(v) => setForm((f) => ({ ...f, st: v }))} />
-          <label className="col-span-1 flex items-center gap-2 pt-5 text-sm text-zinc-700">
-            <input type="checkbox" checked={form.isActive} onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))} />
-            Aktif
-          </label>
         </div>
         <p className="mt-3 text-[11px] text-zinc-400">Area: {area}. Area tidak dapat diubah saat edit.</p>
       </Modal>

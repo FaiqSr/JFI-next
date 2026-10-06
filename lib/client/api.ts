@@ -352,6 +352,10 @@ export async function updateMesinAlias(
   return writeJson("/api/cs/produksi/lhp/master/mesin-alias", "PUT", { key, data });
 }
 
+export async function deleteMesinAlias(key: Record<string, unknown>): Promise<PostOutcome> {
+  return writeJson("/api/cs/produksi/lhp/master/mesin-alias", "DELETE", key);
+}
+
 /* ─────────────────────────────── logs ─────────────────────────────── */
 
 export async function getLogs(

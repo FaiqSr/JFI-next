@@ -57,7 +57,7 @@ interface DataTableProps<T> {
   onRowsChange?: (rows: T[]) => void;
 }
 
-const PAGE_SIZE_OPTIONS = [10, 15, 25, 50, 100];
+const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
 
 /**
  * Server-side data panel: identity strip, date/search controls, Excel export,
@@ -96,7 +96,7 @@ export function DataTable<T extends Record<string, unknown>>({
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
+  const [pageSize, setPageSize] = useState(10);
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortAsc, setSortAsc] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -421,13 +421,13 @@ export function DataTable<T extends Record<string, unknown>>({
             <strong className="font-bold text-slate-800">{total.toLocaleString("id-ID")}</strong>
           </p>
           <label className="flex items-center gap-2">
-            <span className="field-label">Baris</span>
             <select
               value={pageSize}
               onChange={(e) => {
                 setPageSize(Number(e.target.value));
                 setPage(1);
               }}
+              aria-label="Jumlah baris per halaman"
               className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs font-bold text-slate-700 outline-none transition-colors focus:border-slate-500"
             >
               {PAGE_SIZE_OPTIONS.map((n) => (

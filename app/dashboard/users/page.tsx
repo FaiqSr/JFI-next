@@ -315,7 +315,7 @@ export default function UsersPage() {
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-600">Role *</label>
             <select value={form.role_id} onChange={(e) => setForm((f) => ({ ...f, role_id: e.target.value }))} className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
-              <option value="">â€” Pilih role â€”</option>
+              <option value="">â€” Pilih role”</option>
               {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
           </div>
@@ -324,7 +324,7 @@ export default function UsersPage() {
 
       <Modal
         open={Boolean(overrideTarget)}
-        title={`Override Izin â€” ${overrideTarget?.username ?? ""}`}
+        title={`Override Izin” ${overrideTarget?.username ?? ""}`}
         onClose={() => setOverrideTarget(null)}
         wide
         footer={

@@ -56,7 +56,6 @@ export const KODE_WRITE_SCHEMA = z.object({
   size: z.string().optional(),
   className: z.string().nullable().optional(),
   st: z.union([z.number(), z.null()]).optional(),
-  isActive: z.boolean().optional(),
 });
 
 export const KODE_UPDATE_SCHEMA = z.object({
@@ -75,7 +74,6 @@ export const MESIN_ALIAS_WRITE_SCHEMA = z.object({
   jobdesc: z.string().optional(),
   jobdescNorm: z.string().optional(),
   namaMc: z.string().optional(),
-  isConfirmed: z.boolean().optional(),
 });
 
 export const MESIN_ALIAS_UPDATE_SCHEMA = z.object({

@@ -30,7 +30,7 @@ export function SelectField({
 }: SelectFieldProps) {
   const noneSelected = options[0]?.value === value && value !== "";
   return (
-    <label className={`block ${fullWidth ? "col-span-2" : ""}`}>
+    <label className={`block ${fullWidth ? "sm:col-span-2" : ""}`}>
       <span className="mb-1 block text-sm font-medium text-slate-700">
         {label}
         {required ? <span className="ml-0.5 text-red-500">*</span> : null}

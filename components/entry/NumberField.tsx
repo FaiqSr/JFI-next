@@ -23,7 +23,7 @@ export function NumberField({
   fullWidth = false,
 }: NumberFieldProps) {
   return (
-    <label className={`block ${fullWidth ? "col-span-2" : ""}`}>
+    <label className={`block ${fullWidth ? "sm:col-span-2" : ""}`}>
       <span className="mb-1 block text-sm font-medium text-slate-700">
         {label}
         {required ? <span className="ml-0.5 text-red-500">*</span> : null}

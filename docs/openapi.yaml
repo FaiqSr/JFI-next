@@ -1,0 +1,2036 @@
+openapi: 3.0.3
+
+info:
+  title: JFI Production Tracking API
+  version: 1.0.0
+  description: |
+    Dokumentasi API untuk server Next.js **JFI — Sistem Tracking Produksi**.
+
+    Menggabungkan dua grup endpoint dari backend lama ke satu aplikasi
+    (Route Handlers Next.js) di atas satu database `jfi_db`:
+
+    | Grup | Base path | Envelope |
+    |---|---|---|
+    | Auth | `/api/auth/*` | `{ status, data, message?, pagination? }` |
+    | CS / Produksi | `/api/cs/produksi/*` | **flat** `{ data, ... }` (tanpa `status`) |
+
+    **Penting — dua bentuk envelope berbeda dan SENGAJA tidak diseragamkan**
+    agar klien lama tetap berjalan:
+
+    * **Auth envelope**
+      * sukses: `{ "status": 0, "data": <payload>, "message"?: string, "pagination"?: Pagination }`
+      * error: `{ "status": <httpStatus>, "message": string, "errors"?: FieldError[] }`
+    * **CS envelope (flat)**
+      * sukses: `{ "data"?: ..., "pagination"?: Pagination, "message"?: string }` — tanpa `status`
+      * error: `{ "message": string, "errors"?: FieldError[] }` — tanpa `status`
+
+    **Autentikasi** memakai JWT Bearer (`Authorization: Bearer <accessToken>`).
+    Access token diperoleh dari `POST /api/auth/user/login`, diperbarui dengan
+    `POST /api/auth/user/now/refresh`.
+
+    **Rate limit** (per IP, hanya saat `RATE_LIMIT_DISABLED` tidak `true`):
+    * global 300 req/menit
+    * endpoint `heavy: true` 30 req/menit → HTTP `429`
+
+    **Catatan implementasi yang perlu diketahui klien:**
+    * `POST /api/cs/produksi/{module}` mengembalikan **201**.
+    * `GET /api/cs/produksi/{module}/{id}` **tidak ada** (hanya `PUT`/`DELETE`) → `405`.
+    * `GET /api/auth/role` hanya butuh Bearer (tanpa permission khusus);
+      `POST`/`PATCH`/`DELETE` butuh `roles:manage`.
+    * Relasi operator: nama operator dibaca lewat JOIN `users.full_name`, bukan snapshot.
+  license:
+    name: Proprietary
+
+servers:
+  - url: http://localhost:3000
+    description: Development lokal
+  - url: /
+    description: Relatif terhadap origin aplikasi
+
+tags:
+  - name: Health
+    description: Pemeriksaan kesehatan service.
+  - name: Auth — Session
+    description: Login, refresh token, profil diri sendiri.
+  - name: Auth — Users
+    description: Manajemen user dan direktori user.
+  - name: Auth — Roles & Permissions
+    description: Manajemen role, katalog permission, dan permission per role/user.
+  - name: Production Entry
+    description: |
+      Pencatatan produksi per modul (satu record per worksheet).
+      Modul dialihkan lewat segmen URL: `ring-satu`, `ring-dua`, `ring-tiga`, `djg`, `se`, `gnm`.
+  - name: LHP
+    description: Laporan Hasil Produksi per area (RING_1, RING_2, RING_3, SE).
+  - name: LHP — Efficiency
+    description: Laporan efisiensi (entities/daily/recap).
+  - name: LHP — Master
+    description: Master plant — KODE dan mesin alias.
+  - name: Dashboard
+    description: Statistik agregat dan dump semua modul.
+  - name: Logs
+    description: Pembacaan log API/error/audit.
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ───────────────────────────── Health ─────────────────────────────
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check gabungan (auth + cs)
+      security: []
+      responses:
+        "200":
+          description: Service sehat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/auth/health:
+    get:
+      tags: [Health]
+      summary: Health check auth service
+      security: []
+      responses:
+        "200":
+          description: Service sehat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  # ───────────────────────── Auth — Session ─────────────────────────
+  /api/auth/user/login:
+    post:
+      tags: [Auth — Session]
+      summary: Login dan dapatkan token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokenResponse"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/auth/user/now/refresh:
+    post:
+      tags: [Auth — Session]
+      summary: Perbarui access token memakai refresh token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Token baru
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokenResponse"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+
+  /api/auth/user/now:
+    get:
+      tags: [Auth — Session]
+      summary: Profil user yang sedang login
+      responses:
+        "200":
+          description: Profil + daftar permission efektif
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthProfileResponse"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+    patch:
+      tags: [Auth — Session]
+      summary: Ubah profil sendiri (nama / password)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              description: Minimal salah satu field harus dikirim.
+              properties:
+                full_name: { type: string, minLength: 1, maxLength: 150 }
+                password: { type: string, minLength: 8, maxLength: 100 }
+      responses:
+        "200":
+          description: Profil terbaru
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthProfileResponse"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+    delete:
+      tags: [Auth — Session]
+      summary: Hapus akun sendiri
+      responses:
+        "200":
+          $ref: "#/components/responses/AuthOkMessage"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+
+  # ────────────────────────── Auth — Users ──────────────────────────
+  /api/auth/user:
+    get:
+      tags: [Auth — Users]
+      summary: Daftar user (paginasi) atau satu user bila `user_id` diisi
+      description: Wajib permission `users:manage`.
+      parameters:
+        - $ref: "#/components/parameters/UserIdQuery"
+        - $ref: "#/components/parameters/SearchQuery"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSizeQuery"
+      responses:
+        "200":
+          description: |
+            Bila `user_id` diisi → satu objek user pada `data`.
+            Bila tidak → array user pada `data` beserta `pagination`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUserListOrSingleResponse"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Auth — Users]
+      summary: Buat user baru
+      description: Wajib permission `users:manage`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: User dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUserResponse"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    patch:
+      tags: [Auth — Users]
+      summary: Ubah user
+      description: Wajib permission `users:manage`. `id` boleh dari query `?id=` atau body.
+      parameters:
+        - $ref: "#/components/parameters/IdQuery"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+      responses:
+        "200":
+          description: User terbaru
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUserResponse"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    delete:
+      tags: [Auth — Users]
+      summary: Hapus user
+      description: Wajib permission `users:manage`. `id` boleh dari query `?id=` atau body.
+      parameters:
+        - $ref: "#/components/parameters/IdQuery"
+      responses:
+        "200":
+          $ref: "#/components/responses/AuthOkMessage"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/auth/user/directory:
+    get:
+      tags: [Auth — Users]
+      summary: Direktori user (untuk pemilihan operator)
+      description: Wajib permission `users:read`. `pageSize` default 100.
+      parameters:
+        - name: role_name
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9_]+$"
+            example: FOREMAN_RING_1
+          description: Filter berdasarkan nama role (otomatis di-uppercase).
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSizeQuery"
+      responses:
+        "200":
+          description: Daftar user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthPagedResponse"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/auth/user/permission-overrides:
+    get:
+      tags: [Auth — Roles & Permissions]
+      summary: Ambil permission override milik seorang user
+      description: Wajib permission `users:manage`.
+      parameters:
+        - $ref: "#/components/parameters/UserIdQueryRequired"
+      responses:
+        "200":
+          description: Daftar override
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthOverridesResponse"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      tags: [Auth — Roles & Permissions]
+      summary: Ganti seluruh permission override seorang user
+      description: Wajib permission `users:manage`. Full replace.
+      parameters:
+        - $ref: "#/components/parameters/UserIdQueryRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [overrides]
+              properties:
+                overrides:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/PermissionOverride"
+      responses:
+        "200":
+          description: Override terbaru
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthOverridesResponse"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  # ──────────────── Auth — Roles & Permissions ────────────────
+  /api/auth/permission:
+    get:
+      tags: [Auth — Roles & Permissions]
+      summary: Katalog seluruh permission
+      responses:
+        "200":
+          description: Daftar permission
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/AuthEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Permission"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+
+  /api/auth/permission/role:
+    put:
+      tags: [Auth — Roles & Permissions]
+      summary: Ganti seluruh permission sebuah role
+      description: Wajib permission `roles:manage`. Full replace.
+      parameters:
+        - $ref: "#/components/parameters/IdQuery"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permissions]
+              properties:
+                permissions:
+                  type: array
+                  items: { type: string, maxLength: 100 }
+                  example: ["dashboard:access", "lhp:read"]
+      responses:
+        "200":
+          description: Permission role terbaru
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthEnvelope"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/auth/role:
+    get:
+      tags: [Auth — Roles & Permissions]
+      summary: Daftar role
+      description: Hanya butuh Bearer token (tanpa permission khusus).
+      parameters:
+        - $ref: "#/components/parameters/SearchQuery"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSizeQuery"
+      responses:
+        "200":
+          description: Daftar role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthPagedResponse"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+    post:
+      tags: [Auth — Roles & Permissions]
+      summary: Buat role
+      description: Wajib permission `roles:manage`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleWrite"
+      responses:
+        "201":
+          description: Role dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthRoleResponse"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    patch:
+      tags: [Auth — Roles & Permissions]
+      summary: Ubah role
+      description: Wajib permission `roles:manage`. `id` boleh dari query `?id=` atau body.
+      parameters:
+        - $ref: "#/components/parameters/IdQuery"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleWrite"
+      responses:
+        "200":
+          description: Role terbaru
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthRoleResponse"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    delete:
+      tags: [Auth — Roles & Permissions]
+      summary: Hapus role
+      description: Wajib permission `roles:manage`. `id` boleh dari query `?id=` atau body.
+      parameters:
+        - $ref: "#/components/parameters/IdQuery"
+      responses:
+        "200":
+          $ref: "#/components/responses/AuthOkMessage"
+        "400":
+          $ref: "#/components/responses/AuthBadRequest"
+        "401":
+          $ref: "#/components/responses/AuthUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+
+  # ───────────────────── Production Entry ─────────────────────
+  /api/cs/produksi/{module}:
+    parameters:
+      - $ref: "#/components/parameters/ProductionModule"
+    post:
+      tags: [Production Entry]
+      summary: Buat satu record produksi
+      description: |
+        Wajib permission `production:entry:create`. Body divalidasi skema khusus per modul
+        (lihat `EntryPayloadRing`, `EntryPayloadSe`, `EntryPayloadDjg`, `EntryPayloadGnm`).
+        Field yang tidak dideklarasikan **ditolak** (strict).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntryPayloadUnion"
+      responses:
+        "201":
+          description: Record dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsMessageResponse"
+              examples:
+                ring:
+                  value: { message: "Ring Satu data created successfully" }
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+    get:
+      tags: [Production Entry]
+      summary: Daftar record produksi (paginasi + filter tanggal + search)
+      description: Wajib permission `dashboard:access`.
+      parameters:
+        - $ref: "#/components/parameters/SearchQuery"
+        - $ref: "#/components/parameters/DateFromQuery"
+        - $ref: "#/components/parameters/DateToQuery"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSize100Query"
+      responses:
+        "200":
+          description: Daftar record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsPagedResponse"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/cs/produksi/{module}/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ProductionModule"
+      - $ref: "#/components/parameters/IdPath"
+    put:
+      tags: [Production Entry]
+      summary: Ubah record produksi
+      description: |
+        Wajib permission `production:entry:update`. Body menerima **partial** dari
+        field yang boleh diubah. Aturan silang ("catatan wajib saat Tidak Ada Pilihan")
+        diterapkan ulang pada record gabungan di service.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntryPayloadPartialUnion"
+      responses:
+        "200":
+          description: Record diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsMessageResponse"
+              examples:
+                ring:
+                  value: { message: "Ring Satu data updated successfully" }
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/CsNotFound"
+    delete:
+      tags: [Production Entry]
+      summary: Hapus record produksi
+      description: Wajib permission `production:entry:delete`.
+      responses:
+        "200":
+          description: Record dihapus
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsMessageResponse"
+              examples:
+                ring:
+                  value: { message: "Ring Satu data deleted successfully" }
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/CsNotFound"
+
+  /api/cs/produksi/recent-history/me:
+    get:
+      tags: [Production Entry]
+      summary: Riwayat input milik user yang login
+      description: Hanya butuh Bearer token (tanpa permission khusus).
+      parameters:
+        - $ref: "#/components/parameters/DateFromQuery"
+        - $ref: "#/components/parameters/DateToQuery"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSize100Query"
+      responses:
+        "200":
+          description: Daftar riwayat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsPagedResponse"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+
+  # ───────────────────────────── LHP ─────────────────────────────
+  /api/cs/produksi/lhp:
+    get:
+      tags: [LHP]
+      summary: Laporan Hasil Produksi (normal)
+      description: Wajib permission `lhp:read` + area scope (foreman hanya area-nya sendiri).
+      parameters:
+        - $ref: "#/components/parameters/AreaRequired"
+        - $ref: "#/components/parameters/DateFromQuery"
+        - $ref: "#/components/parameters/DateToQuery"
+        - $ref: "#/components/parameters/SearchQuery"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSize100Query"
+      responses:
+        "200":
+          description: Baris LHP + ringkasan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LhpResponse"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/cs/produksi/lhp/export:
+    get:
+      tags: [LHP]
+      summary: Data LHP untuk ekspor (heavy)
+      description: Wajib permission `lhp:read` + area scope. Rate limit ketat (heavy).
+      parameters:
+        - $ref: "#/components/parameters/AreaRequired"
+        - $ref: "#/components/parameters/DateFromQuery"
+        - $ref: "#/components/parameters/DateToQuery"
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          description: Seluruh baris (dibatasi `LHP_EXPORT_CAP`)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LhpRow"
+                  summary:
+                    $ref: "#/components/schemas/LhpSummary"
+                  truncated:
+                    type: boolean
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/cs/produksi/lhp/master-catalog:
+    get:
+      tags: [LHP — Master]
+      summary: Katalog mesin + size (untuk autocomplete Size di entry)
+      description: Wajib permission `production:entry:create`.
+      parameters:
+        - $ref: "#/components/parameters/AreaRequired"
+      responses:
+        "200":
+          description: Katalog per area
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [area, machines]
+                properties:
+                  area: { type: string, enum: [RING_1, RING_2, RING_3, SE] }
+                  machines:
+                    type: array
+                    items:
+                      type: object
+                      required: [namaMc, sizes]
+                      properties:
+                        namaMc: { type: string, example: PRESS1 }
+                        sizes:
+                          type: array
+                          items: { type: string }
+                          example: ['1"', '2"', DN50]
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/cs/produksi/lhp/master/jobdesc-options:
+    get:
+      tags: [LHP — Master]
+      summary: Daftar Job Description dinamis per area
+      description: Wajib permission `production:entry:access`.
+      parameters:
+        - $ref: "#/components/parameters/AreaRequired"
+      responses:
+        "200":
+          description: Daftar label job description
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { type: string }
+                    example: [DEBURING, LASER CUTTING, "P. PRESS 1"]
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/cs/produksi/lhp/master/nama-mc:
+    get:
+      tags: [LHP — Master]
+      summary: Daftar nama mesin unik per area
+      description: Wajib permission `lhp:master:read`.
+      parameters:
+        - $ref: "#/components/parameters/AreaRequired"
+      responses:
+        "200":
+          description: Daftar nama mesin
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { type: string }
+                    example: [PRESS1, TURNING1, WELDING]
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+
+  /api/cs/produksi/lhp/master/kode:
+    get:
+      tags: [LHP — Master]
+      summary: Daftar master KODE
+      description: Wajib permission `lhp:master:read` + area scope.
+      parameters:
+        - $ref: "#/components/parameters/AreaRequired"
+        - $ref: "#/components/parameters/SearchQuery"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSize100Query"
+      responses:
+        "200":
+          description: Daftar KODE
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KodeLhpRow"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [LHP — Master]
+      summary: Buat master KODE
+      description: Wajib permission `lhp:master:manage` + area scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KodeWrite"
+      responses:
+        "201":
+          description: KODE dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsMessageResponse"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    put:
+      tags: [LHP — Master]
+      summary: Ubah master KODE
+      description: |
+        Wajib permission `lhp:master:manage` + area scope.
+        Body memakai bentuk `{ key, data }`; `area` tidak dapat diubah.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KodeUpdateRequest"
+      responses:
+        "200":
+          description: KODE diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsMessageResponse"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/CsNotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [LHP — Master]
+      summary: Hapus master KODE
+      description: Wajib permission `lhp:master:manage` + area scope.
+      parameters:
+        - $ref: "#/components/parameters/KodeDeleteKey"
+      responses:
+        "200":
+          description: KODE dihapus
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsMessageResponse"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/CsNotFound"
+
+  /api/cs/produksi/lhp/master/mesin-alias:
+    get:
+      tags: [LHP — Master]
+      summary: Daftar mesin alias
+      description: Wajib permission `lhp:master:read` + area scope.
+      parameters:
+        - $ref: "#/components/parameters/AreaRequired"
+        - $ref: "#/components/parameters/SearchQuery"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSize100Query"
+      responses:
+        "200":
+          description: Daftar alias
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/MesinAliasRow"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [LHP — Master]
+      summary: Buat mesin alias
+      description: Wajib permission `lhp:master:manage` + area scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MesinAliasWrite"
+      responses:
+        "201":
+          description: Alias dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsMessageResponse"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    put:
+      tags: [LHP — Master]
+      summary: Ubah mesin alias
+      description: Wajib permission `lhp:master:manage` + area scope. Body `{ key, data }`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MesinAliasUpdateRequest"
+      responses:
+        "200":
+          description: Alias diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsMessageResponse"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/CsNotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  # ─────────────────────── LHP — Efficiency ───────────────────────
+  /api/cs/produksi/lhp/efficiency/entities:
+    get:
+      tags: [LHP — Efficiency]
+      summary: Efisiensi per entitas (mesin/operator)
+      description: |
+        Wajib permission `lhp:read` + area scope. Heavy.
+        Butuh `month` ATAU (`dateFrom` dan `dateTo`). `machineKey` tidak diizinkan di view ini.
+      parameters:
+        - $ref: "#/components/parameters/AreaRequired"
+        - $ref: "#/components/parameters/EntityRequired"
+        - $ref: "#/components/parameters/MonthQuery"
+        - $ref: "#/components/parameters/DateFromQuery"
+        - $ref: "#/components/parameters/DateToQuery"
+        - $ref: "#/components/parameters/SearchQuery"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSize200Query"
+      responses:
+        "200":
+          description: Laporan efisiensi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EfficiencyResponse"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/cs/produksi/lhp/efficiency/daily:
+    get:
+      tags: [LHP — Efficiency]
+      summary: Efisiensi harian untuk satu entitas
+      description: |
+        Wajib permission `lhp:read` + area scope. Heavy.
+        `entityKey` **wajib**. Butuh `month` ATAU (`dateFrom` dan `dateTo`).
+      parameters:
+        - $ref: "#/components/parameters/AreaRequired"
+        - $ref: "#/components/parameters/EntityRequired"
+        - $ref: "#/components/parameters/EntityKeyRequired"
+        - $ref: "#/components/parameters/MonthQuery"
+        - $ref: "#/components/parameters/DateFromQuery"
+        - $ref: "#/components/parameters/DateToQuery"
+        - $ref: "#/components/parameters/SearchQuery"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSize200Query"
+      responses:
+        "200":
+          description: Laporan efisiensi harian
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EfficiencyResponse"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/cs/produksi/lhp/efficiency/recap:
+    get:
+      tags: [LHP — Efficiency]
+      summary: Rekap efisiensi bulanan
+      description: |
+        Wajib permission `lhp:read` + area scope. Heavy.
+        `month` **wajib**; `dateFrom`/`dateTo` tidak diizinkan.
+      parameters:
+        - $ref: "#/components/parameters/AreaRequired"
+        - $ref: "#/components/parameters/EntityRequired"
+        - $ref: "#/components/parameters/MonthRequired"
+        - $ref: "#/components/parameters/SearchQuery"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSize200Query"
+      responses:
+        "200":
+          description: Rekap efisiensi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EfficiencyResponse"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  # ────────────────────────── Dashboard ──────────────────────────
+  /api/cs/produksi/dashboard/stats:
+    get:
+      tags: [Dashboard]
+      summary: Statistik agregat
+      description: Wajib permission `dashboard:access`.
+      parameters:
+        - $ref: "#/components/parameters/DateFromQuery"
+        - $ref: "#/components/parameters/DateToQuery"
+        - name: module
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [RING_1, RING_2, RING_3, DJG, SE, GNM]
+          description: Filter satu modul. Bila diisi nilai lain → 400.
+      responses:
+        "200":
+          description: Statistik
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DashboardStats"
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/cs/produksi/dashboard/all-data:
+    get:
+      tags: [Dashboard]
+      summary: Dump semua modul (heavy)
+      description: |
+        Wajib permission `dashboard:access`. Heavy.
+        `module` menerima kode (`RING_1`…) maupun alias (`ring1`, `ring-satu`).
+      parameters:
+        - $ref: "#/components/parameters/DateFromQuery"
+        - $ref: "#/components/parameters/DateToQuery"
+        - name: module
+          in: query
+          required: false
+          schema: { type: string }
+          description: "Kode modul (`RING_1`..`GNM`) atau alias (`ring1`..`gnm`, `ring-satu`..)."
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSize100Query"
+      responses:
+        "200":
+          description: Data per modul + total
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        $ref: "#/components/schemas/ProductionRecord"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+                  totals:
+                    type: object
+                    additionalProperties: { type: integer }
+        "400":
+          $ref: "#/components/responses/CsBadRequest"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  # ──────────────────────────── Logs ────────────────────────────
+  /api/cs/produksi/logs:
+    get:
+      tags: [Logs]
+      summary: Log API (heavy)
+      description: Wajib permission `dashboard:access`. Heavy.
+      parameters:
+        - $ref: "#/components/parameters/LogLimit"
+        - $ref: "#/components/parameters/LogBeforeId"
+        - $ref: "#/components/parameters/LogAfterId"
+      responses:
+        "200":
+          description: Halaman log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogPage"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/cs/produksi/logs/errors:
+    get:
+      tags: [Logs]
+      summary: Log error (heavy)
+      description: Wajib permission `dashboard:access`. Heavy.
+      parameters:
+        - $ref: "#/components/parameters/LogLimit"
+        - $ref: "#/components/parameters/LogBeforeId"
+        - $ref: "#/components/parameters/LogAfterId"
+      responses:
+        "200":
+          description: Halaman log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogPage"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/cs/produksi/logs/audit:
+    get:
+      tags: [Logs]
+      summary: Log audit (heavy)
+      description: Wajib permission `dashboard:access`. Heavy.
+      parameters:
+        - $ref: "#/components/parameters/LogLimit"
+        - $ref: "#/components/parameters/LogBeforeId"
+        - $ref: "#/components/parameters/LogAfterId"
+      responses:
+        "200":
+          description: Halaman log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogPage"
+        "401":
+          $ref: "#/components/responses/CsUnauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access token dari `POST /api/auth/user/login`.
+        Kirim sebagai header `Authorization: Bearer <accessToken>`.
+
+  parameters:
+    AreaRequired:
+      name: area
+      in: query
+      required: true
+      schema:
+        type: string
+        enum: [RING_1, RING_2, RING_3, SE]
+      description: Area produksi. Foreman hanya boleh mengakses area-nya sendiri.
+    EntityRequired:
+      name: entity
+      in: query
+      required: true
+      schema:
+        type: string
+        enum: [machine, operator]
+    EntityKeyRequired:
+      name: entityKey
+      in: query
+      required: true
+      schema: { type: string, maxLength: 2048 }
+      description: Kunci entitas (base64url dari identitas yang dinormalisasi).
+    MonthQuery:
+      name: month
+      in: query
+      required: false
+      schema: { type: string, pattern: "^\\d{4}-\\d{2}$", example: "2026-10" }
+      description: Bulan (`YYYY-MM`). Tidak boleh digabung dengan `dateFrom`/`dateTo`.
+    MonthRequired:
+      name: month
+      in: query
+      required: true
+      schema: { type: string, pattern: "^\\d{4}-\\d{2}$", example: "2026-10" }
+    SearchQuery:
+      name: search
+      in: query
+      required: false
+      schema: { type: string, maxLength: 200 }
+    DateFromQuery:
+      name: dateFrom
+      in: query
+      required: false
+      schema: { type: string, example: "2026-10-01" }
+      description: Tanggal awal (inklusif), format `YYYY-MM-DD`.
+    DateToQuery:
+      name: dateTo
+      in: query
+      required: false
+      schema: { type: string, example: "2026-10-31" }
+      description: Tanggal akhir (inklusif), format `YYYY-MM-DD`.
+    PageQuery:
+      name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSizeQuery:
+      name: pageSize
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    PageSize100Query:
+      name: pageSize
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 15 }
+    PageSize200Query:
+      name: pageSize
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 200, default: 20 }
+    IdQuery:
+      name: id
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1 }
+      description: ID resource. Bila tidak ada di query, akan dibaca dari body.
+    UserIdQuery:
+      name: user_id
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1 }
+      description: Bila diisi, endpoint mengembalikan satu user, bukan daftar.
+    UserIdQueryRequired:
+      name: user_id
+      in: query
+      required: true
+      schema: { type: integer, minimum: 1 }
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    ProductionModule:
+      name: module
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [ring-satu, ring-dua, ring-tiga, djg, se, gnm]
+      description: Slug modul produksi.
+    KodeDeleteKey:
+      name: key
+      in: query
+      required: true
+      description: Kunci komposit KODE (lihat `KODE_KEY_SCHEMA`).
+      schema: { type: string }
+    LogLimit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
+    LogBeforeId:
+      name: beforeId
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1 }
+      description: Kursor — ambil log dengan `id` lebih kecil dari nilai ini.
+    LogAfterId:
+      name: afterId
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1 }
+      description: Kursor — ambil log dengan `id` lebih besar dari nilai ini.
+
+  responses:
+    AuthOkMessage:
+      description: Operasi berhasil
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthMessageResponse"
+    AuthBadRequest:
+      description: Validasi gagal (auth envelope)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthErrorResponse"
+    AuthUnauthorized:
+      description: Token tidak ada / kedaluwarsa
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthErrorResponse"
+    Forbidden:
+      description: Token valid tetapi tidak punya permission / di luar area scope
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: "#/components/schemas/AuthErrorResponse"
+              - $ref: "#/components/schemas/CsErrorResponse"
+    Conflict:
+      description: Duplikat / konflik data
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: "#/components/schemas/AuthErrorResponse"
+              - $ref: "#/components/schemas/CsErrorResponse"
+    CsBadRequest:
+      description: Validasi gagal (CS envelope, tanpa `status`)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CsErrorResponse"
+    CsUnauthorized:
+      description: Token tidak ada / kedaluwarsa
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CsErrorResponse"
+    CsNotFound:
+      description: Record tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CsErrorResponse"
+    TooManyRequests:
+      description: Rate limit terlampaui
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: "#/components/schemas/AuthErrorResponse"
+              - $ref: "#/components/schemas/CsErrorResponse"
+
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, message]
+      properties:
+        status: { type: integer, example: 200 }
+        message: { type: string, example: OK }
+
+    FieldError:
+      type: object
+      properties:
+        field: { type: string }
+        message: { type: string }
+
+    Pagination:
+      type: object
+      required: [page, pageSize, total, totalPages]
+      properties:
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+
+    AuthEnvelope:
+      type: object
+      properties:
+        status: { type: integer, example: 0 }
+        data: {}
+        message: { type: string }
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+
+    AuthErrorResponse:
+      type: object
+      required: [status, message]
+      properties:
+        status: { type: integer, example: 401 }
+        message: { type: string, example: Unauthorized }
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+
+    AuthMessageResponse:
+      allOf:
+        - $ref: "#/components/schemas/AuthEnvelope"
+        - type: object
+          properties:
+            message: { type: string, example: "Profile updated successfully" }
+
+    CsErrorResponse:
+      type: object
+      required: [message]
+      description: CS error envelope — **tanpa** field `status`.
+      properties:
+        message: { type: string, example: Validation failed }
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+
+    CsMessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, example: "Ring Satu data created successfully" }
+
+    CsPagedResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductionRecord"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 1, example: admin }
+        password: { type: string, minLength: 1, example: admin12345 }
+
+    AuthTokens:
+      type: object
+      required: [accessToken, refreshToken]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+
+    AuthTokenResponse:
+      allOf:
+        - $ref: "#/components/schemas/AuthEnvelope"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/AuthTokens"
+
+    Permission:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, example: "dashboard:access" }
+        description: { type: string, nullable: true }
+
+    PermissionOverride:
+      type: object
+      required: [code, effect]
+      properties:
+        code: { type: string, maxLength: 100, example: "lhp:read" }
+        effect: { type: string, enum: [ALLOW, DENY] }
+
+    Role:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, example: FOREMAN_RING_1 }
+        description: { type: string, nullable: true }
+        permissions:
+          type: array
+          items: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    RoleWrite:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: "^[A-Za-z0-9_]+$"
+          description: Otomatis di-uppercase.
+        description: { type: string, maxLength: 255, nullable: true }
+
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        full_name: { type: string }
+        role_id: { type: integer }
+        role_name: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateUserRequest:
+      type: object
+      required: [username, password, full_name, role_id]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: "^[a-zA-Z0-9_]+$"
+        password: { type: string, minLength: 8, maxLength: 100 }
+        full_name: { type: string, minLength: 1, maxLength: 150 }
+        role_id: { type: integer, minimum: 1 }
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: "^[a-zA-Z0-9_]+$"
+        full_name: { type: string, minLength: 1, maxLength: 150 }
+        password: { type: string, minLength: 8, maxLength: 100 }
+        role_id: { type: integer, minimum: 1 }
+
+    Profile:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        full_name: { type: string }
+        role_name: { type: string }
+        permissions:
+          type: array
+          items: { type: string }
+
+    AuthUserResponse:
+      allOf:
+        - $ref: "#/components/schemas/AuthEnvelope"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/User"
+
+    AuthRoleResponse:
+      allOf:
+        - $ref: "#/components/schemas/AuthEnvelope"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/Role"
+
+    AuthProfileResponse:
+      allOf:
+        - $ref: "#/components/schemas/AuthEnvelope"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/Profile"
+
+    AuthPagedResponse:
+      allOf:
+        - $ref: "#/components/schemas/AuthEnvelope"
+        - type: object
+          properties:
+            data:
+              type: array
+              items: {}
+            pagination:
+              $ref: "#/components/schemas/Pagination"
+
+    AuthOverridesResponse:
+      allOf:
+        - $ref: "#/components/schemas/AuthEnvelope"
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/PermissionOverride"
+
+    AuthUserListOrSingleResponse:
+      allOf:
+        - $ref: "#/components/schemas/AuthEnvelope"
+        - type: object
+          properties:
+            data:
+              oneOf:
+                - $ref: "#/components/schemas/User"
+                - type: array
+                  items:
+                    $ref: "#/components/schemas/User"
+            pagination:
+              $ref: "#/components/schemas/Pagination"
+
+
+    TimeHHMM:
+      type: string
+      pattern: "^(?:[01]?\\d|2[0-3])[.:][0-5]\\d$"
+      description: Format `HH:MM` (titik juga diterima, dinormalisasi ke `HH:MM`).
+      example: "07:30"
+
+    ProductionRecord:
+      type: object
+      description: |
+        Bentuk wire satu record produksi (camelCase; `createdAt` ISO string).
+        `operatorFullName` berasal dari JOIN `users.full_name`.
+      additionalProperties: true
+      properties:
+        id: { type: integer }
+        operatorId: { type: integer, nullable: true }
+        operatorFullName: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time, nullable: true }
+
+    EntryPayloadRing:
+      type: object
+      description: Payload Ring 1/2/3 (create).
+      required: [jobDescription, soNo, materialType, productName, size, class, timeStart, timeEnd, shift]
+      properties:
+        jobDescription: { type: string }
+        notedJobdesc: { type: string, nullable: true }
+        materialNoted: { type: string, nullable: true }
+        soNo: { type: string, minLength: 1 }
+        materialType: { type: string }
+        productName: { type: string }
+        size: { type: string, minLength: 1 }
+        class: { type: string, minLength: 1 }
+        thickness: { type: string, nullable: true }
+        notedSizeOdId: { type: string, nullable: true }
+        timeStart:
+          $ref: "#/components/schemas/TimeHHMM"
+        timeEnd:
+          $ref: "#/components/schemas/TimeHHMM"
+        gantiOrderA: { type: number, nullable: true }
+        repairB: { type: number, nullable: true }
+        materialTungguC: { type: number, nullable: true }
+        operatorD: { type: number, nullable: true }
+        maintenanceE: { type: number, nullable: true }
+        checkingF: { type: number, nullable: true }
+        finishGoodFG: { type: number, nullable: true }
+        reject: { type: integer, nullable: true }
+        shift: { type: integer, minimum: 1, maximum: 2 }
+        timeNote: { type: string, nullable: true }
+
+    EntryPayloadSe:
+      type: object
+      description: Payload Sealing Element (create).
+      required: [soNo, jobDescription, size, class, timeStart, timeEnd, shift]
+      properties:
+        soNo: { type: string, minLength: 1 }
+        jobDescription: { type: string }
+        size: { type: string, minLength: 1 }
+        class: { type: string, minLength: 1 }
+        hoop: { type: string, nullable: true }
+        filler: { type: string, nullable: true }
+        innerRing: { type: string, nullable: true }
+        outerRing: { type: string, nullable: true }
+        thickness: { type: string, nullable: true }
+        notedMaterial: { type: string, nullable: true }
+        notedSizeOdId: { type: string, nullable: true }
+        notedJobdesc: { type: string, nullable: true }
+        timeStart:
+          $ref: "#/components/schemas/TimeHHMM"
+        timeEnd:
+          $ref: "#/components/schemas/TimeHHMM"
+        gantiOrderA: { type: number, nullable: true }
+        repairB: { type: number, nullable: true }
+        materialTungguC: { type: number, nullable: true }
+        operatorD: { type: number, nullable: true }
+        maintenanceE: { type: number, nullable: true }
+        checkingF: { type: number, nullable: true }
+        finishGoodFG: { type: number, nullable: true }
+        reject: { type: integer, nullable: true }
+        shift: { type: integer, minimum: 1, maximum: 2 }
+        timeNote: { type: string, nullable: true }
+
+    EntryPayloadDjg:
+      type: object
+      description: Payload Double Jacket Gasket (create). Tanpa shift, tanpa stop A–F, ada `rework`.
+      required: [productName, soNo, jobDescription, typeProduct, timeStart, timeEnd]
+      properties:
+        productName: { type: string, minLength: 1 }
+        soNo: { type: string, minLength: 1 }
+        jobDescription: { type: string }
+        typeProduct: { type: string }
+        innerDiameter: { type: string, nullable: true }
+        outerDiameter: { type: string, nullable: true }
+        thickness: { type: string, nullable: true }
+        timeStart:
+          $ref: "#/components/schemas/TimeHHMM"
+        timeEnd:
+          $ref: "#/components/schemas/TimeHHMM"
+        fg: { type: number, nullable: true }
+        rework: { type: number, nullable: true }
+        metal: { type: string, nullable: true }
+        filler: { type: string, nullable: true }
+        notedJobdesc: { type: string, nullable: true }
+        notedSizeOdId: { type: string, nullable: true }
+        materialNoted: { type: string, nullable: true }
+        timeNote: { type: string, nullable: true }
+
+    EntryPayloadGnm:
+      type: object
+      description: Payload Gasket Non Metal (create).
+      required: [soNo, jobDescription, size, class, timeStart, timeEnd, shift]
+      properties:
+        soNo: { type: string, minLength: 1 }
+        jobDescription: { type: string }
+        size: { type: string, minLength: 1 }
+        class: { type: string, minLength: 1 }
+        type1: { type: string, nullable: true }
+        type2: { type: string, nullable: true }
+        thickness: { type: string, nullable: true }
+        materialNoted: { type: string, nullable: true }
+        notedJobdesc: { type: string, nullable: true }
+        notedSizeOdId: { type: string, nullable: true }
+        timeStart:
+          $ref: "#/components/schemas/TimeHHMM"
+        timeEnd:
+          $ref: "#/components/schemas/TimeHHMM"
+        gantiOrderA: { type: number, nullable: true }
+        repairB: { type: number, nullable: true }
+        materialTungguC: { type: number, nullable: true }
+        operatorD: { type: number, nullable: true }
+        maintenanceE: { type: number, nullable: true }
+        checkingF: { type: number, nullable: true }
+        finishGoodFG: { type: number, nullable: true }
+        reject: { type: integer, nullable: true }
+        shift: { type: integer, minimum: 1, maximum: 2 }
+        timeNote: { type: string, nullable: true }
+
+    EntryPayloadUnion:
+      oneOf:
+        - $ref: "#/components/schemas/EntryPayloadRing"
+        - $ref: "#/components/schemas/EntryPayloadSe"
+        - $ref: "#/components/schemas/EntryPayloadDjg"
+        - $ref: "#/components/schemas/EntryPayloadGnm"
+      discriminator:
+        propertyName: "_moduleHint"
+        mapping:
+          ring-satu: "#/components/schemas/EntryPayloadRing"
+          ring-dua: "#/components/schemas/EntryPayloadRing"
+          ring-tiga: "#/components/schemas/EntryPayloadRing"
+          se: "#/components/schemas/EntryPayloadSe"
+          djg: "#/components/schemas/EntryPayloadDjg"
+          gnm: "#/components/schemas/EntryPayloadGnm"
+      description: |
+        Modul ditentukan oleh segmen URL, bukan oleh body. Gunakan skema yang
+        sesuai dengan `{module}`.
+
+    EntryPayloadPartialRing:
+      allOf:
+        - $ref: "#/components/schemas/EntryPayloadRing"
+      description: Partial dari `EntryPayloadRing` (semua field opsional) untuk `PUT`.
+
+    EntryPayloadPartialSe:
+      allOf:
+        - $ref: "#/components/schemas/EntryPayloadSe"
+      description: Partial dari `EntryPayloadSe` (semua field opsional) untuk `PUT`.
+
+    EntryPayloadPartialDjg:
+      allOf:
+        - $ref: "#/components/schemas/EntryPayloadDjg"
+      description: Partial dari `EntryPayloadDjg` (semua field opsional) untuk `PUT`.
+
+    EntryPayloadPartialGnm:
+      allOf:
+        - $ref: "#/components/schemas/EntryPayloadGnm"
+      description: Partial dari `EntryPayloadGnm` (semua field opsional) untuk `PUT`.
+
+    EntryPayloadPartialUnion:
+      oneOf:
+        - $ref: "#/components/schemas/EntryPayloadPartialRing"
+        - $ref: "#/components/schemas/EntryPayloadPartialSe"
+        - $ref: "#/components/schemas/EntryPayloadPartialDjg"
+        - $ref: "#/components/schemas/EntryPayloadPartialGnm"
+      description: Partial payload — hanya field yang diubah perlu dikirim.
+
+    LhpSummary:
+      type: object
+      additionalProperties: true
+      description: Ringkasan agregat LHP (total record, total menit, efisiensi, dll).
+
+    LhpRow:
+      type: object
+      additionalProperties: true
+      description: |
+        Satu baris LHP yang sudah di-enrich. Field antara lain `tanggal`, `shift`,
+        `namaOperator`, `namaMesin`, `prosesProduksi`, `orIr`, `size`, `className`,
+        `qty`, `st`, `stMargin`, `reject`, `effProductionRatio`, `produktivitas`, `eff`,
+        `keterangan`, `notedJobdesc`, `notedMaterial`, `notedSizeOdId`.
+      properties:
+        id: { type: integer }
+        status: { type: string, example: OK }
+        tanggal: { type: string, example: "2026-10-07" }
+        shift: { type: integer, nullable: true }
+        namaOperator: { type: string, nullable: true }
+        namaMesin: { type: string, nullable: true }
+        prosesProduksi: { type: string, nullable: true }
+        orIr: { type: string, nullable: true }
+
+    LhpResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/LhpRow"
+        summary:
+          $ref: "#/components/schemas/LhpSummary"
+        summaryCapped: { type: boolean }
+        truncated: { type: boolean }
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+
+    KodeLhpRow:
+      type: object
+      properties:
+        area: { type: string, enum: [RING_1, RING_2, RING_3, SE] }
+        kode: { type: string }
+        sizeNorm: { type: string }
+        proses: { type: string }
+        namaMc: { type: string }
+        size: { type: string }
+        className: { type: string, nullable: true }
+        st: { type: number, nullable: true }
+        updatedAt: { type: string, format: date-time }
+
+    KodeKey:
+      type: object
+      required: [area, kode]
+      properties:
+        area: { type: string, enum: [RING_1, RING_2, RING_3, SE] }
+        kode: { type: string, minLength: 1 }
+        sizeNorm: { type: string }
+        proses: { type: string }
+
+    KodeWrite:
+      type: object
+      required: [area, kode, namaMc]
+      properties:
+        area: { type: string, enum: [RING_1, RING_2, RING_3, SE] }
+        kode: { type: string, minLength: 1 }
+        sizeNorm: { type: string }
+        proses: { type: string, maxLength: 30 }
+        namaMc: { type: string, minLength: 1 }
+        size: { type: string }
+        className: { type: string, nullable: true }
+        st: { type: number, nullable: true }
+
+    KodeUpdateRequest:
+      type: object
+      required: [key, data]
+      properties:
+        key:
+          $ref: "#/components/schemas/KodeKey"
+        data:
+          $ref: "#/components/schemas/KodeWrite"
+      description: |
+        `key.area` tidak dapat diubah. Bila `key.kode`/`sizeNorm`/`proses` berubah,
+        baris lama dihapus dan baris baru dibuat dalam satu transaksi.
+
+    MesinAliasRow:
+      type: object
+      properties:
+        area: { type: string, enum: [RING_1, RING_2, RING_3, SE] }
+        jobdescNorm: { type: string }
+        namaMc: { type: string }
+        updatedAt: { type: string, format: date-time }
+
+    MesinAliasWrite:
+      type: object
+      required: [area]
+      properties:
+        area: { type: string, enum: [RING_1, RING_2, RING_3, SE] }
+        jobdesc: { type: string }
+        jobdescNorm: { type: string }
+        namaMc: { type: string }
+      description: Minimal salah satu `jobdesc`/`jobdescNorm` harus diisi.
+
+    MesinAliasUpdateRequest:
+      type: object
+      required: [key, data]
+      properties:
+        key:
+          type: object
+          required: [area]
+          properties:
+            area: { type: string, enum: [RING_1, RING_2, RING_3, SE] }
+            jobdescNorm: { type: string }
+            jobdesc: { type: string }
+        data:
+          $ref: "#/components/schemas/MesinAliasWrite"
+
+    EfficiencyEntity:
+      type: object
+      additionalProperties: true
+      properties:
+        key: { type: string }
+        name: { type: string, nullable: true }
+        days: { type: integer }
+        qty: { type: number }
+        st: { type: number, nullable: true }
+        productivity: { type: number }
+        capacity: { type: number, nullable: true }
+        eff: { type: number }
+
+    EfficiencyResponse:
+      type: object
+      additionalProperties: true
+      description: |
+        Bentuk respons berbeda per view (`entities`/`daily`/`recap`) tetapi selalu
+        memuat `view`, `area`, `entity`, period, dan `data`.
+      properties:
+        view: { type: string, enum: [entities, daily, recap] }
+        area: { type: string, enum: [RING_1, RING_2, RING_3, SE] }
+        entity: { type: string, enum: [machine, operator] }
+        month: { type: string, nullable: true }
+        dateFrom: { type: string, nullable: true }
+        dateTo: { type: string, nullable: true }
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/EfficiencyEntity"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+
+    DashboardStats:
+      type: object
+      additionalProperties: true
+      description: Statistik agregat (total record, qty, efisiensi, top operator/mesin, dsb).
+      properties:
+        totals:
+          type: object
+          additionalProperties: { type: integer }
+        byModule:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+    LogPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        count: { type: integer }
+        cursor:
+          type: object
+          nullable: true
+          properties:
+            beforeId: { type: integer, nullable: true }
+            afterId: { type: integer, nullable: true }

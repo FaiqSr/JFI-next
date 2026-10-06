@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/client/session";
 import { postData } from "@/lib/client/api";
-import { buildJobDescOptions, GNM_JOB_DESC, GNM_TYPE1, GNM_TYPE2, THICKNESS_OPTIONS } from "@/lib/client/options";
+import { buildJobDescOptions, GNM_JOB_DESC_FALLBACK, GNM_THICKNESS, GNM_TYPE_1, GNM_TYPE_2 } from "@/lib/client/options";
 import { activeNotedRules, gnmNotedHints, requiredNoteFields } from "@/lib/client/noted-hints";
 import { useDraft } from "@/lib/client/use-draft";
 import { isValidTime, toHHMM } from "@/lib/client/time";
@@ -54,7 +54,7 @@ function initialState(): GnmState {
   };
 }
 
-/** Gasket Non Metal form â€” Type 1 / Type 2 / Thickness. */
+/** Gasket Non Metal form” Type 1 / Type 2 / Thickness. */
 export function GnmFormPage() {
   const router = useRouter();
   const { user } = useSession();
@@ -64,7 +64,7 @@ export function GnmFormPage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; details?: string } | null>(null);
 
-  const jobDescOptions = useMemo(() => buildJobDescOptions(GNM_JOB_DESC, GNM_JOB_DESC), []);
+  const jobDescOptions = useMemo(() => buildJobDescOptions(GNM_JOB_DESC_FALLBACK, GNM_JOB_DESC_FALLBACK), []);
   const requiredNotes = useMemo(() => requiredNoteFields(gnmNotedHints, state), [state]);
   const hints = useMemo(() => activeNotedRules(gnmNotedHints, state), [state]);
   const hintFor = (noteField: string) => hints.find((h) => h.noteField === noteField)?.hint;
@@ -131,27 +131,57 @@ export function GnmFormPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
-      <PageHeader title="Work Sheet â€” Gasket Non Metal" subtitle={`${user?.full_name ?? ""} آ· ${user?.username ?? ""}`} />
+    <div className="w-full">
+      <PageHeader
+        title="Work Sheet — Gasket Non Metal"
+        eyebrow="Produksi · Gasket Non Metal"
+        user={`${user?.full_name ?? ""} · ${user?.username ?? ""}`}
+      />
       <div className="space-y-4">
         {success ? <SuccessBanner message={success} /> : null}
         {error ? <ErrorBanner message={error.message} details={error.details} /> : null}
 
-        <FormCard title="Identitas & Produk">
+        <FormCard
+          step={1}
+          eyebrow="Information"
+          title="Information"
+          hint="Identitas operator, nomor SO, dan job description."
+        >
           <Field label="Operator Name" value={user?.full_name ?? ""} onChange={() => {}} readOnly />
           <Field label="SO Number" value={state.soNo} onChange={(v) => update({ soNo: v })} required error={errors.soNo} />
           <SelectField label="Job Description" value={state.jobDescription} options={jobDescOptions} onChange={(v) => update({ jobDescription: v })} required error={errors.jobDescription} />
-          <TextAreaField label="Noted Jobdesc" value={state.notedJobdesc} onChange={(v) => update({ notedJobdesc: v })} required={requiredNotes.has("notedJobdesc")} error={errors.notedJobdesc} hint={hintFor("notedJobdesc")} fullWidth={false} />
-          <Field label="Size" value={state.size} onChange={(v) => update({ size: v })} required error={errors.size} />
-          <Field label="Class" value={state.class} onChange={(v) => update({ class: v })} required error={errors.class} />
-          <SelectField label="Type 1" value={state.type1} options={GNM_TYPE1} onChange={(v) => update({ type1: v })} />
-          <SelectField label="Type 2" value={state.type2} options={GNM_TYPE2} onChange={(v) => update({ type2: v })} />
-          <SelectField label="Thickness" value={state.thickness} options={THICKNESS_OPTIONS} onChange={(v) => update({ thickness: v })} />
-          <TextAreaField label="Noted Size / OD / ID" value={state.notedSizeOdId} onChange={(v) => update({ notedSizeOdId: v })} required={requiredNotes.has("notedSizeOdId")} error={errors.notedSizeOdId} hint={hintFor("notedSizeOdId")} />
-          <TextAreaField label="Material Noted" value={state.materialNoted} onChange={(v) => update({ materialNoted: v })} />
+          <TextAreaField label="Job Noted" value={state.notedJobdesc} onChange={(v) => update({ notedJobdesc: v })} required={requiredNotes.has("notedJobdesc")} error={errors.notedJobdesc} hint={hintFor("notedJobdesc")} fullWidth={false} />
         </FormCard>
 
-        <FormCard title="Waktu & Shift">
+        <FormCard
+          step={2}
+          eyebrow="Product"
+          title="Product"
+          hint="Ukuran, class, tipe, dan ketebalan gasket non-metal."
+        >
+          <Field label="Size" value={state.size} onChange={(v) => update({ size: v })} required error={errors.size} />
+          <Field label="Class" value={state.class} onChange={(v) => update({ class: v })} required error={errors.class} />
+          <SelectField label="Type 1" value={state.type1} options={GNM_TYPE_1} onChange={(v) => update({ type1: v })} />
+          <SelectField label="Type 2" value={state.type2} options={GNM_TYPE_2} onChange={(v) => update({ type2: v })} />
+          <SelectField label="Thickness" value={state.thickness} options={GNM_THICKNESS} onChange={(v) => update({ thickness: v })} />
+          <TextAreaField label="Noted" value={state.notedSizeOdId} onChange={(v) => update({ notedSizeOdId: v })} required={requiredNotes.has("notedSizeOdId")} error={errors.notedSizeOdId} hint={hintFor("notedSizeOdId")} fullWidth />
+        </FormCard>
+
+        <FormCard
+          step={3}
+          eyebrow="Material"
+          title="Material"
+          hint="Catatan material gasket non-metal."
+        >
+          <TextAreaField label="Material Noted" value={state.materialNoted} onChange={(v) => update({ materialNoted: v })} fullWidth />
+        </FormCard>
+
+        <FormCard
+          step={4}
+          eyebrow="Time & Activities"
+          title="Time & Activities"
+          hint="Waktu kerja, shift, dan breakdown non-produktif (menit)."
+        >
           <TimeTracker
             timeStart={state.timeStart}
             timeEnd={state.timeEnd}
@@ -161,17 +191,17 @@ export function GnmFormPage() {
             endError={errors.timeEnd}
           />
           <ShiftSelector value={state.shift} onChange={(v) => update({ shift: v || null })} required error={errors.shift} />
-          <TextAreaField label="Keterangan Waktu" value={state.timeNote} onChange={(v) => update({ timeNote: v })} />
+          <NumberField label="Ganti Order - A" value={state.gantiOrderA} onChange={(v) => update({ gantiOrderA: v })} unit="menit" />
+          <NumberField label="Repair - B" value={state.repairB} onChange={(v) => update({ repairB: v })} unit="menit" />
+          <NumberField label="Material Tunggu - C" value={state.materialTungguC} onChange={(v) => update({ materialTungguC: v })} unit="menit" />
+          <NumberField label="Operator - D" value={state.operatorD} onChange={(v) => update({ operatorD: v })} unit="menit" />
+          <NumberField label="Maintenance - E" value={state.maintenanceE} onChange={(v) => update({ maintenanceE: v })} unit="menit" />
+          <NumberField label="Checking - F" value={state.checkingF} onChange={(v) => update({ checkingF: v })} unit="menit" />
+          <TextAreaField label="Time Note" value={state.timeNote} onChange={(v) => update({ timeNote: v })} fullWidth />
         </FormCard>
 
-        <FormCard title="Breakdown Non-Produktif (menit)">
-          <NumberField label="A â€” Ganti Order" value={state.gantiOrderA} onChange={(v) => update({ gantiOrderA: v })} />
-          <NumberField label="B â€” Repair" value={state.repairB} onChange={(v) => update({ repairB: v })} />
-          <NumberField label="C â€” Material Tunggu" value={state.materialTungguC} onChange={(v) => update({ materialTungguC: v })} />
-          <NumberField label="D â€” Operator" value={state.operatorD} onChange={(v) => update({ operatorD: v })} />
-          <NumberField label="E â€” Maintenance" value={state.maintenanceE} onChange={(v) => update({ maintenanceE: v })} />
-          <NumberField label="F â€” Checking" value={state.checkingF} onChange={(v) => update({ checkingF: v })} />
-          <NumberField label="Finish Good (FG)" value={state.finishGoodFG} onChange={(v) => update({ finishGoodFG: v })} fullWidth unit="pcs" />
+        <FormCard step={5} eyebrow="Quantity" title="Quantity" hint="Jumlah barang jadi yang lolos.">
+          <NumberField label="Finish Good" value={state.finishGoodFG} onChange={(v) => update({ finishGoodFG: v })} fullWidth />
         </FormCard>
 
         <ActionBar onBack={() => router.push("/entry")} onSave={handleSave} onClear={() => { if (window.confirm("Hapus semua isian form ini?")) { reset(); setErrors({}); } }} saving={saving} />

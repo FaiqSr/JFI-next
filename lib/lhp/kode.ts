@@ -25,15 +25,12 @@ export interface KodeMasterRow {
   size: string;
   class_name: string | null;
   st: number | null;
-  source: string;
-  is_active: number;
 }
 
 export interface MesinAliasRow {
   area: string;
   jobdesc_norm: string;
   nama_mc: string;
-  is_confirmed: number;
 }
 
 export interface ResolvedKode {
@@ -56,7 +53,7 @@ export interface KodeIndex {
   aliasByNorm: Map<string, string>;
   /** Machine names **normalized** with `normalizeJobdesc`. */
   machineNames: Set<string>;
-  /** Live master rows (seed_meta rows and blank machines removed). */
+  /** Live master rows (blank machines removed). */
   rows: KodeMasterRow[];
 }
 
@@ -76,7 +73,6 @@ export function buildKodeIndex(
   const rows: KodeMasterRow[] = [];
   for (const row of masterRows) {
     if (!row.nama_mc || row.nama_mc.trim() === "") continue;
-    if (row.source === "seed_meta") continue;
     machineNames.add(normalizeJobdesc(row.nama_mc));
     rows.push(row);
   }

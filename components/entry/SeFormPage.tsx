@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/client/session";
 import { getJobdescOptions, getMasterCatalog, postData } from "@/lib/client/api";
-import { buildJobDescOptions, jobDescFallback, FILLER_OPTIONS, HOOP_OPTIONS, INNER_RING_OPTIONS, OUTER_RING_OPTIONS, THICKNESS_OPTIONS } from "@/lib/client/options";
+import { buildJobDescOptions, jobDescFallback, MATERIAL_TYPE, SE_MATERIAL_FILLER, SE_MATERIAL_HOOP, SE_THICKNESS } from "@/lib/client/options";
 import type { Option } from "@/lib/client/options";
 import { activeNotedRules, requiredNoteFields, seNotedHints } from "@/lib/client/noted-hints";
 import { useDraft } from "@/lib/client/use-draft";
@@ -57,7 +57,7 @@ function initialState(): SeState {
   };
 }
 
-/** Sealing Element form â€” material noted field is `notedMaterial`. */
+/** Sealing Element form” material noted field is `notedMaterial`. */
 export function SeFormPage() {
   const router = useRouter();
   const { user } = useSession();
@@ -164,29 +164,59 @@ export function SeFormPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
-      <PageHeader title="Work Sheet â€” Sealing Element" subtitle={`${user?.full_name ?? ""} آ· ${user?.username ?? ""}`} />
+    <div className="w-full">
+      <PageHeader
+        title="Work Sheet — Sealing Element"
+        eyebrow="Produksi · Sealing Element"
+        user={`${user?.full_name ?? ""} · ${user?.username ?? ""}`}
+      />
       <div className="space-y-4">
         {success ? <SuccessBanner message={success} /> : null}
         {error ? <ErrorBanner message={error.message} details={error.details} /> : null}
 
-        <FormCard title="Identitas & Material">
+        <FormCard
+          step={1}
+          eyebrow="Information"
+          title="Information"
+          hint="Identitas operator, nomor SO, dan job description."
+        >
           <Field label="Operator Name" value={user?.full_name ?? ""} onChange={() => {}} readOnly />
           <Field label="SO Number" value={state.soNo} onChange={(v) => update({ soNo: v })} required error={errors.soNo} />
           <SelectField label="Job Description" value={state.jobDescription} options={jobDescOptions} onChange={(v) => update({ jobDescription: v })} required error={errors.jobDescription} />
-          <TextAreaField label="Noted Jobdesc" value={state.notedJobdesc} onChange={(v) => update({ notedJobdesc: v })} required={requiredNotes.has("notedJobdesc")} error={errors.notedJobdesc} hint={hintFor("notedJobdesc")} fullWidth={false} />
+          <TextAreaField label="Job Noted" value={state.notedJobdesc} onChange={(v) => update({ notedJobdesc: v })} required={requiredNotes.has("notedJobdesc")} error={errors.notedJobdesc} hint={hintFor("notedJobdesc")} fullWidth={false} />
+        </FormCard>
+
+        <FormCard
+          step={2}
+          eyebrow="Type"
+          title="Type"
+          hint="Ukuran, class, ketebalan, dan catatan dimensi sealing element."
+        >
           <Field label="Size" value={state.size} onChange={(v) => update({ size: v })} required error={errors.size} suggestions={sizes} />
           <Field label="Class" value={state.class} onChange={(v) => update({ class: v })} required error={errors.class} />
-          <SelectField label="HOOP" value={state.hoop} options={HOOP_OPTIONS} onChange={(v) => update({ hoop: v })} />
-          <SelectField label="FILLER" value={state.filler} options={FILLER_OPTIONS} onChange={(v) => update({ filler: v })} />
-          <SelectField label="Inner Ring (IR)" value={state.innerRing} options={INNER_RING_OPTIONS} onChange={(v) => update({ innerRing: v })} />
-          <SelectField label="Outer Ring (OR)" value={state.outerRing} options={OUTER_RING_OPTIONS} onChange={(v) => update({ outerRing: v })} />
-          <SelectField label="Thickness" value={state.thickness} options={THICKNESS_OPTIONS} onChange={(v) => update({ thickness: v })} />
-          <TextAreaField label="Material Noted" value={state.notedMaterial} onChange={(v) => update({ notedMaterial: v })} required={requiredNotes.has("notedMaterial")} error={errors.notedMaterial} hint={hintFor("notedMaterial")} fullWidth={false} />
+          <SelectField label="Thickness" value={state.thickness} options={SE_THICKNESS} onChange={(v) => update({ thickness: v })} />
           <TextAreaField label="Noted Size / OD / ID" value={state.notedSizeOdId} onChange={(v) => update({ notedSizeOdId: v })} />
         </FormCard>
 
-        <FormCard title="Waktu & Shift">
+        <FormCard
+          step={3}
+          eyebrow="Material"
+          title="Material"
+          hint="Komponen material: HOOP, FILLER, inner/outer ring."
+        >
+          <SelectField label="HOOP" value={state.hoop} options={SE_MATERIAL_HOOP} onChange={(v) => update({ hoop: v })} />
+          <SelectField label="FILLER" value={state.filler} options={SE_MATERIAL_FILLER} onChange={(v) => update({ filler: v })} />
+          <SelectField label="Inner Ring (IR)" value={state.innerRing} options={MATERIAL_TYPE} onChange={(v) => update({ innerRing: v })} />
+          <SelectField label="Outer Ring (OR)" value={state.outerRing} options={MATERIAL_TYPE} onChange={(v) => update({ outerRing: v })} />
+          <TextAreaField label="Material Noted" value={state.notedMaterial} onChange={(v) => update({ notedMaterial: v })} required={requiredNotes.has("notedMaterial")} error={errors.notedMaterial} hint={hintFor("notedMaterial")} fullWidth={false} />
+        </FormCard>
+
+        <FormCard
+          step={4}
+          eyebrow="Time & Activities"
+          title="Time & Activities"
+          hint="Waktu kerja, shift, dan breakdown non-produktif (menit)."
+        >
           <TimeTracker
             timeStart={state.timeStart}
             timeEnd={state.timeEnd}
@@ -196,17 +226,17 @@ export function SeFormPage() {
             endError={errors.timeEnd}
           />
           <ShiftSelector value={state.shift} onChange={(v) => update({ shift: v || null })} required error={errors.shift} />
-          <TextAreaField label="Keterangan Waktu" value={state.timeNote} onChange={(v) => update({ timeNote: v })} />
+          <NumberField label="Ganti Order - A" value={state.gantiOrderA} onChange={(v) => update({ gantiOrderA: v })} unit="menit" />
+          <NumberField label="Repair - B" value={state.repairB} onChange={(v) => update({ repairB: v })} unit="menit" />
+          <NumberField label="Material Tunggu - C" value={state.materialTungguC} onChange={(v) => update({ materialTungguC: v })} unit="menit" />
+          <NumberField label="Operator - D" value={state.operatorD} onChange={(v) => update({ operatorD: v })} unit="menit" />
+          <NumberField label="Maintenance - E" value={state.maintenanceE} onChange={(v) => update({ maintenanceE: v })} unit="menit" />
+          <NumberField label="Checking - F" value={state.checkingF} onChange={(v) => update({ checkingF: v })} unit="menit" />
+          <TextAreaField label="Time Note" value={state.timeNote} onChange={(v) => update({ timeNote: v })} fullWidth />
         </FormCard>
 
-        <FormCard title="Breakdown Non-Produktif (menit)">
-          <NumberField label="A â€” Ganti Order" value={state.gantiOrderA} onChange={(v) => update({ gantiOrderA: v })} />
-          <NumberField label="B â€” Repair" value={state.repairB} onChange={(v) => update({ repairB: v })} />
-          <NumberField label="C â€” Material Tunggu" value={state.materialTungguC} onChange={(v) => update({ materialTungguC: v })} />
-          <NumberField label="D â€” Operator" value={state.operatorD} onChange={(v) => update({ operatorD: v })} />
-          <NumberField label="E â€” Maintenance" value={state.maintenanceE} onChange={(v) => update({ maintenanceE: v })} />
-          <NumberField label="F â€” Checking" value={state.checkingF} onChange={(v) => update({ checkingF: v })} />
-          <NumberField label="Finish Good (FG)" value={state.finishGoodFG} onChange={(v) => update({ finishGoodFG: v })} fullWidth unit="pcs" />
+        <FormCard step={5} eyebrow="Quantity" title="Quantity" hint="Jumlah barang jadi yang lolos.">
+          <NumberField label="Finish Good" value={state.finishGoodFG} onChange={(v) => update({ finishGoodFG: v })} fullWidth />
         </FormCard>
 
         <ActionBar onBack={() => router.push("/entry")} onSave={handleSave} onClear={() => { if (window.confirm("Hapus semua isian form ini?")) { reset(); setErrors({}); } }} saving={saving} />

@@ -233,8 +233,6 @@ export interface KodeLhpRow {
   size: string;
   className: string | null;
   st: number | null;
-  source: string;
-  isActive: boolean;
   updatedAt: string;
 }
 
@@ -242,7 +240,6 @@ export interface MesinAliasRow {
   area: LhpArea;
   jobdescNorm: string;
   namaMc: string;
-  isConfirmed: boolean;
   updatedAt: string;
 }
 

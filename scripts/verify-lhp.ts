@@ -23,17 +23,17 @@ function check(name: string, fn: () => void) {
 
 console.log("\n== kode resolution ==");
 const master = [
-  { area: "RING_1", kode: 'P1-1"', size_norm: '1"', proses: "OR", nama_mc: "PRESS1", size: '1"', class_name: "150", st: 1.5, source: "import", is_active: 1 },
-  { area: "RING_1", kode: 'P1-1"-IR', size_norm: '1"', proses: "IR", nama_mc: "PRESS1", size: '1"', class_name: "150", st: 2, source: "import", is_active: 1 },
-  { area: "RING_1", kode: "P1-NSTD", size_norm: "NSTD", proses: "", nama_mc: "PRESS1", size: "", class_name: null, st: 3, source: "import", is_active: 1 },
-  { area: "RING_1", kode: "P2-S", size_norm: "", proses: "SOLID", nama_mc: "PRESS2", size: "", class_name: null, st: 0.25, source: "import", is_active: 1 },
-  { area: "RING_1", kode: 'P2-1"', size_norm: '1"', proses: "OR", nama_mc: "PRESS2", size: '1"', class_name: null, st: 0.5, source: "import", is_active: 1 },
-  { area: "RING_1", kode: "__HIDDEN__", size_norm: "", proses: "", nama_mc: "HIDDEN", size: "", class_name: null, st: null, source: "seed_meta", is_active: 0 },
+  { area: "RING_1", kode: 'P1-1"', size_norm: '1"', proses: "OR", nama_mc: "PRESS1", size: '1"', class_name: "150", st: 1.5 },
+  { area: "RING_1", kode: 'P1-1"-IR', size_norm: '1"', proses: "IR", nama_mc: "PRESS1", size: '1"', class_name: "150", st: 2 },
+  { area: "RING_1", kode: "P1-NSTD", size_norm: "NSTD", proses: "", nama_mc: "PRESS1", size: "", class_name: null, st: 3 },
+  { area: "RING_1", kode: "P2-S", size_norm: "", proses: "SOLID", nama_mc: "PRESS2", size: "", class_name: null, st: 0.25 },
+  { area: "RING_1", kode: 'P2-1"', size_norm: '1"', proses: "OR", nama_mc: "PRESS2", size: '1"', class_name: null, st: 0.5 },
+  { area: "RING_1", kode: "BLANK", size_norm: "", proses: "", nama_mc: "", size: "", class_name: null, st: null },
 ];
 const alias = [
-  { area: "RING_1", jobdesc_norm: "P. PRESS 1", nama_mc: "PRESS1", is_confirmed: 1 },
-  { area: "RING_1", jobdesc_norm: "P. PRESS 2", nama_mc: "PRESS2", is_confirmed: 1 },
-  { area: "RING_1", jobdesc_norm: "FLATTENING", nama_mc: "", is_confirmed: 0 },
+  { area: "RING_1", jobdesc_norm: "P. PRESS 1", nama_mc: "PRESS1" },
+  { area: "RING_1", jobdesc_norm: "P. PRESS 2", nama_mc: "PRESS2" },
+  { area: "RING_1", jobdesc_norm: "FLATTENING", nama_mc: "" },
 ];
 const index = buildKodeIndex(master, alias);
 
@@ -61,8 +61,8 @@ check("draft alias (nama_mc='') ignored -> UNMATCHED", () => {
   const r = resolveKode({ jobDescription: "FLATTENING", size: '1"', productName: "X" }, index);
   assert.equal(r.matchStatus, "UNMATCHED");
 });
-check("seed_meta rows never indexed", () => {
-  const r = resolveKode({ jobDescription: "HIDDEN", size: "", productName: "X" }, index);
+check("blank-machine rows never indexed", () => {
+  const r = resolveKode({ jobDescription: "", size: "", productName: "X" }, index);
   assert.equal(r.matchStatus, "UNMATCHED");
 });
 check("SOLID resolves by process before size -> OK", () => {

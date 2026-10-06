@@ -17,11 +17,9 @@ function toSnakeRow(row: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
-/** All active KODE rows for one area (excludes the hidden seed_meta row). */
+/** All KODE rows for one area. */
 export async function kodeByArea(area: string): Promise<KodeMasterRow[]> {
-  const rows = await prisma.csKodeLhp.findMany({
-    where: { area, source: { not: "seed_meta" }, isActive: true },
-  });
+  const rows = await prisma.csKodeLhp.findMany({ where: { area } });
   return rows.map((r) => toSnakeRow(r as Record<string, unknown>)) as unknown as KodeMasterRow[];
 }
 
@@ -31,7 +29,7 @@ export async function listKode(params: {
   limit: number;
   offset: number;
 }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
-  const where: Record<string, unknown> = { area: params.area, source: { not: "seed_meta" } };
+  const where: Record<string, unknown> = { area: params.area };
   if (params.search) {
     where.OR = [
       { kode: { contains: params.search } },
@@ -86,8 +84,6 @@ export async function insertKode(values: Record<string, unknown>): Promise<void>
       size: (values.size as string) ?? "",
       className: (values.class_name as string | null) ?? null,
       st: (values.st as number | null) ?? null,
-      source: "manual",
-      isActive: values.is_active === undefined ? true : Boolean(values.is_active),
     },
   });
 }
@@ -115,8 +111,6 @@ export async function updateKode(
     size: (values.size as string) ?? "",
     className: (values.class_name as string | null) ?? null,
     st: (values.st as number | null) ?? null,
-    isActive: values.is_active === undefined ? true : Boolean(values.is_active),
-    source: "manual",
   };
 
   const keyChanged =
@@ -129,8 +123,6 @@ export async function updateKode(
         size: next.size,
         className: next.className,
         st: next.st,
-        isActive: next.isActive,
-        source: next.source,
       },
     });
     return res.count;
@@ -156,14 +148,13 @@ export async function deleteKode(key: {
   sizeNorm: string;
   proses: string;
 }): Promise<number> {
-  // `source <> 'seed_meta'` guard: never delete the hidden seed marker row.
+  // The seed-marker guard is gone: no hidden marker rows exist anymore.
   const res = await prisma.csKodeLhp.deleteMany({
     where: {
       area: key.area,
       kode: key.kode,
       sizeNorm: key.sizeNorm,
       proses: key.proses,
-      source: { not: "seed_meta" },
     },
   });
   return res.count;
@@ -171,7 +162,7 @@ export async function deleteKode(key: {
 
 export async function distinctNamaMc(area: string): Promise<string[]> {
   const rows = await prisma.csKodeLhp.findMany({
-    where: { area, source: { not: "seed_meta" }, namaMc: { not: "" } },
+    where: { area, namaMc: { not: "" } },
     select: { namaMc: true },
     distinct: ["namaMc"],
     orderBy: { namaMc: "asc" },
@@ -184,13 +175,12 @@ export async function distinctNamaMc(area: string): Promise<string[]> {
 export async function aliasByArea(area: string): Promise<MesinAliasRow[]> {
   const rows = await prisma.csMesinAlias.findMany({
     where: { area },
-    select: { area: true, jobdescNorm: true, namaMc: true, isConfirmed: true },
+    select: { area: true, jobdescNorm: true, namaMc: true },
   });
   return rows.map((r) => ({
     area: r.area,
     jobdesc_norm: r.jobdescNorm,
     nama_mc: r.namaMc,
-    is_confirmed: r.isConfirmed ? 1 : 0,
   })) as unknown as MesinAliasRow[];
 }
 
@@ -235,14 +225,12 @@ export async function insertAlias(values: {
   area: string;
   jobdescNorm: string;
   namaMc: string;
-  isConfirmed: boolean;
 }): Promise<void> {
   await prisma.csMesinAlias.create({
     data: {
       area: values.area,
       jobdescNorm: values.jobdescNorm,
       namaMc: values.namaMc,
-      isConfirmed: values.isConfirmed,
     },
   });
 }
@@ -253,12 +241,12 @@ export async function insertAlias(values: {
  */
 export async function updateAlias(
   key: { area: string; jobdescNorm: string },
-  values: { jobdescNorm: string; namaMc: string; isConfirmed: boolean },
+  values: { jobdescNorm: string; namaMc: string },
 ): Promise<number> {
   if (values.jobdescNorm === key.jobdescNorm) {
     const res = await prisma.csMesinAlias.updateMany({
       where: { area: key.area, jobdescNorm: key.jobdescNorm },
-      data: { namaMc: values.namaMc, isConfirmed: values.isConfirmed },
+      data: { namaMc: values.namaMc },
     });
     return res.count;
   }
@@ -277,7 +265,6 @@ export async function updateAlias(
         area: key.area,
         jobdescNorm: values.jobdescNorm,
         namaMc: values.namaMc,
-        isConfirmed: values.isConfirmed,
       },
     });
   });
@@ -306,8 +293,6 @@ export async function masterCatalog(
   const rows = await prisma.csKodeLhp.findMany({
     where: {
       area,
-      source: { not: "seed_meta" },
-      isActive: true,
       namaMc: { not: "" },
       size: { not: "" },
       sizeNorm: { not: "", notIn: ["NSTD"] },

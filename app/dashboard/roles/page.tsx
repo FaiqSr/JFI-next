@@ -248,7 +248,7 @@ export default function RolesPage() {
 
       <Modal
         open={Boolean(permTarget)}
-        title={`Izin Role â€” ${permTarget?.name ?? ""}`}
+        title={`Izin Role” ${permTarget?.name ?? ""}`}
         onClose={() => setPermTarget(null)}
         wide
         footer={

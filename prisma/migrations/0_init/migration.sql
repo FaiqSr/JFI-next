@@ -312,8 +312,6 @@ CREATE TABLE `cs_kode_lhp` (
     `size` VARCHAR(60) NOT NULL DEFAULT '',
     `class_name` VARCHAR(60) NULL,
     `st` DECIMAL(10, 6) NULL,
-    `source` VARCHAR(20) NOT NULL DEFAULT 'import',
-    `is_active` BOOLEAN NOT NULL DEFAULT true,
     `updated_at` TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP(0),
 
     INDEX `idx_kode_lhp_lookup`(`area`, `nama_mc`, `size_norm`, `proses`),
@@ -325,7 +323,6 @@ CREATE TABLE `cs_mesin_alias` (
     `area` VARCHAR(10) NOT NULL,
     `jobdesc_norm` VARCHAR(80) NOT NULL,
     `nama_mc` VARCHAR(60) NOT NULL,
-    `is_confirmed` BOOLEAN NOT NULL DEFAULT false,
     `updated_at` TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP(0),
 
     PRIMARY KEY (`area`, `jobdesc_norm`)

@@ -46,8 +46,10 @@ export default function EntryLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <main className="mx-auto min-h-[100dvh] w-full bg-[#F9F9F9] px-4 pb-8 pt-4 sm:px-6 lg:px-8">
-      {children}
+    <main className="min-h-[100dvh] w-full bg-[#F9F9F9]">
+      <div className="mx-auto w-full max-w-2xl px-4 pb-6 pt-4 sm:px-6 sm:pb-10 sm:pt-6">
+        {children}
+      </div>
     </main>
   );
 }

@@ -23,7 +23,7 @@ export function TimeTracker({
   const stage = !timeStart ? "start" : !timeEnd ? "stop" : "end";
 
   return (
-    <div className="col-span-2 space-y-3">
+    <div className="sm:col-span-2 space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-slate-700">

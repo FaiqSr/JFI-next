@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "@/lib/client/session";
 import { hasPermission, PERM } from "@/lib/client/permission";
-import { createMesinAlias, getNamaMc, listMesinAlias, updateMesinAlias } from "@/lib/client/api";
+import { createMesinAlias, deleteMesinAlias, getNamaMc, listMesinAlias, updateMesinAlias } from "@/lib/client/api";
 import { AREA_LABELS, foremanAreaOfRole, LHP_AREAS } from "@/lib/client/areas";
 import type { LhpArea, MesinAliasRow, Pagination } from "@/lib/client/types";
 import { Search, Cog } from "lucide-react";
@@ -34,9 +34,13 @@ export default function MasterMesinAliasPage() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingKey, setEditingKey] = useState<string | null>(null);
-  const [form, setForm] = useState({ jobdesc: "", namaMc: "", isConfirmed: true });
+  const [form, setForm] = useState({ jobdesc: "", namaMc: "" });
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const [deletingRow, setDeletingRow] = useState<MesinAliasRow | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -64,16 +68,34 @@ export default function MasterMesinAliasPage() {
 
   function openCreate() {
     setEditingKey(null);
-    setForm({ jobdesc: "", namaMc: "", isConfirmed: true });
+    setForm({ jobdesc: "", namaMc: "" });
     setFormError(null);
     setFormOpen(true);
   }
 
   function openEdit(row: MesinAliasRow) {
     setEditingKey(row.jobdescNorm);
-    setForm({ jobdesc: row.jobdescNorm, namaMc: row.namaMc, isConfirmed: row.isConfirmed });
+    setForm({ jobdesc: row.jobdescNorm, namaMc: row.namaMc });
     setFormError(null);
     setFormOpen(true);
+  }
+
+  function openDelete(row: MesinAliasRow) {
+    setDeletingRow(row);
+    setDeleteError(null);
+  }
+
+  async function handleDelete() {
+    if (!deletingRow) return;
+    setDeleting(true);
+    const result = await deleteMesinAlias({ area: deletingRow.area, jobdescNorm: deletingRow.jobdescNorm });
+    setDeleting(false);
+    if (result.ok) {
+      setDeletingRow(null);
+      setReloadToken((t) => t + 1);
+    } else {
+      setDeleteError(result.details ? `${result.error}: ${result.details}` : result.error);
+    }
   }
 
   async function handleSubmit() {
@@ -82,13 +104,12 @@ export default function MasterMesinAliasPage() {
     const result = editingKey
       ? await updateMesinAlias(
           { area, jobdescNorm: editingKey },
-          { area, jobdescNorm: form.jobdesc, namaMc: form.namaMc, isConfirmed: form.isConfirmed },
+          { area, jobdescNorm: form.jobdesc, namaMc: form.namaMc },
         )
       : await createMesinAlias({
           area,
           jobdesc: form.jobdesc,
           namaMc: form.namaMc,
-          isConfirmed: form.isConfirmed,
         });
     setSaving(false);
     if (result.ok) {
@@ -168,26 +189,28 @@ export default function MasterMesinAliasPage() {
           <table className="w-full min-w-190 border-collapse text-left text-sm">
           <thead className="border-b border-zinc-200 bg-slate-50">
             <tr>
-              {["Job Description", "Nama MC", "Terkonfirmasi", "Diperbarui", ...(canManage ? ["Aksi"] : [])].map((h) => (
+              {["Job Description", "Nama MC", "Diperbarui", ...(canManage ? ["Aksi"] : [])].map((h) => (
                 <th key={h} className="table-header whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={canManage ? 5 : 4} className="px-4 py-12 text-center text-sm text-slate-400">Memuat...</td></tr>
+              <tr><td colSpan={canManage ? 4 : 3} className="px-4 py-12 text-center text-sm text-slate-400">Memuat...</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td colSpan={canManage ? 5 : 4} className="px-4 py-12 text-center text-sm text-slate-400">Tidak ada data.</td></tr>
+              <tr><td colSpan={canManage ? 4 : 3} className="px-4 py-12 text-center text-sm text-slate-400">Tidak ada data.</td></tr>
             ) : (
               rows.map((row) => (
                 <tr key={`${row.area}|${row.jobdescNorm}`} className="border-b border-slate-100 transition-colors duration-100 hover:bg-slate-50">
                   <td className="px-3 py-2 font-mono text-zinc-800">{row.jobdescNorm}</td>
                   <td className="table-cell">{row.namaMc || <span className="text-amber-600">(draft)</span>}</td>
-                  <td className="table-cell">{row.isConfirmed ? "Ya" : "Tidak"}</td>
                   <td className="table-cell tabular-nums text-slate-500">{new Date(row.updatedAt).toLocaleString("id-ID")}</td>
                   {canManage ? (
                     <td className="table-cell">
-                      <button type="button" onClick={() => openEdit(row)} className="btn btn-soft btn-compact">Edit</button>
+                      <div className="flex gap-1.5">
+                        <button type="button" onClick={() => openEdit(row)} className="btn btn-soft btn-compact">Edit</button>
+                        <button type="button" onClick={() => openDelete(row)} className="btn btn-soft btn-compact text-red-600">Hapus</button>
+                      </div>
                     </td>
                   ) : null}
                 </tr>
@@ -225,17 +248,37 @@ export default function MasterMesinAliasPage() {
           </div>
           <div>
             <label className="field-label mb-1 block">Nama MC</label>
-            <input list="nama-mc-list" value={form.namaMc} onChange={(e) => setForm((f) => ({ ...f, namaMc: e.target.value }))} className="field-input" />
-            <datalist id="nama-mc-list">
-              {namaMcOptions.map((n) => <option key={n} value={n} />)}
-            </datalist>
+            <select
+              value={form.namaMc}
+              onChange={(e) => setForm((f) => ({ ...f, namaMc: e.target.value }))}
+              className="field-input"
+            >
+              <option value="">— Draft (tanpa mesin) —</option>
+              {namaMcOptions.map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
             <p className="mt-1 text-[11px] text-zinc-400">Kosongkan untuk menyimpan sebagai draft.</p>
           </div>
-          <label className="flex items-center gap-2 text-sm text-zinc-700">
-            <input type="checkbox" checked={form.isConfirmed} onChange={(e) => setForm((f) => ({ ...f, isConfirmed: e.target.checked }))} />
-            Terkonfirmasi
-          </label>
         </div>
+      </Modal>
+
+      <Modal
+        open={deletingRow !== null}
+        title="Hapus Job Desc"
+        onClose={() => setDeletingRow(null)}
+        footer={
+          <>
+            <button type="button" onClick={() => setDeletingRow(null)} className="btn btn-secondary btn-default">Batal</button>
+            <button type="button" onClick={handleDelete} disabled={deleting} className="btn btn-primary btn-primary-size">{deleting ? "Menghapus..." : "Hapus"}</button>
+          </>
+        }
+      >
+        {deleteError ? <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{deleteError}</div> : null}
+        <p className="text-sm text-zinc-600">
+          Yakin ingin menghapus job desc <span className="font-mono font-semibold text-zinc-800">{deletingRow?.jobdescNorm}</span>?
+          Tindakan ini tidak dapat dibatalkan.
+        </p>
       </Modal>
     </div>
   );

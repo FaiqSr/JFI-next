@@ -5,6 +5,7 @@ import { PERMISSIONS } from "@/lib/constants";
 import { buildPagination } from "@/lib/http";
 import {
   MASTER_LIST_SCHEMA,
+  MESIN_ALIAS_KEY_SCHEMA,
   MESIN_ALIAS_WRITE_SCHEMA,
   MESIN_ALIAS_UPDATE_SCHEMA,
 } from "@/lib/validation/lhp.schema";
@@ -59,6 +60,21 @@ export const PUT = withApi(
     const label = key.jobdescNorm ?? key.jobdesc ?? "";
     await masterService.updateAlias(key, data);
     return jsonResponse({ message: `MESIN ALIAS ${label} data updated successfully` }, 200);
+  },
+  { envelope: "cs" },
+);
+
+/** DELETE /api/cs/produksi/lhp/master/mesin-alias  (lhp:master:manage + area) — key in body */
+export const DELETE = withApi(
+  async ({ req, body }) => {
+    const user = authenticate(req);
+    requirePermission(user, PERMISSIONS.LHP_MASTER_MANAGE);
+    const key = MESIN_ALIAS_KEY_SCHEMA.parse(await body());
+    enforceLhpArea(user, key.area);
+
+    const label = key.jobdescNorm ?? key.jobdesc ?? "";
+    await masterService.deleteAlias(key);
+    return jsonResponse({ message: `MESIN ALIAS ${label} data deleted successfully` }, 200);
   },
   { envelope: "cs" },
 );

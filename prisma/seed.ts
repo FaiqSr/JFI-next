@@ -4,11 +4,10 @@
  * Order (see spek/backend.md §4.5): roles -> permissions -> role_permissions ->
  * admin user -> prune orphans -> kode_lhp -> mesin_alias.
  *
- * The kode/alias seeds are content-digest-guarded: they only replace the curated
- * rows when the seed content actually changed, so runtime admin edits survive.
+ * The kode/alias seeds are guarded by a plain row count per master area: an area
+ * that already holds rows is never touched, so runtime admin edits survive.
  */
 import "dotenv/config";
-import { createHash } from "node:crypto";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { hashPassword } from "../lib/auth/password";
@@ -22,12 +21,8 @@ import {
 import { MESIN_ALIAS_SEED } from "../lib/seed/mesin-alias.data";
 import { KODE_LHP_SEED } from "../lib/seed/kode-lhp.data";
 
-const SEED_META_AREA = "__SEED__";
-/**
- * Distinct marker area for the mesin-alias seed. It shares the `cs_kode_lhp`
- * marker table, so it must fit `area VARCHAR(10)` and differ from SEED_META_AREA.
- */
-const ALIAS_META_AREA = "__SEED_AL_";
+/** Master areas that receive seeded KODE / alias rows. */
+const MASTER_AREAS = ["RING_1", "RING_2", "RING_3", "SE"] as const;
 
 function env(key: string, fallback = ""): string {
   const value = process.env[key];
@@ -143,125 +138,56 @@ async function seedAdmin(prisma: PrismaClient): Promise<void> {
 
 /* ─────────────────────────────── kode_lhp seed ─────────────────────────────── */
 
-/** sha256 digest of the seed rows (columns + order + `st ?? ""`), truncated to 40 chars. */
-function kodeDigest(): string {
-  const hash = createHash("sha256");
-  for (const row of KODE_LHP_SEED) {
-    hash.update(
-      [row.area, row.kode, row.sizeNorm, row.proses, row.namaMc, row.size, row.className ?? "", row.st ?? ""].join(
-        "\u0000",
-      ),
-    );
-  }
-  return hash.digest("hex").slice(0, 40);
-}
-
-/** sha256 digest of the alias rows (area, jobdescNorm, namaMc, confirmed). */
-function aliasDigest(): string {
-  const hash = createHash("sha256");
-  for (const row of MESIN_ALIAS_SEED) {
-    hash.update([row.area, row.jobdescNorm, row.namaMc, row.isConfirmed ? 1 : 0].join("\u0000"));
-  }
-  return hash.digest("hex").slice(0, 40);
-}
-
-/** True when the marker row for `area`/`kode` is absent (i.e. content not seeded yet). */
-async function seedMarkerMissing(prisma: PrismaClient, area: string, digest: string): Promise<boolean> {
-  const n = await prisma.csKodeLhp.count({
-    where: { source: "seed_meta", area, kode: digest },
-  });
-  return n === 0;
-}
-
+/**
+ * Seeds the master KODE catalogue.
+ *
+ * There is no seed marker any more: the guard is a plain row count across the
+ * four master areas. If any KODE row already exists the seed is skipped
+ * entirely, so runtime admin edits are never overwritten.
+ */
 export async function seedKodeLhp(prisma: PrismaClient): Promise<void> {
-  const digest = kodeDigest();
-  if (!(await seedMarkerMissing(prisma, SEED_META_AREA, digest))) return;
-
-  await prisma.$transaction(async (tx) => {
-    // Full replacement of the *imported* catalogue for the four master areas, so
-    // rows from a previous seed whose composite key no longer exists do not linger.
-    // Manual rows (`source = 'manual'`) and the seed_meta marker are never touched.
-    await tx.csKodeLhp.deleteMany({
-      where: { source: "import", area: { in: ["RING_1", "RING_2", "RING_3", "SE"] } },
-    });
-
-    for (let offset = 0; offset < KODE_LHP_SEED.length; offset += SEED_CHUNK_SIZE) {
-      const chunk = KODE_LHP_SEED.slice(offset, offset + SEED_CHUNK_SIZE);
-      const data: Prisma.CsKodeLhpCreateManyInput[] = chunk.map((row) => ({
-        area: row.area,
-        kode: row.kode,
-        sizeNorm: row.sizeNorm,
-        proses: row.proses,
-        namaMc: row.namaMc,
-        size: row.size,
-        className: row.className,
-        st: row.st,
-        source: "import",
-        isActive: true,
-      }));
-      await tx.csKodeLhp.createMany({ data, skipDuplicates: true });
-    }
-
-    await tx.csKodeLhp.deleteMany({ where: { source: "seed_meta" } });
-    await tx.csKodeLhp.create({
-      data: {
-        area: SEED_META_AREA,
-        kode: digest,
-        sizeNorm: "",
-        proses: "",
-        namaMc: "SEED_META",
-        size: "",
-        className: null,
-        st: null,
-        source: "seed_meta",
-        isActive: false,
-      },
-    });
+  const existing = await prisma.csKodeLhp.count({
+    where: { area: { in: [...MASTER_AREAS] } },
   });
+  if (existing > 0) return;
+
+  for (let offset = 0; offset < KODE_LHP_SEED.length; offset += SEED_CHUNK_SIZE) {
+    const chunk = KODE_LHP_SEED.slice(offset, offset + SEED_CHUNK_SIZE);
+    const data: Prisma.CsKodeLhpCreateManyInput[] = chunk.map((row) => ({
+      area: row.area,
+      kode: row.kode,
+      sizeNorm: row.sizeNorm,
+      proses: row.proses,
+      namaMc: row.namaMc,
+      size: row.size,
+      className: row.className,
+      st: row.st,
+    }));
+    await prisma.csKodeLhp.createMany({ data, skipDuplicates: true });
+  }
 
   console.log(`cs_kode_lhp seeded (${KODE_LHP_SEED.length} rows).`);
 }
 
+/**
+ * Seeds the Job Desc machine aliases. Same COUNT guard as `seedKodeLhp`: an area
+ * that already holds aliases is never touched.
+ */
 export async function seedMesinAlias(prisma: PrismaClient): Promise<void> {
-  // Seeding is content-guarded, NOT unconditional: an unguarded DELETE would wipe
-  // runtime admin edits on every run.
-  const digest = aliasDigest();
-  if (!(await seedMarkerMissing(prisma, ALIAS_META_AREA, digest))) return;
-
-  await prisma.$transaction(async (tx) => {
-    await tx.csMesinAlias.deleteMany({
-      where: { area: { in: ["RING_1", "RING_2", "RING_3", "SE"] } },
-    });
-
-    for (let offset = 0; offset < MESIN_ALIAS_SEED.length; offset += SEED_CHUNK_SIZE) {
-      const chunk = MESIN_ALIAS_SEED.slice(offset, offset + SEED_CHUNK_SIZE);
-      const data: Prisma.CsMesinAliasCreateManyInput[] = chunk.map((row) => ({
-        area: row.area,
-        jobdescNorm: row.jobdescNorm,
-        namaMc: row.namaMc,
-        isConfirmed: row.isConfirmed,
-      }));
-      await tx.csMesinAlias.createMany({ data, skipDuplicates: true });
-    }
-
-    await tx.csKodeLhp.deleteMany({
-      where: { source: "seed_meta", area: ALIAS_META_AREA },
-    });
-    await tx.csKodeLhp.create({
-      data: {
-        area: ALIAS_META_AREA,
-        kode: digest,
-        sizeNorm: "",
-        proses: "",
-        namaMc: "SEED_META",
-        size: "",
-        className: null,
-        st: null,
-        source: "seed_meta",
-        isActive: false,
-      },
-    });
+  const existing = await prisma.csMesinAlias.count({
+    where: { area: { in: [...MASTER_AREAS] } },
   });
+  if (existing > 0) return;
+
+  for (let offset = 0; offset < MESIN_ALIAS_SEED.length; offset += SEED_CHUNK_SIZE) {
+    const chunk = MESIN_ALIAS_SEED.slice(offset, offset + SEED_CHUNK_SIZE);
+    const data: Prisma.CsMesinAliasCreateManyInput[] = chunk.map((row) => ({
+      area: row.area,
+      jobdescNorm: row.jobdescNorm,
+      namaMc: row.namaMc,
+    }));
+    await prisma.csMesinAlias.createMany({ data, skipDuplicates: true });
+  }
 
   console.log(`cs_mesin_alias seeded (${MESIN_ALIAS_SEED.length} rows).`);
 }

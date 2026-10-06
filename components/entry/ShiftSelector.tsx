@@ -32,7 +32,7 @@ export function ShiftSelector({
 }: ShiftSelectorProps) {
   const current = value === null || value === undefined ? "" : String(value);
   return (
-    <div className="col-span-2 block">
+    <div className="sm:col-span-2 block">
       <span className="mb-1.5 block text-sm font-medium text-slate-700">
         {label}
         {required ? <span className="ml-0.5 text-red-500">*</span> : null}

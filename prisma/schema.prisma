@@ -367,8 +367,6 @@ model CsKodeLhp {
   size      String   @default("") @db.VarChar(60)
   className String?  @map("class_name") @db.VarChar(60)
   st        Decimal? @db.Decimal(10, 6)
-  source    String   @default("import") @db.VarChar(20)
-  isActive  Boolean  @default(true) @map("is_active")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
 
   @@id([area, kode, sizeNorm, proses])
@@ -380,7 +378,6 @@ model CsMesinAlias {
   area         String   @db.VarChar(10)
   jobdescNorm  String   @map("jobdesc_norm") @db.VarChar(80)
   namaMc       String   @map("nama_mc") @db.VarChar(60)
-  isConfirmed  Boolean  @default(false) @map("is_confirmed")
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
 
   @@id([area, jobdescNorm])

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/client/session";
 import { getJobdescOptions, getMasterCatalog, postData } from "@/lib/client/api";
-import { buildJobDescOptions, jobDescFallback, MATERIAL_TYPES, PRODUCT_NAMES, THICKNESS_OPTIONS } from "@/lib/client/options";
+import { buildJobDescOptions, jobDescFallback, MATERIAL_TYPE, PRODUCT_RING, THICKNESS_RING } from "@/lib/client/options";
 import type { Option } from "@/lib/client/options";
 import { ringNotedHints, requiredNoteFields, activeNotedRules } from "@/lib/client/noted-hints";
 import { useDraft } from "@/lib/client/use-draft";
@@ -215,14 +215,23 @@ export function RingFormPage({ variant }: { variant: RingVariant }) {
   );
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
-      <PageHeader title={`Work Sheet â€” ${config.label}`} subtitle={`${user?.full_name ?? ""} آ· ${user?.username ?? ""}`} />
+    <div className="w-full">
+      <PageHeader
+        title={`Work Sheet — ${config.label}`}
+        eyebrow={`Produksi · ${config.label}`}
+        user={`${user?.full_name ?? ""} · ${user?.username ?? ""}`}
+      />
 
       <div className="space-y-4">
         {success ? <SuccessBanner message={success} /> : null}
         {error ? <ErrorBanner message={error.message} details={error.details} /> : null}
 
-        <FormCard title="Identitas & Produk">
+        <FormCard
+          step={1}
+          eyebrow="Information"
+          title="Information"
+          hint="Identitas operator dan nomor SO yang dikerjakan."
+        >
           <Field label="Operator Name" value={user?.full_name ?? ""} onChange={() => {}} readOnly />
           <Field
             label="SO Number"
@@ -240,7 +249,7 @@ export function RingFormPage({ variant }: { variant: RingVariant }) {
             error={errors.jobDescription}
           />
           <TextAreaField
-            label="Noted Jobdesc"
+            label="Job Noted"
             value={state.notedJobdesc}
             onChange={(v) => update({ notedJobdesc: v })}
             required={requiredNotes.has("notedJobdesc")}
@@ -248,10 +257,18 @@ export function RingFormPage({ variant }: { variant: RingVariant }) {
             hint={hintFor("notedJobdesc")}
             fullWidth={false}
           />
+        </FormCard>
+
+        <FormCard
+          step={2}
+          eyebrow="Product"
+          title="Product"
+          hint="Spesifikasi produk: tipe material, ukuran, dan ketebalan."
+        >
           <SelectField
             label="Product"
             value={state.productName}
-            options={PRODUCT_NAMES}
+            options={PRODUCT_RING}
             onChange={(v) => update({ productName: v })}
             required
             error={errors.productName}
@@ -260,7 +277,7 @@ export function RingFormPage({ variant }: { variant: RingVariant }) {
           <SelectField
             label="Material Type"
             value={state.materialType}
-            options={MATERIAL_TYPES}
+            options={MATERIAL_TYPE}
             onChange={(v) => update({ materialType: v })}
             required
             error={errors.materialType}
@@ -270,7 +287,7 @@ export function RingFormPage({ variant }: { variant: RingVariant }) {
           <SelectField
             label="Thickness"
             value={state.thickness}
-            options={THICKNESS_OPTIONS}
+            options={THICKNESS_RING}
             onChange={(v) => update({ thickness: v })}
           />
           <TextAreaField
@@ -293,7 +310,12 @@ export function RingFormPage({ variant }: { variant: RingVariant }) {
           />
         </FormCard>
 
-        <FormCard title="Waktu & Shift">
+        <FormCard
+          step={3}
+          eyebrow="Time & Activities"
+          title="Time & Activities"
+          hint="Waktu kerja, shift, dan breakdown non-produktif (menit)."
+        >
           <TimeTracker
             timeStart={state.timeStart}
             timeEnd={state.timeEnd}
@@ -303,29 +325,26 @@ export function RingFormPage({ variant }: { variant: RingVariant }) {
             endError={errors.timeEnd}
           />
           <ShiftSelector value={state.shift} onChange={(v) => update({ shift: v || null })} required error={errors.shift} />
+          <NumberField label="Ganti Order - A" value={state.gantiOrderA} onChange={(v) => update({ gantiOrderA: v })} unit="menit" />
+          <NumberField label="Repair - B" value={state.repairB} onChange={(v) => update({ repairB: v })} unit="menit" />
+          <NumberField label="Material Tunggu - C" value={state.materialTungguC} onChange={(v) => update({ materialTungguC: v })} unit="menit" />
+          <NumberField label="Operator - D" value={state.operatorD} onChange={(v) => update({ operatorD: v })} unit="menit" />
+          <NumberField label="Maintenance - E" value={state.maintenanceE} onChange={(v) => update({ maintenanceE: v })} unit="menit" />
+          <NumberField label="Checking - F" value={state.checkingF} onChange={(v) => update({ checkingF: v })} unit="menit" />
           <TextAreaField
-            label="Keterangan Waktu"
+            label="Time Note"
             value={state.timeNote}
             onChange={(v) => update({ timeNote: v })}
+            fullWidth
           />
         </FormCard>
 
-        <FormCard title="Breakdown Non-Produktif (menit)">
-          <NumberField label="A â€” Ganti Order" value={state.gantiOrderA} onChange={(v) => update({ gantiOrderA: v })} />
-          <NumberField label="B â€” Repair" value={state.repairB} onChange={(v) => update({ repairB: v })} />
-          <NumberField label="C â€” Material Tunggu" value={state.materialTungguC} onChange={(v) => update({ materialTungguC: v })} />
-          <NumberField label="D â€” Operator" value={state.operatorD} onChange={(v) => update({ operatorD: v })} />
-          <NumberField label="E â€” Maintenance" value={state.maintenanceE} onChange={(v) => update({ maintenanceE: v })} />
-          <NumberField label="F â€” Checking" value={state.checkingF} onChange={(v) => update({ checkingF: v })} />
-        </FormCard>
-
-        <FormCard title="Hasil">
+        <FormCard step={4} eyebrow="Quantity" title="Quantity" hint="Jumlah barang jadi yang lolos.">
           <NumberField
-            label="Finish Good (FG)"
+            label="Finish Good"
             value={state.finishGoodFG}
             onChange={(v) => update({ finishGoodFG: v })}
             fullWidth
-            unit="pcs"
           />
         </FormCard>
 

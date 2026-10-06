@@ -37,8 +37,6 @@ function toKodeDto(row: Record<string, unknown>): Record<string, unknown> {
     size: row.size,
     className: row.class_name,
     st: row.st === null || row.st === undefined ? null : Number(row.st),
-    source: row.source,
-    isActive: Boolean(row.is_active),
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : row.updated_at,
   };
 }
@@ -80,7 +78,6 @@ export async function createKode(input: KodeWrite): Promise<void> {
     size: (input.size ?? "").trim(),
     class_name: input.className === undefined ? null : input.className,
     st: input.st === undefined ? null : input.st,
-    is_active: input.isActive === false ? 0 : 1,
   });
   invalidateKodeIndex(key.area);
 }
@@ -119,7 +116,6 @@ export async function updateKode(
     size: (data.size ?? "").trim(),
     class_name: data.className === undefined ? null : data.className,
     st: data.st === undefined ? null : data.st,
-    is_active: data.isActive === false ? 0 : 1,
   });
   if (affected === 0) throw new AppError("KODE record not found", 404);
   invalidateKodeIndex(key.area);
@@ -161,7 +157,6 @@ function toAliasDto(row: Record<string, unknown>): Record<string, unknown> {
     area: row.area,
     jobdescNorm: row.jobdesc_norm,
     namaMc: row.nama_mc,
-    isConfirmed: Boolean(row.is_confirmed),
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : row.updated_at,
   };
 }
@@ -195,7 +190,6 @@ export async function createAlias(input: MesinAliasWrite): Promise<void> {
     area: input.area,
     jobdescNorm,
     namaMc: (input.namaMc ?? "").trim(),
-    isConfirmed: input.isConfirmed !== false,
   });
   invalidateKodeIndex(input.area);
 }
@@ -227,9 +221,22 @@ export async function updateAlias(
     {
       jobdescNorm: newNorm,
       namaMc: (data.namaMc ?? "").trim(),
-      isConfirmed: data.isConfirmed !== false,
     },
   );
+  if (affected === 0) throw new AppError("Machine alias record not found", 404);
+  invalidateKodeIndex(keyInput.area);
+}
+
+export async function deleteAlias(keyInput: {
+  area: string;
+  jobdescNorm?: string;
+  jobdesc?: string;
+}): Promise<void> {
+  const jobdesc = keyInput.jobdescNorm ?? keyInput.jobdesc;
+  if (!jobdesc) throw new AppError("key is required", 400);
+  const jobdescNorm = normalizeJobdesc(jobdesc);
+
+  const affected = await repo.deleteAlias(keyInput.area, jobdescNorm);
   if (affected === 0) throw new AppError("Machine alias record not found", 404);
   invalidateKodeIndex(keyInput.area);
 }
