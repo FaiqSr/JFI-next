@@ -22,12 +22,16 @@ import { runSeeds } from "../prisma/seed";
 let migratePromise: Promise<void> | null = null;
 
 /**
- * Applies pending Prisma migrations when the CLI is present.
+ * Applies pending Prisma migrations when the CLI is present *and runnable*.
  *
  * `migrate deploy` only runs already-committed migrations (never generates or
- * resets), which is the correct behaviour for an app that boots itself. When the
- * CLI is absent (serverless runtime) this is a no-op: the schema is expected to
- * have been migrated during deploy.
+ * resets), which is the correct behaviour for an app that boots itself.
+ *
+ * On serverless (Vercel) the schema is migrated at deploy time by the
+ * `vercel-build` script, so this is best-effort: the Prisma CLI's entry file
+ * may be bundled by the file tracer without its siblings (e.g. `cli.js`),
+ * which makes it crash. A failure here must never break the request path —
+ * we log and continue, then still run the idempotent seeds.
  */
 function deployMigrations(): void {
   const prismaBin = path.join(process.cwd(), "node_modules", "prisma", "build", "index.js");
@@ -35,10 +39,17 @@ function deployMigrations(): void {
     logger.warn("Prisma CLI not found in this runtime; skipping `migrate deploy`.");
     return;
   }
-  execFileSync(process.execPath, [prismaBin, "migrate", "deploy"], {
-    stdio: "pipe",
-    env: process.env,
-  });
+  try {
+    execFileSync(process.execPath, [prismaBin, "migrate", "deploy"], {
+      stdio: "pipe",
+      env: process.env,
+    });
+  } catch (err) {
+    logger.warn(
+      "Prisma CLI present but not runnable in this runtime; skipping `migrate deploy` (schema is applied at deploy time).",
+      err instanceof Error ? err.message : err,
+    );
+  }
 }
 
 async function doMigrate(): Promise<void> {
