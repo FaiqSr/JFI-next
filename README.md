@@ -1,36 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JFI — Sistem Tracking Produksi (Next.js)
 
-## Getting Started
+Aplikasi konsolidasi dari 4 repo lama (`auth-backend`, `csServices`, `dashboard`,
+`production-entry-website`) menjadi **satu aplikasi Next.js**:
 
-First, run the development server:
+- **Satu backend** — Route Handlers `app/api/**` di atas **satu database MySQL `jfi_db`** (16 tabel).
+- **Satu frontend** dengan **dua area**: `/dashboard/*` (admin) dan `/entry/*` (operator), plus `/login` bersama.
+
+Referensi spesifikasi ada di folder [`final/`](./final) (`spek/backend.md`, `spek/frontend.md`, `KONTEKS.md`, `referensi/`).
+
+## Menjalankan
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 1. Siapkan environment
+cp .env.example .env        # Windows: copy .env.example .env
+#    isi DB_USER / DB_PASSWORD dan JWT_ACCESS_SECRET / JWT_REFRESH_SECRET
+
+# 2. Pastikan MySQL 8 berjalan
+
+# 3. (opsional) jalankan migrasi + seed manual
+npm run migrate             # migrasi juga otomatis saat request API pertama
+
+# 4. Jalankan dev server
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Login default (dibuat saat seed bila belum ada): **`admin` / `admin12345`**.
+Ganti segera setelah login pertama.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> Karena satu app, tidak ada lagi risiko mismatch `JWT_ACCESS_SECRET` antar-service.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Perintah
 
-## Learn More
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run build` | Build produksi |
+| `npm run start` | Jalankan hasil build |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm run verify` | Uji logika murni (LHP, shift, KODE, efisiensi, validasi) — tanpa DB |
+| `npm run migrate` | Migrasi + seed manual (opsional) |
 
-To learn more about Next.js, take a look at the following resources:
+## Arsitektur
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+app/
+├── api/
+│   ├── auth/**                  # 19 endpoint  — envelope { status, data, message? }
+│   ├── cs/produksi/**           # 45 endpoint  — envelope FLAT ({ data, pagination }, { message })
+│   └── health                   # 1  endpoint  — { status, message }
+├── login/                       # login bersama
+├── entry/                       # area operator (7 halaman)
+└── dashboard/                   # area admin (17 route)
+lib/
+├── db.ts env.ts http.ts utils.ts constants.ts
+├── migrate.ts migrate-schema.ts migrate-seed.ts bootstrap.ts
+├── auth/                        # jwt, password, guard, repo, service
+├── produksi/                    # entry CRUD, dashboard stats/all-data
+├── lhp/                         # calc, kode, shift, efficiency, service, repo
+├── validation/                  # zod DTO (auth + produksi + lhp)
+├── client/                      # sisi browser: http, auth, api, session, hooks
+└── seed/                        # data seed (roles, permissions, kode-lhp, mesin-alias)
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Lapisan backend mengikuti kode lama: `route handler → (validation) → service → repo`.
 
-## Deploy on Vercel
+## Aturan kontrak yang dijaga (jangan regresi)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. **Dua gaya envelope** — auth `{ status, data }`, cs **flat**. Jangan diseragamkan.
+2. **Path eksternal** `/api/auth/*` dan `/api/cs/produksi/*` dipertahankan.
+3. **Satu DB** `jfi_db`; `id` **signed INT**; FK `operator_id → users(id)`
+   **ON DELETE SET NULL** (hapus user ≠ hapus data produksi).
+4. **JWT HS256** — access `{ sub, username, role_id, role_name, permissions[] }` (15m),
+   refresh `{ sub }` (7d). `permissions = (role ∪ ALLOW) − DENY`.
+5. **Guard** bypass `role_name === 'ADMIN'` atau `permissions.includes('*')`.
+6. **Foreman scoping** area LHP (`FOREMAN_RING_1/2/3/SE/DJG`); `FOREMAN_DJG` diblokir dari LHP.
+7. **Migrasi idempotent** + seed roles/permissions/admin/kode_lhp/mesin_alias.
+8. **Validasi zod** strict; `shift` wajib (Ring/SE/GNM, bukan DJG);
+   `NONE_OPTION` (`"Tidak Ada Pilihan"`) memaksa note pasangannya.
+9. `jamProduksi` dalam **MENIT** (disengaja); `jamKerja` dalam jam.
+10. DJG & GNM **tidak ikut** LHP; LHP hanya RING_1/2/3/SE.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Catatan penting
+
+- **Seed `cs_kode_lhp`**: seeder menyertakan marker digest sha256 (`source='seed_meta'`)
+  agar reseed idempoten; baris `manual` tidak pernah tertimpa. Data seed di
+  `lib/seed/kode-lhp.data.ts` diregenerasi secara deterministik mengikuti distribusi
+  area yang didokumentasikan (RING_1 532, RING_2 778, RING_3 815, SE 848). Untuk data
+  plant yang sesungguhnya, ganti modul ini dengan dump resmi lalu jalankan `npm run migrate`.
+- **Rate limit** heavy aktif di: `dashboard/all-data`, `lhp/export`, `lhp/efficiency/*`, `logs*`.
+- **Auto-refresh 30 detik** hanya untuk stats di halaman Overview.
+- **Draft autosave** form entry memakai kunci `jfi.entry.{ring1..3}.v5`, `se.v4`, `djg.v2`, `gnm.v1`.

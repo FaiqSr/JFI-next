@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="JEIL FAJAR INDONESIA">
+  <defs>
+    <radialGradient id="ringGold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F5DFA0" />
+      <stop offset="55%" stop-color="#D9B358" />
+      <stop offset="100%" stop-color="#A9803A" />
+    </radialGradient>
+    <linearGradient id="markRed" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#C81F22" />
+      <stop offset="100%" stop-color="#8E1113" />
+    </linearGradient>
+  </defs>
+
+  <!-- Concentric gold rings -->
+  <g fill="none" stroke="url(#ringGold)">
+    <circle cx="120" cy="120" r="114" stroke-width="2" />
+    <circle cx="120" cy="120" r="108" stroke-width="1.5" />
+    <circle cx="120" cy="120" r="102" stroke-width="1" />
+    <circle cx="120" cy="120" r="96" stroke-width="2.5" />
+    <circle cx="120" cy="120" r="89" stroke-width="1" />
+    <circle cx="120" cy="120" r="83" stroke-width="1.5" />
+  </g>
+
+  <!-- Stylised 7F mark: horizontal bars with a central figure -->
+  <g fill="url(#markRed)">
+    <rect x="46" y="92" width="34" height="9" rx="4.5" />
+    <rect x="46" y="112" width="34" height="9" rx="4.5" />
+    <rect x="46" y="132" width="34" height="9" rx="4.5" />
+    <rect x="160" y="92" width="34" height="9" rx="4.5" />
+    <rect x="160" y="112" width="34" height="9" rx="4.5" />
+    <rect x="160" y="132" width="34" height="9" rx="4.5" />
+    <rect x="112" y="72" width="16" height="86" rx="8" />
+    <circle cx="120" cy="62" r="11" />
+  </g>
+</svg>

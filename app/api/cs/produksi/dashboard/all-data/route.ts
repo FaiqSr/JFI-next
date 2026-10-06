@@ -1,0 +1,53 @@
+import { withApi, jsonResponse } from "@/lib/api-wrapper";
+import { csError } from "@/lib/http";
+import { authenticate, requirePermission } from "@/lib/auth/guard";
+import { MODULE_CODES, PERMISSIONS, type ModuleCode } from "@/lib/constants";
+import { parsePagination } from "@/lib/utils";
+import { getAllData } from "@/lib/produksi/dashboard.service";
+
+/** Legacy alias map: `ring1`..`gnm` are also accepted for the `module` param. */
+const MODULE_ALIASES: Record<string, ModuleCode> = {
+  ring1: "RING_1",
+  ring2: "RING_2",
+  ring3: "RING_3",
+  djg: "DJG",
+  se: "SE",
+  gnm: "GNM",
+};
+
+/** GET /api/cs/produksi/dashboard/all-data  (dashboard:access, heavy) */
+export const GET = withApi(
+  async ({ req, searchParams }) => {
+    const user = authenticate(req);
+    requirePermission(user, PERMISSIONS.DASHBOARD_ACCESS);
+
+    const rawModule = searchParams.get("module") ?? undefined;
+    let moduleCode: ModuleCode | undefined;
+    if (rawModule !== undefined) {
+      const upper = rawModule.toUpperCase().replace(/-/g, "_");
+      if (MODULE_CODES.includes(upper as ModuleCode)) {
+        moduleCode = upper as ModuleCode;
+      } else if (MODULE_ALIASES[rawModule.toLowerCase()]) {
+        moduleCode = MODULE_ALIASES[rawModule.toLowerCase()];
+      } else {
+        return csError(`module must be one of: ${MODULE_CODES.join(", ")}`, 400);
+      }
+    }
+
+    const { page, pageSize } = parsePagination(searchParams, {
+      defaultPageSize: 15,
+      maxPageSize: 100,
+    });
+
+    const result = await getAllData({ module: moduleCode, page, pageSize });
+    const data: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(result.data)) {
+      data[key] = value.rows;
+    }
+
+    return jsonResponse({ data, pagination: result.pagination, totals: result.totals }, 200);
+  },
+  { envelope: "cs", heavy: true },
+);
+
+export const runtime = "nodejs";

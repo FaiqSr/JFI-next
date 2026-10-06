@@ -1,0 +1,388 @@
+// Prisma schema for `jfi_db` (16 tables).
+//
+// Mirrors lib/migrate-schema.ts 1:1. Every model keeps the original table name
+// via @@map / @map so the physical database is untouched by this migration.
+//
+// Type mapping notes:
+//   - TINYINT(1)  -> Boolean  (is_active, is_confirmed, ...)
+//   - JSON        -> Json?    (log tables)
+//   - DECIMAL     -> Decimal  (cs_kode_lhp.st) — read with .toNumber()
+//   - TIME        -> DateTime @db.Time(0) — read as Date; formatted by timeToHHMM
+//   - TIMESTAMP   -> DateTime @db.Timestamp(0)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// The connection URL lives in prisma.config.ts (Prisma 7 removed `url` here).
+datasource db {
+  provider = "mysql"
+}
+
+/* ─────────────────────────────── auth ─────────────────────────────── */
+
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique(map: "uq_roles_name") @db.VarChar(50)
+  description String?  @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  users           User[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique(map: "uq_users_username") @db.VarChar(100)
+  password  String   @db.VarChar(255)
+  fullName  String   @map("full_name") @db.VarChar(150)
+  roleId    Int      @map("role_id")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  role        Role                   @relation(fields: [roleId], references: [id], onDelete: Restrict, map: "fk_users_role")
+  overrides   UserPermissionOverride[]
+  ringSatu    TblRingSatu[]
+  ringDua     TblRingDua[]
+  ringTiga    TblRingTiga[]
+  djg         TblDjg[]
+  se          TblSe[]
+  gnm         TblGnm[]
+
+  @@index([roleId], map: "idx_users_role_id")
+  @@map("users")
+}
+
+model Permission {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique(map: "uq_permissions_code") @db.VarChar(100)
+  description String?  @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  rolePermissions RolePermission[]
+  overrides       UserPermissionOverride[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       Int @map("role_id")
+  permissionId Int @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade, map: "fk_role_permissions_role")
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade, map: "fk_role_permissions_permission")
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserPermissionOverride {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  permissionId Int      @map("permission_id")
+  effect       Effect
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_user_permission_overrides_user")
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade, map: "fk_user_permission_overrides_permission")
+
+  @@unique([userId, permissionId], map: "uq_user_permission_overrides_user_permission")
+  @@map("user_permission_overrides")
+}
+
+enum Effect {
+  ALLOW
+  DENY
+}
+
+/* ─────────────────────── production entry tables ─────────────────────── */
+
+/// Ring 1/2/3 share one column layout.
+model TblRingSatu {
+  id             Int      @id @default(autoincrement())
+  jobDescription String   @map("job_description") @db.Text
+  notedJobdesc   String?  @map("noted_jobdesc") @db.Text
+  soNo           String   @map("so_no") @db.VarChar(255)
+  materialType   String   @map("material_type") @db.VarChar(255)
+  productName    String   @map("product_name") @db.VarChar(255)
+  size           String   @db.VarChar(255)
+  class          String   @db.VarChar(255)
+  thickness      String?  @db.VarChar(255)
+  notedSizeOdId  String?  @map("noted_size_od_id") @db.Text
+  timeStart      DateTime @map("time_start") @db.Time(0)
+  timeEnd        DateTime @map("time_end") @db.Time(0)
+  timeNote       String?  @map("time_note") @db.Text
+  gantiOrderA    Int?     @map("ganti_order_a")
+  repairB        Int?     @map("repair_b")
+  materialTungguC Int?    @map("material_tunggu_c")
+  operatorD      Int?     @map("operator_d")
+  maintenanceE   Int?     @map("maintenance_e")
+  checkingF      Int?     @map("checking_f")
+  finishGoodFg   Int?     @map("finish_good_fg")
+  reject         Int?
+  shift          Int?     @db.TinyInt
+  materialNoted  String?  @map("material_noted") @db.Text
+  operatorId     Int?     @map("operator_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_ring_satu_operator")
+
+  @@index([operatorId], map: "idx_tbl_ring_satu_operator_id")
+  @@index([createdAt], map: "idx_tbl_ring_satu_created_at")
+  @@map("tbl_ring_satu")
+}
+
+model TblRingDua {
+  id             Int      @id @default(autoincrement())
+  jobDescription String   @map("job_description") @db.Text
+  notedJobdesc   String?  @map("noted_jobdesc") @db.Text
+  soNo           String   @map("so_no") @db.VarChar(255)
+  materialType   String   @map("material_type") @db.VarChar(255)
+  productName    String   @map("product_name") @db.VarChar(255)
+  size           String   @db.VarChar(255)
+  class          String   @db.VarChar(255)
+  thickness      String?  @db.VarChar(255)
+  notedSizeOdId  String?  @map("noted_size_od_id") @db.Text
+  timeStart      DateTime @map("time_start") @db.Time(0)
+  timeEnd        DateTime @map("time_end") @db.Time(0)
+  timeNote       String?  @map("time_note") @db.Text
+  gantiOrderA    Int?     @map("ganti_order_a")
+  repairB        Int?     @map("repair_b")
+  materialTungguC Int?    @map("material_tunggu_c")
+  operatorD      Int?     @map("operator_d")
+  maintenanceE   Int?     @map("maintenance_e")
+  checkingF      Int?     @map("checking_f")
+  finishGoodFg   Int?     @map("finish_good_fg")
+  reject         Int?
+  shift          Int?     @db.TinyInt
+  materialNoted  String?  @map("material_noted") @db.Text
+  operatorId     Int?     @map("operator_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_ring_dua_operator")
+
+  @@index([operatorId], map: "idx_tbl_ring_dua_operator_id")
+  @@index([createdAt], map: "idx_tbl_ring_dua_created_at")
+  @@map("tbl_ring_dua")
+}
+
+model TblRingTiga {
+  id             Int      @id @default(autoincrement())
+  jobDescription String   @map("job_description") @db.Text
+  notedJobdesc   String?  @map("noted_jobdesc") @db.Text
+  soNo           String   @map("so_no") @db.VarChar(255)
+  materialType   String   @map("material_type") @db.VarChar(255)
+  productName    String   @map("product_name") @db.VarChar(255)
+  size           String   @db.VarChar(255)
+  class          String   @db.VarChar(255)
+  thickness      String?  @db.VarChar(255)
+  notedSizeOdId  String?  @map("noted_size_od_id") @db.Text
+  timeStart      DateTime @map("time_start") @db.Time(0)
+  timeEnd        DateTime @map("time_end") @db.Time(0)
+  timeNote       String?  @map("time_note") @db.Text
+  gantiOrderA    Int?     @map("ganti_order_a")
+  repairB        Int?     @map("repair_b")
+  materialTungguC Int?    @map("material_tunggu_c")
+  operatorD      Int?     @map("operator_d")
+  maintenanceE   Int?     @map("maintenance_e")
+  checkingF      Int?     @map("checking_f")
+  finishGoodFg   Int?     @map("finish_good_fg")
+  reject         Int?
+  shift          Int?     @db.TinyInt
+  materialNoted  String?  @map("material_noted") @db.Text
+  operatorId     Int?     @map("operator_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_ring_tiga_operator")
+
+  @@index([operatorId], map: "idx_tbl_ring_tiga_operator_id")
+  @@index([createdAt], map: "idx_tbl_ring_tiga_created_at")
+  @@map("tbl_ring_tiga")
+}
+
+/// DJG uses `fg` (not finish_good_fg) and has no size/class; `reject`/`shift` are
+/// present but unused (added by the legacy migrateColumns() step).
+model TblDjg {
+  id             Int      @id @default(autoincrement())
+  productName    String   @map("product_name") @db.VarChar(255)
+  soNo           String   @map("so_no") @db.VarChar(255)
+  jobDescription String   @map("job_description") @db.Text
+  typeProduct    String   @map("type_product") @db.VarChar(255)
+  innerDiameter  String?  @map("inner_diameter") @db.VarChar(255)
+  outerDiameter  String?  @map("outer_diameter") @db.VarChar(255)
+  thickness      String?  @db.VarChar(255)
+  timeStart      DateTime @map("time_start") @db.Time(0)
+  timeEnd        DateTime @map("time_end") @db.Time(0)
+  timeNote       String?  @map("time_note") @db.Text
+  fg             Int?
+  metal          String?  @db.VarChar(255)
+  filler         String?  @db.VarChar(255)
+  rework         Int?
+  notedJobdesc   String?  @map("noted_jobdesc") @db.Text
+  notedSizeOdId  String?  @map("noted_size_od_id") @db.Text
+  materialNoted  String?  @map("material_noted") @db.Text
+  reject         Int?
+  shift          Int?     @db.TinyInt
+  operatorId     Int?     @map("operator_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_djg_operator")
+
+  @@index([operatorId], map: "idx_tbl_djg_operator_id")
+  @@index([createdAt], map: "idx_tbl_djg_created_at")
+  @@map("tbl_djg")
+}
+
+/// SE uses `noted_material` (not material_noted) and has no product/material_type.
+model TblSe {
+  id             Int      @id @default(autoincrement())
+  soNo           String   @map("so_no") @db.VarChar(255)
+  jobDescription String   @map("job_description") @db.Text
+  size           String   @db.VarChar(255)
+  class          String   @db.VarChar(255)
+  hoop           String?  @db.VarChar(255)
+  filler         String?  @db.VarChar(255)
+  innerRing      String?  @map("inner_ring") @db.VarChar(255)
+  outerRing      String?  @map("outer_ring") @db.VarChar(255)
+  thickness      String?  @db.VarChar(255)
+  notedMaterial  String?  @map("noted_material") @db.Text
+  notedSizeOdId  String?  @map("noted_size_od_id") @db.Text
+  notedJobdesc   String?  @map("noted_jobdesc") @db.Text
+  timeStart      DateTime @map("time_start") @db.Time(0)
+  timeEnd        DateTime @map("time_end") @db.Time(0)
+  timeNote       String?  @map("time_note") @db.Text
+  gantiOrderA    Int?     @map("ganti_order_a")
+  repairB        Int?     @map("repair_b")
+  materialTungguC Int?    @map("material_tunggu_c")
+  operatorD      Int?     @map("operator_d")
+  maintenanceE   Int?     @map("maintenance_e")
+  checkingF      Int?     @map("checking_f")
+  finishGoodFg   Int?     @map("finish_good_fg")
+  reject         Int?
+  shift          Int?     @db.TinyInt
+  operatorId     Int?     @map("operator_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_se_operator")
+
+  @@index([operatorId], map: "idx_tbl_se_operator_id")
+  @@index([createdAt], map: "idx_tbl_se_created_at")
+  @@map("tbl_se")
+}
+
+/// GNM has `type_1`/`type_2` and no product/material_type.
+model TblGnm {
+  id             Int      @id @default(autoincrement())
+  soNo           String   @map("so_no") @db.VarChar(255)
+  jobDescription String   @map("job_description") @db.Text
+  size           String   @db.VarChar(255)
+  class          String   @db.VarChar(255)
+  type1          String?  @map("type_1") @db.VarChar(255)
+  type2          String?  @map("type_2") @db.VarChar(255)
+  thickness      String?  @db.VarChar(255)
+  materialNoted  String?  @map("material_noted") @db.Text
+  notedJobdesc   String?  @map("noted_jobdesc") @db.Text
+  notedSizeOdId  String?  @map("noted_size_od_id") @db.Text
+  timeStart      DateTime @map("time_start") @db.Time(0)
+  timeEnd        DateTime @map("time_end") @db.Time(0)
+  timeNote       String?  @map("time_note") @db.Text
+  gantiOrderA    Int?     @map("ganti_order_a")
+  repairB        Int?     @map("repair_b")
+  materialTungguC Int?    @map("material_tunggu_c")
+  operatorD      Int?     @map("operator_d")
+  maintenanceE   Int?     @map("maintenance_e")
+  checkingF      Int?     @map("checking_f")
+  finishGoodFg   Int?     @map("finish_good_fg")
+  reject         Int?
+  shift          Int?     @db.TinyInt
+  operatorId     Int?     @map("operator_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  operator User? @relation(fields: [operatorId], references: [id], onDelete: SetNull, map: "fk_gnm_operator")
+
+  @@index([operatorId], map: "idx_tbl_gnm_operator_id")
+  @@index([createdAt], map: "idx_tbl_gnm_created_at")
+  @@map("tbl_gnm")
+}
+
+/* ─────────────────────────────── logs ─────────────────────────────── */
+
+model TblApiLog {
+  id           Int      @id @default(autoincrement())
+  method       String   @db.VarChar(10)
+  path         String   @db.VarChar(512)
+  statusCode   Int      @map("status_code")
+  durationMs   Int      @map("duration_ms")
+  ip           String?  @db.VarChar(64)
+  requestBody  Json?    @map("request_body")
+  responseBody Json?    @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  @@index([createdAt], map: "idx_tbl_api_logs_created_at")
+  @@map("tbl_api_logs")
+}
+
+model TblErrorLog {
+  id          Int      @id @default(autoincrement())
+  message     String   @db.Text
+  stack       String?  @db.Text
+  code        String?  @db.VarChar(50)
+  route       String?  @db.VarChar(255)
+  method      String?  @db.VarChar(10)
+  requestBody Json?    @map("request_body")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  @@index([createdAt], map: "idx_tbl_error_logs_created_at")
+  @@map("tbl_error_logs")
+}
+
+model TblAuditLog {
+  id        Int      @id @default(autoincrement())
+  tableName String   @map("table_name") @db.VarChar(100)
+  action    String   @db.VarChar(10)
+  recordId  Int?     @map("record_id")
+  oldData   Json?    @map("old_data")
+  newData   Json?    @map("new_data")
+  actor     String?  @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  @@index([createdAt], map: "idx_tbl_audit_logs_created_at")
+  @@map("tbl_audit_logs")
+}
+
+/* ─────────────────────────── LHP masters ─────────────────────────── */
+
+model CsKodeLhp {
+  area      String   @db.VarChar(10)
+  kode      String   @db.VarChar(40)
+  sizeNorm  String   @default("") @map("size_norm") @db.VarChar(60)
+  proses    String   @default("") @db.VarChar(30)
+  namaMc    String   @map("nama_mc") @db.VarChar(60)
+  size      String   @default("") @db.VarChar(60)
+  className String?  @map("class_name") @db.VarChar(60)
+  st        Decimal? @db.Decimal(10, 6)
+  source    String   @default("import") @db.VarChar(20)
+  isActive  Boolean  @default(true) @map("is_active")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  @@id([area, kode, sizeNorm, proses])
+  @@index([area, namaMc, sizeNorm, proses], map: "idx_kode_lhp_lookup")
+  @@map("cs_kode_lhp")
+}
+
+model CsMesinAlias {
+  area         String   @db.VarChar(10)
+  jobdescNorm  String   @map("jobdesc_norm") @db.VarChar(80)
+  namaMc       String   @map("nama_mc") @db.VarChar(60)
+  isConfirmed  Boolean  @default(false) @map("is_confirmed")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  @@id([area, jobdescNorm])
+  @@map("cs_mesin_alias")
+}
