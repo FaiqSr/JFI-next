@@ -301,7 +301,7 @@ export function Modal({
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[90vh] w-full animate-scale-in flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pop ${
-          wide ? "max-w-180" : "max-w-130"
+          wide ? "max-w-[720px]" : "max-w-[520px]"
         }`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">

@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Hash, Package, TrendingUp, XCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useSession } from "@/lib/client/session";
-import { hasPermission, PERM } from "@/lib/client/permission";
+import { DASHBOARD_MODULES, hasAreaRule } from "@/lib/client/areas";
 import { deleteRecord, listModule, putData } from "@/lib/client/api";
 import { minutesToHours } from "@/lib/client/time";
 import type { ProductionModule, ProductionRecord } from "@/lib/client/types";
@@ -100,8 +100,9 @@ export function ProductionModuleView({
   searchPlaceholder?: string;
 }) {
   const { user } = useSession();
-  const canEdit = hasPermission(user, PERM.PRODUCTION_ENTRY_UPDATE);
-  const canDelete = hasPermission(user, PERM.PRODUCTION_ENTRY_DELETE);
+  const areaCode = DASHBOARD_MODULES.find((m) => m.slug === module)?.code;
+  const canEdit = areaCode ? hasAreaRule(user, areaCode, "update") : false;
+  const canDelete = areaCode ? hasAreaRule(user, areaCode, "delete") : false;
 
   const [detail, setDetail] = useState<ProductionRecord | null>(null);
   const [editTarget, setEditTarget] = useState<ProductionRecord | null>(null);

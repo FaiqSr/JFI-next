@@ -307,7 +307,7 @@ export default function UsersPage() {
           <table className="w-full min-w-190 border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50">
-                {["No", "ID", "Username", "Nama Lengkap", "Role", "Izin Efektif", "Aksi"].map((h) => (
+                {["No", "Username", "Nama Lengkap", "Role", "Izin Efektif", "Aksi"].map((h) => (
                   <th key={h} className="table-header whitespace-nowrap">
                     {h}
                   </th>
@@ -318,14 +318,14 @@ export default function UsersPage() {
               {loading ? (
                 Array.from({ length: 6 }).map((_, i) => (
                   <tr key={`skeleton-${i}`} className="border-b border-slate-100">
-                    <td colSpan={7} className="px-4 py-3">
+                    <td colSpan={6} className="px-4 py-3">
                       <div className="h-3.5 animate-pulse rounded-md bg-slate-100" />
                     </td>
                   </tr>
                 ))
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-slate-400">
+                  <td colSpan={6} className="px-4 py-12 text-center text-sm text-slate-400">
                     Tidak ada pengguna.
                   </td>
                 </tr>
@@ -338,7 +338,6 @@ export default function UsersPage() {
                     <td className="table-cell font-semibold tabular-nums text-slate-400">
                       {(page - 1) * PAGE_SIZE + index + 1}
                     </td>
-                    <td className="table-cell tabular-nums text-slate-500">{row.id}</td>
                     <td className="table-cell">{row.username}</td>
                     <td className="table-cell whitespace-nowrap font-medium text-slate-800">{row.full_name}</td>
                     <td className="table-cell">
