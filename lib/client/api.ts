@@ -162,6 +162,24 @@ export async function getRecentHistory(params: {
   );
 }
 
+/**
+ * Full-area export feed (`GET /api/cs/produksi/{module}/export`). Returns every
+ * row for the active filter up to the server cap, plus a `truncated` flag when
+ * the cap clipped the result.
+ */
+export async function getModuleExport(
+  module: ProductionModule,
+  params: { search?: string; dateFrom?: string; dateTo?: string },
+): Promise<{ data: ProductionRecord[]; truncated: boolean }> {
+  return getFlat<{ data: ProductionRecord[]; truncated: boolean }>(
+    `/api/cs/produksi/${module}/export${buildQuery({
+      search: params.search,
+      dateFrom: params.dateFrom,
+      dateTo: params.dateTo,
+    })}`,
+  );
+}
+
 /* ─────────────────────────────── dashboard ─────────────────────────────── */
 
 export async function getStats(params: {
