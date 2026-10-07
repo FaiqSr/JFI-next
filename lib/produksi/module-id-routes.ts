@@ -1,6 +1,6 @@
 import { withApi, jsonResponse } from "@/lib/api-wrapper";
 import { csError } from "@/lib/http";
-import { authenticate, enforceModuleArea, requirePermission } from "@/lib/auth/guard";
+import { authenticate, requireAreaRule, requirePermission } from "@/lib/auth/guard";
 import { PERMISSIONS } from "@/lib/constants";
 import { MODULE_UPDATE_SCHEMAS } from "@/lib/validation/produksi.schema";
 import * as produksiService from "@/lib/produksi/produksi.service";
@@ -13,7 +13,7 @@ export function moduleIdRoutes(slug: string) {
     async ({ req, body, params }) => {
       const user = authenticate(req);
       requirePermission(user, PERMISSIONS.PRODUCTION_ENTRY_UPDATE);
-      enforceModuleArea(user, mod.code);
+      requireAreaRule(user, mod.code, "update");
 
       const id = Number(params.id);
       if (!Number.isInteger(id) || id <= 0) return csError("Invalid id", 400);
@@ -30,7 +30,7 @@ export function moduleIdRoutes(slug: string) {
     async ({ req, params }) => {
       const user = authenticate(req);
       requirePermission(user, PERMISSIONS.PRODUCTION_ENTRY_DELETE);
-      enforceModuleArea(user, mod.code);
+      requireAreaRule(user, mod.code, "delete");
 
       const id = Number(params.id);
       if (!Number.isInteger(id) || id <= 0) return csError("Invalid id", 400);

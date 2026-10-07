@@ -18,7 +18,7 @@ import * as XLSX from "xlsx";
 import { getLhp, getLhpExport } from "@/lib/client/api";
 import { useSession } from "@/lib/client/session";
 import { hasPermission, PERM } from "@/lib/client/permission";
-import { AREA_LABELS, foremanAreaOfRole, LHP_AREAS } from "@/lib/client/areas";
+import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/areas";
 import type { LhpArea, LhpResponse, LhpRow } from "@/lib/client/types";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
@@ -140,10 +140,13 @@ function renderRowCells(row: LhpRow, rowNumber: number): React.ReactNode {
 /** LHP Normal: filters, KPI summary, table and Excel export. */
 export default function LhpNormalPage() {
   const { user } = useSession();
-  const mapped = user ? foremanAreaOfRole(user.role_name) : null;
   const unrestricted = Boolean(user?.permissions?.includes("*")) || user?.role_name === "ADMIN";
-  const lockedArea = !unrestricted && mapped && LHP_AREAS.includes(mapped as LhpArea) ? (mapped as LhpArea) : null;
-  const forbidden = !unrestricted && mapped === "DJG";
+  // A caller restricted to LHP areas is pinned to one; a DJG-only owner is blocked.
+  const lhpAreas = allowedAreas(user).filter((code): code is LhpArea =>
+    (LHP_AREAS as readonly string[]).includes(code),
+  );
+  const lockedArea = !unrestricted && lhpAreas.length === 1 ? lhpAreas[0] : null;
+  const forbidden = !unrestricted && lhpAreas.length === 0 && allowedAreas(user).length > 0;
 
   const [area, setArea] = useState<LhpArea>(lockedArea ?? "RING_1");
   const [dateFrom, setDateFrom] = useState("");

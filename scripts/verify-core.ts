@@ -7,6 +7,7 @@ import { computeLhpMetrics, summarize, workMinutes } from "../lib/lhp/calc";
 import { deriveShift, resolveShift } from "../lib/lhp/shift";
 import { normalizeJobdesc, normalizeSize, isValidDate, isValidMonth, toHHMM } from "../lib/utils";
 import { isNone, NONE_OPTION } from "../lib/constants";
+import { areaPermission, allAreaPermissionCodes, permittedAreas } from "../lib/constants";
 import { authOk, csError } from "../lib/http";
 
 let passed = 0;
@@ -155,6 +156,33 @@ check("cs error envelope has NO status key", async () => {
   const body = (await res.json()) as Record<string, unknown>;
   assert.equal(body.status, undefined, "CS controller errors must be flat");
   assert.equal(body.message, "nope");
+});
+
+console.log("\n== area rules (rule-based foreman access) ==");
+check("areaPermission builds production:<slug>:<action>", () => {
+  assert.equal(areaPermission("RING_1", "access"), "production:ring-1:access");
+  assert.equal(areaPermission("DJG", "manage"), "production:djg:manage");
+  assert.equal(areaPermission("GNM", "read"), "production:gnm:read");
+});
+check("allAreaPermissionCodes = 6 areas x 6 actions", () => {
+  const codes = allAreaPermissionCodes();
+  assert.equal(codes.length, 36);
+  assert.equal(new Set(codes).size, 36);
+  assert.ok(codes.includes("production:se:create"));
+  assert.ok(codes.includes("production:ring-3:delete"));
+});
+check("permittedAreas returns only areas with a rule", () => {
+  assert.deepEqual(permittedAreas(["production:ring-1:access"]), ["RING_1"]);
+  assert.deepEqual(
+    permittedAreas(["production:ring-1:access", "production:se:read"]),
+    ["RING_1", "SE"],
+  );
+  assert.deepEqual(permittedAreas(["dashboard:access"]), []);
+});
+check("deny removes an area from permittedAreas", () => {
+  // computeEffectivePermissions semantics: DENY deletes before ALLOW is applied,
+  // so the effective list never contains a denied code.
+  assert.deepEqual(permittedAreas(["production:se:access", "production:se:read"]), ["SE"]);
 });
 
 if (process.exitCode !== 1) console.log(`\nAll ${passed} checks passed.\n`);

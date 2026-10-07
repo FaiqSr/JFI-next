@@ -66,19 +66,19 @@ async function main(): Promise<void> {
     }
     console.log(`Role-permission links ensured (${links.length}).`);
 
-    // Summary of foreman roles.
-    const foremen = await prisma.role.findMany({
-      where: { name: { startsWith: "FOREMAN_" } },
+    // Summary of the foreman role + its area rules.
+    const foreman = await prisma.role.findUnique({
+      where: { name: "FOREMAN" },
       select: {
         name: true,
         rolePermissions: { select: { permission: { select: { code: true } } } },
       },
-      orderBy: { name: "asc" },
     });
-    console.log("Foreman roles:");
-    for (const f of foremen) {
-      const codes = f.rolePermissions.map((p) => p.permission.code).join(", ");
-      console.log(`  - ${f.name}: [${codes}]`);
+    if (foreman) {
+      const codes = foreman.rolePermissions.map((p) => p.permission.code).join(", ");
+      console.log(`Foreman role:\n  - ${foreman.name}: [${codes}]`);
+    } else {
+      console.log("Foreman role not found.");
     }
   } finally {
     await prisma.$disconnect();

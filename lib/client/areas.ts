@@ -53,18 +53,60 @@ export function dashboardModule(key: string): DashboardModule | undefined {
 }
 
 /**
- * Foreman role -> scoped production area. One foreman role per module/area;
- * foremen only see their own area's dashboard/module data (never LHP/master).
+ * Rule-based area access. Every area owns a slug; a user may hold any subset of
+ * `production:<areaSlug>:<action>` rules. `foremanAreaOfRole` is kept only as a
+ * deprecated shim and no longer derives access from the role name.
  */
-export const FOREMAN_ROLE_TO_AREA: Record<string, ModuleCode> = {
-  FOREMAN_RING_1: "RING_1",
-  FOREMAN_RING_2: "RING_2",
-  FOREMAN_RING_3: "RING_3",
-  FOREMAN_SE: "SE",
-  FOREMAN_DJG: "DJG",
-  FOREMAN_GNM: "GNM",
+export const AREA_SLUGS: Record<ModuleCode, string> = {
+  RING_1: "ring-1",
+  RING_2: "ring-2",
+  RING_3: "ring-3",
+  DJG: "djg",
+  SE: "se",
+  GNM: "gnm",
 };
 
+export type AreaAction = "access" | "read" | "create" | "update" | "delete" | "manage";
+export const AREA_ACTIONS: AreaAction[] = ["access", "read", "create", "update", "delete", "manage"];
+
+export function areaRule(code: ModuleCode, action: AreaAction): string {
+  return `production:${AREA_SLUGS[code]}:${action}`;
+}
+
+/** Every area with at least one rule the user holds. */
+export function areasOfPermissions(permissions: string[] | undefined | null): ModuleCode[] {
+  const list = permissions ?? [];
+  return ALL_AREA_CODES.filter((code) =>
+    AREA_ACTIONS.some((action) => list.includes(areaRule(code, action))),
+  );
+}
+
+/** True when the user holds the specific area rule (admin / '*' bypasses). */
+export function hasAreaRule(
+  user: { role_name?: string; permissions?: string[] } | null | undefined,
+  code: ModuleCode,
+  action: AreaAction,
+): boolean {
+  if (!user) return false;
+  if (user.role_name === "ADMIN" || user.permissions?.includes("*")) return true;
+  return (user.permissions ?? []).includes(areaRule(code, action));
+}
+
+/** Areas the user may open, or every area for admin/'*'. */
+export function allowedAreas(user: { role_name?: string; permissions?: string[] } | null | undefined): ModuleCode[] {
+  if (!user) return [];
+  if (user.role_name === "ADMIN" || user.permissions?.includes("*")) return [...ALL_AREA_CODES];
+  return areasOfPermissions(user.permissions);
+}
+
+/**
+ * @deprecated Role names no longer carry area scope; use `allowedAreas`.
+ * Retained so legacy import sites keep compiling during the transition.
+ */
+export const FOREMAN_ROLE_TO_AREA: Record<string, ModuleCode> = {};
+
+/** @deprecated Always null — access is rule-based now. */
 export function foremanAreaOfRole(roleName: string): ModuleCode | null {
-  return FOREMAN_ROLE_TO_AREA[roleName] ?? null;
+  void roleName;
+  return null;
 }

@@ -72,7 +72,11 @@ Lapisan backend mengikuti kode lama: `route handler → (validation) → service
 4. **JWT HS256** — access `{ sub, username, role_id, role_name, permissions[] }` (15m),
    refresh `{ sub }` (7d). `permissions = (role ∪ ALLOW) − DENY`.
 5. **Guard** bypass `role_name === 'ADMIN'` atau `permissions.includes('*')`.
-6. **Foreman scoping** area LHP (`FOREMAN_RING_1/2/3/SE/DJG`); `FOREMAN_DJG` diblokir dari LHP.
+6. **Akses produksi berbasis rule** — satu role `FOREMAN`; halaman dashboard dibuka bila
+   user punya rule `production:<area>:access` (area: `ring-1/ring-2/ring-3/se/djg/gnm`).
+   CRUD per area memakai `production:<area>:create/update/delete`, dan `manage`
+   mencakup ketiganya. Rule lama `FOREMAN_<AREA>` dimigrasikan otomatis ke `FOREMAN`
+   + ALLOW override per area.
 7. **Migrasi idempotent** + seed roles/permissions/admin/kode_lhp/mesin_alias.
 8. **Validasi zod** strict; `shift` wajib (Ring/SE/GNM, bukan DJG);
    `NONE_OPTION` (`"Tidak Ada Pilihan"`) memaksa note pasangannya.

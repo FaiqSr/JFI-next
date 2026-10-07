@@ -1,6 +1,6 @@
 import { withApi, jsonResponse } from "@/lib/api-wrapper";
 import { csError } from "@/lib/http";
-import { authenticate, enforceModuleArea, requirePermission } from "@/lib/auth/guard";
+import { authenticate, requireAreaRule, requirePermission } from "@/lib/auth/guard";
 import { PERMISSIONS } from "@/lib/constants";
 import { parseDateFilter, parsePagination } from "@/lib/utils";
 import { MODULE_SCHEMAS } from "@/lib/validation/produksi.schema";
@@ -14,7 +14,7 @@ export function moduleRoutes(slug: string) {
     async ({ req, body }) => {
       const user = authenticate(req);
       requirePermission(user, PERMISSIONS.PRODUCTION_ENTRY_CREATE);
-      enforceModuleArea(user, mod.code);
+      requireAreaRule(user, mod.code, "create");
 
       const schema = MODULE_SCHEMAS[mod.slug];
       const parsed = schema.parse(await body()) as Record<string, unknown>;
@@ -28,7 +28,7 @@ export function moduleRoutes(slug: string) {
     async ({ req, searchParams }) => {
       const user = authenticate(req);
       requirePermission(user, PERMISSIONS.DASHBOARD_ACCESS);
-      enforceModuleArea(user, mod.code);
+      requireAreaRule(user, mod.code, "read");
 
       const { filter, error } = parseDateFilter(searchParams);
       if (error) return csError(error, 400);

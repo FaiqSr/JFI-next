@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import { useSession } from "@/lib/client/session";
 import { hasPermission, PERM } from "@/lib/client/permission";
-import { foremanAreaOfRole } from "@/lib/client/areas";
+import { allowedAreas } from "@/lib/client/areas";
+import type { ModuleCode } from "@/lib/client/areas";
 
 interface NavItem {
   href: string;
@@ -91,8 +92,8 @@ export function Sidebar({
   const adminAccess = hasPermission(user, PERM.USERS_MANAGE);
   const rolesAccess = hasPermission(user, PERM.ROLES_MANAGE);
 
-  // Foremen only see their own module's production page (server enforces the same).
-  const foremanArea = user ? foremanAreaOfRole(user.role_name) : null;
+  // Production links follow the user's per-area rules (admin sees them all).
+  const visibleAreas = new Set<ModuleCode>(allowedAreas(user));
 
   const allProductionItems: NavItem[] = [
     { href: "/dashboard/ring-1", label: "Ring 1", icon: Disc },
@@ -103,7 +104,7 @@ export function Sidebar({
     { href: "/dashboard/gnm", label: "Gasket Non Metal", icon: Boxes },
   ];
 
-  const MODULE_HREF_BY_AREA: Record<string, string> = {
+  const MODULE_HREF_BY_AREA: Record<ModuleCode, string> = {
     RING_1: "/dashboard/ring-1",
     RING_2: "/dashboard/ring-2",
     RING_3: "/dashboard/ring-3",
@@ -112,9 +113,12 @@ export function Sidebar({
     GNM: "/dashboard/gnm",
   };
 
-  const productionItems: NavItem[] = foremanArea
-    ? allProductionItems.filter((item) => item.href === MODULE_HREF_BY_AREA[foremanArea])
-    : allProductionItems;
+  const allowedHrefs = new Set(
+    [...visibleAreas].map((area) => MODULE_HREF_BY_AREA[area]),
+  );
+  const productionItems: NavItem[] = allProductionItems.filter((item) =>
+    allowedHrefs.has(item.href),
+  );
 
   const settingsItems: NavItem[] = [];
   if (adminAccess) {

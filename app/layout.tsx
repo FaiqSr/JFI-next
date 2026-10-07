@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className="h-full">
+      <link rel="icon" href="/assets/jfi-logo.png" />
       <body className="min-h-full bg-slate-50 text-slate-900 antialiased">
         <SessionProvider>{children}</SessionProvider>
       </body>

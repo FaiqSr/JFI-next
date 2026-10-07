@@ -1,12 +1,22 @@
 import { AppError } from "../http";
-import { ADMIN_ROLE_NAME, FOREMAN_ROLE_TO_AREA, type LhpArea, type ModuleCode } from "../constants";
+import {
+  ADMIN_ROLE_NAME,
+  areaPermission,
+  MODULE_CODES,
+  permittedAreas,
+  type AreaAction,
+  type LhpArea,
+  type ModuleCode,
+} from "../constants";
 import { verifyAccessToken, type AccessTokenPayload } from "./jwt";
 
 /**
- * Authentication + permission guards, mirroring the legacy middleware.
+ * Authentication + permission guards.
  *
- * `requirePermission` passes when role_name === 'ADMIN', permissions include '*',
- * or one of the requested codes is present. Otherwise 403 "Permission required".
+ * Access is permission-based (rule-based), not role-based. `requirePermission`
+ * passes when role_name === 'ADMIN', permissions include '*', or one of the
+ * requested codes is present. Production-area access is granted per user with
+ * `production:<areaSlug>:<action>` rules.
  */
 
 export interface AuthUser {
@@ -66,37 +76,64 @@ export function requirePermission(user: AuthUser, ...codes: string[]): void {
   throw new AppError("Permission required", 403);
 }
 
+/** Areas the caller may access (admin bypasses instead of listing areas). */
+export function userAreas(user: AuthUser): ModuleCode[] {
+  return permittedAreas(user.permissions);
+}
+
+/** True when the user holds ANY rule for this area (admin bypasses). */
+export function hasAnyAreaRule(user: AuthUser, code: ModuleCode): boolean {
+  if (isAdminBypass(user)) return true;
+  return userAreas(user).includes(code);
+}
+
 /**
- * Foreman area scoping. ADMIN / '*' bypass. A foreman role mapped to a different
- * area than requested -> 403. `FOREMAN_DJG` maps to DJG (not an LHP area) so it
- * cannot read any LHP area.
+ * Throws AppError(403) unless the caller holds `production:<area>:<action>`.
+ * `create` / `update` / `delete` also accept `production:<area>:manage`.
  */
-export function enforceLhpArea(user: AuthUser, area: string | undefined | null): void {
+export function requireAreaRule(user: AuthUser, code: ModuleCode, action: AreaAction): void {
+  if (!user) throw new AppError("Not authenticated", 401);
   if (isAdminBypass(user)) return;
-  const scoped = FOREMAN_ROLE_TO_AREA[user.role_name];
-  if (!scoped) return;
-  if (!area || scoped !== area) {
-    throw new AppError("Report area is not authorized for this foreman", 403);
+  const needed = [areaPermission(code, action)];
+  if (action === "create" || action === "update" || action === "delete") {
+    needed.push(areaPermission(code, "manage"));
   }
-}
-
-/** True when the caller is a foreman restricted to a specific area. */
-export function foremanArea(user: AuthUser): ModuleCode | null {
-  if (isAdminBypass(user)) return null;
-  return FOREMAN_ROLE_TO_AREA[user.role_name] ?? null;
+  if (needed.some((rule) => user.permissions.includes(rule))) return;
+  throw new AppError(`Production area rule required: ${areaPermission(code, action)}`, 403);
 }
 
 /**
- * Production module scoping. ADMIN / '*' bypass. A foreman role mapped to a
- * different area than requested -> 403. Non-foreman roles pass through (their
- * access is governed by the permission checks instead).
+ * Production module scoping. ADMIN / '*' bypass. Every other caller must hold a
+ * rule for the module. Roles no longer dictate a fixed area, so a caller with
+ * several area rules may reach several areas.
  */
 export function enforceModuleArea(user: AuthUser, moduleCode: ModuleCode): void {
   if (isAdminBypass(user)) return;
-  const scoped = FOREMAN_ROLE_TO_AREA[user.role_name];
-  if (!scoped) return;
-  if (scoped !== moduleCode) {
-    throw new AppError("Production area is not authorized for this foreman", 403);
+  if (hasAnyAreaRule(user, moduleCode)) return;
+  throw new AppError("Production area is not authorized", 403);
+}
+
+/**
+ * Resolves the single area the caller may read when they hold exactly one area
+ * rule, or `undefined` when they may choose freely (admin, or multi-area).
+ */
+export function scopedArea(user: AuthUser): ModuleCode | undefined {
+  if (isAdminBypass(user)) return undefined;
+  const areas = userAreas(user);
+  return areas.length === 1 ? areas[0] : undefined;
+}
+
+/**
+ * LHP area scoping. ADMIN / '*' bypass. Callers holding production-area rules
+ * may only read an area they hold; callers without area rules keep the existing
+ * permission-based behaviour.
+ */
+export function enforceLhpArea(user: AuthUser, area: string | undefined | null): void {
+  if (isAdminBypass(user)) return;
+  const areas = userAreas(user);
+  if (areas.length === 0) return;
+  if (!area || !areas.includes(area as ModuleCode)) {
+    throw new AppError("Report area is not authorized", 403);
   }
 }
 
@@ -104,4 +141,5 @@ export function isLhpArea(value: string): value is LhpArea {
   return value === "RING_1" || value === "RING_2" || value === "RING_3" || value === "SE";
 }
 
+export { MODULE_CODES };
 export type { AccessTokenPayload };

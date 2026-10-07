@@ -1,6 +1,6 @@
 import { withApi, jsonResponse } from "@/lib/api-wrapper";
 import { csError } from "@/lib/http";
-import { authenticate, enforceModuleArea, foremanArea, requirePermission } from "@/lib/auth/guard";
+import { authenticate, enforceModuleArea, requirePermission, scopedArea } from "@/lib/auth/guard";
 import { MODULE_CODES, PERMISSIONS, type ModuleCode } from "@/lib/constants";
 import { parseDateFilter } from "@/lib/utils";
 import { getStats } from "@/lib/produksi/dashboard.service";
@@ -16,13 +16,16 @@ export const GET = withApi(
       return csError(`module must be one of: ${MODULE_CODES.join(", ")}`, 400);
     }
 
-    // Foremen are scoped to their own area: force the filter and reject any
-    // attempt to read another area's stats.
-    const scoped = foremanArea(user);
+    // Callers holding area rules are scoped to the areas they are allowed to
+    // read: a single-area caller is pinned, a multi-area caller may choose but
+    // must hold a rule for the requested area.
     let moduleFilter: ModuleCode | undefined = moduleParam as ModuleCode | undefined;
-    if (scoped) {
+    const pinned = scopedArea(user);
+    if (pinned) {
       if (moduleParam !== undefined) enforceModuleArea(user, moduleParam as ModuleCode);
-      moduleFilter = scoped;
+      moduleFilter = pinned;
+    } else if (moduleParam !== undefined) {
+      enforceModuleArea(user, moduleParam as ModuleCode);
     }
 
     const { filter, error } = parseDateFilter(searchParams);

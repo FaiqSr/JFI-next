@@ -156,20 +156,67 @@ export const PERMISSIONS = {
 } as const;
 
 /**
- * Foreman role → production area scoping. A foreman may only read data belonging
- * to their own module/area (RING_1/2/3, SE, DJG, GNM). Foremen never receive
- * `lhp:read` or `lhp:master:*`, so they cannot access LHP/master data at all.
+ * Rule-based production access (one role `FOREMAN`, many per-area rules).
+ *
+ * Every area owns a slug used to build its permission codes:
+ * `production:<areaSlug>:<action>`. A user may be granted any subset of these
+ * rules through role permissions or per-user overrides. `access` gates the
+ * dashboard route, `read` gates dashboard data reads, and `create` / `update` /
+ * `delete` / `manage` gate the matching mutations (`manage` is an aggregate that
+ * implies all mutations for the area).
  */
-export const FOREMAN_ROLE_TO_AREA: Record<string, ModuleCode> = {
-  FOREMAN_RING_1: "RING_1",
-  FOREMAN_RING_2: "RING_2",
-  FOREMAN_RING_3: "RING_3",
-  FOREMAN_SE: "SE",
-  FOREMAN_DJG: "DJG",
-  FOREMAN_GNM: "GNM",
-};
+export const AREA_SLUGS = {
+  RING_1: "ring-1",
+  RING_2: "ring-2",
+  RING_3: "ring-3",
+  DJG: "djg",
+  SE: "se",
+  GNM: "gnm",
+} as const satisfies Record<ModuleCode, string>;
+
+export type AreaAction = "access" | "read" | "create" | "update" | "delete" | "manage";
+export const AREA_ACTIONS: AreaAction[] = [
+  "access",
+  "read",
+  "create",
+  "update",
+  "delete",
+  "manage",
+];
+
+/** `production:ring-1:access` etc. */
+export function areaPermission(code: ModuleCode, action: AreaAction): string {
+  return `production:${AREA_SLUGS[code]}:${action}`;
+}
+
+/** All permission codes for one area (access + CRUD + manage). */
+export function areaPermissionCodes(code: ModuleCode): string[] {
+  return AREA_ACTIONS.map((action) => areaPermission(code, action));
+}
+
+/** Every area permission code in the system. */
+export function allAreaPermissionCodes(): string[] {
+  return MODULE_CODES.flatMap((code) => areaPermissionCodes(code));
+}
+
+/** Areas the user can reach the dashboard for (has any `:<action>` rule). */
+export function permittedAreas(permissions: string[]): ModuleCode[] {
+  return MODULE_CODES.filter((code) =>
+    AREA_ACTIONS.some((action) => permissions.includes(areaPermission(code, action))),
+  );
+}
+
+/** True when the user holds the specific rule for the area. */
+export function hasAreaPermission(
+  permissions: string[],
+  code: ModuleCode,
+  action: AreaAction,
+): boolean {
+  return permissions.includes(areaPermission(code, action));
+}
 
 export const ADMIN_ROLE_NAME = "ADMIN";
+export const FOREMAN_ROLE_NAME = "FOREMAN";
 
 /** Shift derivation thresholds. */
 export const SHIFT_BOUNDARIES = {

@@ -17,7 +17,7 @@ import {
 import * as XLSX from "xlsx";
 import { useSession } from "@/lib/client/session";
 import { getEfficiency } from "@/lib/client/api";
-import { AREA_LABELS, foremanAreaOfRole, LHP_AREAS } from "@/lib/client/areas";
+import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/areas";
 import type { EfficiencyMetrics, EfficiencyResponse, LhpArea } from "@/lib/client/types";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
 
@@ -58,11 +58,12 @@ export function LhpEfficiencyView({
   recap?: boolean;
 }) {
   const { user } = useSession();
-  const mapped = user ? foremanAreaOfRole(user.role_name) : null;
   const unrestricted = Boolean(user?.permissions?.includes("*")) || user?.role_name === "ADMIN";
-  const lockedArea =
-    !unrestricted && mapped && LHP_AREAS.includes(mapped as LhpArea) ? (mapped as LhpArea) : null;
-  const forbidden = !unrestricted && mapped === "DJG";
+  const lhpAreas = allowedAreas(user).filter((code): code is LhpArea =>
+    (LHP_AREAS as readonly string[]).includes(code),
+  );
+  const lockedArea = !unrestricted && lhpAreas.length === 1 ? lhpAreas[0] : null;
+  const forbidden = !unrestricted && lhpAreas.length === 0 && allowedAreas(user).length > 0;
 
   const [area, setArea] = useState<LhpArea>(lockedArea ?? "RING_1");
   const [month, setMonth] = useState(currentMonth());
