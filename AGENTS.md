@@ -64,6 +64,13 @@ Satu role `FOREMAN`; hak akses per area disimpan sebagai **rule** `production:<a
 
 - `requirePermission(user, ...codes)` — ADMIN / `*` bypass; else 403.
 - `requireAreaRule(user, area, action)` — `create|update|delete` juga menerima `<area>:manage`.
+- **Mutasi modul produksi (`POST`/`PUT`/`DELETE`) digate HANYA oleh area rule**, bukan permission global.
+  Jangan pasang `requirePermission(PRODUCTION_ENTRY_CREATE/UPDATE/DELETE)` di `lib/produksi/module-routes.ts`
+  / `module-id-routes.ts` — permission `production:entry:*` itu untuk pintu masuk area `/entry`, bukan izin
+  per-modul. Server & client wajib memakai rule yang sama; kalau beda, tombol muncul tapi simpan 403
+  (atau sebaliknya tombol hilang padahal izin ada). Contoh: `ProductionModuleView` pakai
+  `hasAreaRule(user, areaCode, "update"|"delete")` dengan `areaCode` dari `DASHBOARD_MODULES` (slug ≠ code).
+  `GET` list tetap `requirePermission(DASHBOARD_ACCESS)` + area `read`.
 - `scopedArea(user)` mengembalikan area tunggal pemilik rule, atau `undefined` (admin/multi-area).
   Pola baca area-gated: `requirePermission(DASHBOARD_ACCESS)` lalu pin ke `scopedArea`, atau
   `enforceModuleArea` area yang diminta. Contoh kanonik: `app/api/cs/produksi/dashboard/stats/route.ts`.

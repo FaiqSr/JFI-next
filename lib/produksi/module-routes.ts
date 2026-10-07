@@ -13,7 +13,6 @@ export function moduleRoutes(slug: string) {
   const POST = withApi(
     async ({ req, body }) => {
       const user = authenticate(req);
-      requirePermission(user, PERMISSIONS.PRODUCTION_ENTRY_CREATE);
       requireAreaRule(user, mod.code, "create");
 
       const schema = MODULE_SCHEMAS[mod.slug];

@@ -1,7 +1,6 @@
 import { withApi, jsonResponse } from "@/lib/api-wrapper";
 import { csError } from "@/lib/http";
-import { authenticate, requireAreaRule, requirePermission } from "@/lib/auth/guard";
-import { PERMISSIONS } from "@/lib/constants";
+import { authenticate, requireAreaRule } from "@/lib/auth/guard";
 import { MODULE_UPDATE_SCHEMAS } from "@/lib/validation/produksi.schema";
 import * as produksiService from "@/lib/produksi/produksi.service";
 
@@ -12,7 +11,6 @@ export function moduleIdRoutes(slug: string) {
   const PUT = withApi(
     async ({ req, body, params }) => {
       const user = authenticate(req);
-      requirePermission(user, PERMISSIONS.PRODUCTION_ENTRY_UPDATE);
       requireAreaRule(user, mod.code, "update");
 
       const id = Number(params.id);
@@ -29,7 +27,6 @@ export function moduleIdRoutes(slug: string) {
   const DELETE = withApi(
     async ({ req, params }) => {
       const user = authenticate(req);
-      requirePermission(user, PERMISSIONS.PRODUCTION_ENTRY_DELETE);
       requireAreaRule(user, mod.code, "delete");
 
       const id = Number(params.id);
