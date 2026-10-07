@@ -106,6 +106,7 @@ Satu role `FOREMAN`; hak akses per area disimpan sebagai **rule** `production:<a
 
 ## Jebakan yang berulang
 
+- **Jangan bunuh server 9router**: ada proses 9router terpisah di port `20129` yang bisa ikut mati bila kamu menghentikan proses Node/Next.js secara sembarangan. Hentikan **hanya** PID dev server (cek `Get-NetTCPConnection -LocalPort 3000`), jangan `Stop-Process -Name node` massal.
 - **TurboPack cache basi**: typecheck+lint lolos tetapi dev melaporkan "module not found / export doesn't exist" →
   kill server, `Remove-Item .next -Recurse -Force`, start ulang. Jangan ubah source.
 - **`react-hooks/set-state-in-effect`**: jangan `setState` sinkron di body effect; tunda dengan `setTimeout(..., 0)`.
