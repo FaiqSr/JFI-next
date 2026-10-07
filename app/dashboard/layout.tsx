@@ -8,6 +8,7 @@ import { hasAreaRule } from "@/lib/client/areas";
 import type { AuthUser } from "@/lib/client/types";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { Header } from "@/components/dashboard/Header";
+import { DashboardFilterProvider } from "@/lib/client/dashboard-filter";
 import type { ModuleCode } from "@/lib/client/areas";
 
 /** Route segment -> page title (sidebar sub-tabs share the parent title). */
@@ -107,27 +108,29 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex min-h-[100dvh] bg-slate-50">
-      {sidebarOpen ? (
-        <div
-          role="presentation"
-          onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+    <DashboardFilterProvider>
+      <div className="flex min-h-[100dvh] bg-slate-50">
+        {sidebarOpen ? (
+          <div
+            role="presentation"
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+          />
+        ) : null}
+
+        <Sidebar
+          mobileOpen={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          onNavigate={() => setSidebarOpen(false)}
         />
-      ) : null}
 
-      <Sidebar
-        mobileOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        onNavigate={() => setSidebarOpen(false)}
-      />
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header title={titleFor(pathname)} onToggleSidebar={() => setSidebarOpen((v) => !v)} />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-[1440px]">{children}</div>
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Header title={titleFor(pathname)} onToggleSidebar={() => setSidebarOpen((v) => !v)} />
+          <main className="flex-1 p-4 sm:p-6 lg:p-8">
+            <div className="mx-auto max-w-[1440px]">{children}</div>
+          </main>
+        </div>
       </div>
-    </div>
+    </DashboardFilterProvider>
   );
 }
