@@ -15,8 +15,9 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    // Not using env() so that `prisma generate` (which needs no DB) still works
-    // in CI/build environments where DATABASE_URL may be absent.
-    url: process.env.DATABASE_URL ?? "",
+    // Prisma CLI migrations need a direct Neon connection so the advisory lock
+    // is held by one stable session rather than a transaction pooler.
+    // Not using env() keeps `prisma generate` usable without DB credentials.
+    url: process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "",
   },
 });
