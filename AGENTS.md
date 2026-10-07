@@ -125,8 +125,28 @@ Satu role `FOREMAN`; hak akses per area disimpan sebagai **rule** `production:<a
 - **Scripts `tsx` mandiri tidak memuat `.env`** — impor `scripts/load-env.ts` lebih dulu.
 - Jangan pernah mengedit source dengan `-replace`/`Replace()` PowerShell (pernah merusak file). Pakai tool edit file.
 
+## graphify (knowledge graph)
+
+Repo ini punya knowledge graph di **`graphify-out/`** (`graph.json`, `GRAPH_REPORT.md`, `graph.html`).
+Grafnya persisten antar sesi dan jauh lebih murah daripada membaca file satu per satu.
+
+- **Tanya soal codebase dulu ke graf, bukan grep.** Pakai `/graphify query "<pertanyaan>"` (BFS,
+  konteks luas) atau `--dfs` untuk melacak satu jalur. `graphify explain "<node>"` untuk penjelasan
+  satu konsep; `graphify path "A" "B"` untuk jalur terpendek antar dua konsep.
+- **Setelah mengubah kode/dokumen, jalankan `/graphify update`** (inkremental; hanya file baru/berubah
+  yang diekstrak ulang). Untuk rebuild penuh pakai `/graphify .`.
+- **Jangan** mengarang edge atau mengedit `graph.json`/`GRAPH_REPORT.md` dengan tangan — semuanya
+  dihasilkan pipeline. Angka token & skor cohesion apa adanya, jangan disembunyikan.
+- Graph ini hanya mencakup **repo ini**; jangan jadikan sumber kebenaran untuk hal di luar kode
+  (mis. data produksi nyata atau tabel DB live).
+- Hook auto-rebuild (opsional, sekali pasang): `graphify hook install` — rebuild setelah tiap
+  `git commit` untuk perubahan kode (file doc/gambar tetap perlu `/graphify update` manual).
+- Build penuh butuh waktu & token; biasanya cukup `--update`. `graphify-out/` adalah output
+  generate — jangan commit `graph.html` bila repo tidak biasa menyimpannya.
+
 ## Referensi
 
 - [README.md](./README.md) — ringkasan produk, perintah, catatan operasional.
 - [docs/openapi.yaml](./docs/openapi.yaml) — kontrak lengkap 45 operasi API (envelope, permission, rate limit).
+- `graphify-out/GRAPH_REPORT.md` — god nodes, surprising connections, pertanyaan yang bisa dijawab graf.
 - `node_modules/next/dist/docs/` — dokumentasi Next.js versi terpasang (baca sebelum menulis kode Next).
