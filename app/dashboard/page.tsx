@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useSession } from "@/lib/client/session";
 import { getStats } from "@/lib/client/api";
+import { useDashboardFilter } from "@/lib/client/dashboard-filter";
 import { AREA_LABELS, allowedAreas } from "@/lib/client/areas";
 import { formatDateTime, minutesToHours } from "@/lib/client/time";
 import type { DashboardStats } from "@/lib/client/types";
@@ -156,6 +157,11 @@ function nonProductiveValues(stats: DashboardStats | null): number[] {
 /** Overview: period filter, KPI strip, analysis panels and recent activity. */
 export default function OverviewPage() {
   const { user } = useSession();
+  const { setFilter, setModuleCounts, setLoading: setBadgeLoading } = useDashboardFilter() ?? {
+    setFilter: () => {},
+    setModuleCounts: () => {},
+    setLoading: () => {},
+  };
   // Areas the caller may read; a single-area caller is shown a scoped dashboard.
   const areas = useMemo(() => allowedAreas(user), [user]);
   const scopedOnly = areas.length === 1 ? areas[0] : null;
@@ -178,12 +184,22 @@ export default function OverviewPage() {
         module: scopedOnly ?? undefined,
       });
       setStats(data);
+      // Share the area counts + applied range with the sidebar badges.
+      setModuleCounts(data.moduleCounts ?? null);
+      setFilter({
+        dateFrom: applied.dateFrom,
+        dateTo: applied.dateTo,
+        label: applied.dateFrom
+          ? `${fmtPeriod(applied.dateFrom)} – ${fmtPeriod(applied.dateTo)}`
+          : "Semua periode",
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal memuat statistik.");
     } finally {
       setLoading(false);
+      setBadgeLoading(false);
     }
-  }, [applied.dateFrom, applied.dateTo, scopedOnly]);
+  }, [applied.dateFrom, applied.dateTo, scopedOnly, setFilter, setModuleCounts, setBadgeLoading]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -206,6 +222,7 @@ export default function OverviewPage() {
     setDraftTo(range.dateTo);
     setApplied(range);
     setLoading(true);
+    setBadgeLoading(true);
   }
 
   const foremanModuleKey = useMemo(
@@ -331,6 +348,7 @@ export default function OverviewPage() {
                 onClick={() => {
                   setApplied({ dateFrom: draftFrom, dateTo: draftTo });
                   setLoading(true);
+                  setBadgeLoading(true);
                 }}
                 disabled={loading || invalid}
                 className="btn btn-primary btn-primary-size"

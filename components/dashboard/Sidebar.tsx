@@ -23,6 +23,7 @@ import {
 import { useSession } from "@/lib/client/session";
 import { hasPermission, PERM } from "@/lib/client/permission";
 import { allowedAreas } from "@/lib/client/areas";
+import { useDashboardFilter, type ModuleCountKey } from "@/lib/client/dashboard-filter";
 import type { ModuleCode } from "@/lib/client/areas";
 
 interface NavItem {
@@ -30,6 +31,8 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   permission?: string;
+  /** Module key used to look up the submitted-record count badge. */
+  countKey?: ModuleCountKey;
 }
 
 interface NavCategory {
@@ -42,12 +45,19 @@ function SidebarItem({
   item,
   active,
   onNavigate,
+  count,
+  countHint,
+  countLoading,
 }: {
   item: NavItem;
   active: boolean;
   onNavigate?: () => void;
+  count?: number;
+  countHint?: string;
+  countLoading?: boolean;
 }) {
   const Icon = item.icon;
+  const showCount = typeof count === "number" && Number.isFinite(count);
   return (
     <Link
       href={item.href}
@@ -65,6 +75,18 @@ function SidebarItem({
         className={active ? "text-white" : "text-slate-400 group-hover:text-slate-900"}
       />
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      {showCount ? (
+        <span
+          title={countHint}
+          className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums transition-opacity duration-150 ${
+            active
+              ? "bg-white/20 text-white"
+              : "bg-slate-100 text-slate-500 group-hover:bg-slate-200 group-hover:text-slate-700"
+          } ${countLoading ? "opacity-50" : ""}`}
+        >
+          {count.toLocaleString("id-ID")}
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -81,6 +103,7 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const { user, signOut } = useSession();
+  const dashboardFilter = useDashboardFilter();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -118,12 +141,12 @@ export function Sidebar({
   const visibleAreas = new Set<ModuleCode>(allowedAreas(user));
 
   const allProductionItems: NavItem[] = [
-    { href: "/dashboard/ring-1", label: "Ring 1", icon: Disc },
-    { href: "/dashboard/ring-2", label: "Ring 2", icon: CircleDot },
-    { href: "/dashboard/ring-3", label: "Ring 3", icon: Disc },
-    { href: "/dashboard/se", label: "Sealing Element", icon: ShieldCheck },
-    { href: "/dashboard/djg", label: "Double Jacket Gasket", icon: Boxes },
-    { href: "/dashboard/gnm", label: "Gasket Non Metal", icon: Boxes },
+    { href: "/dashboard/ring-1", label: "Ring 1", icon: Disc, countKey: "ring1" },
+    { href: "/dashboard/ring-2", label: "Ring 2", icon: CircleDot, countKey: "ring2" },
+    { href: "/dashboard/ring-3", label: "Ring 3", icon: Disc, countKey: "ring3" },
+    { href: "/dashboard/se", label: "Sealing Element", icon: ShieldCheck, countKey: "se" },
+    { href: "/dashboard/djg", label: "Double Jacket Gasket", icon: Boxes, countKey: "djg" },
+    { href: "/dashboard/gnm", label: "Gasket Non Metal", icon: Boxes, countKey: "gnm" },
   ];
 
   const MODULE_HREF_BY_AREA: Record<ModuleCode, string> = {
@@ -249,6 +272,17 @@ export function Sidebar({
                       item={item}
                       active={pathname === item.href}
                       onNavigate={onNavigate}
+                      count={
+                        item.countKey && dashboardFilter?.moduleCounts
+                          ? dashboardFilter.moduleCounts[item.countKey]
+                          : undefined
+                      }
+                      countHint={
+                        item.countKey && dashboardFilter
+                          ? `Data tersubmit · ${dashboardFilter.label}`
+                          : undefined
+                      }
+                      countLoading={dashboardFilter?.loading}
                     />
                   ))}
                 </div>
