@@ -45,3 +45,5 @@ next-env.d.ts
 # vendor/reference material — never commit
 /final/
 .next-dev.log
+
+graphify-out/

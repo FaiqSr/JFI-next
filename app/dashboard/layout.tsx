@@ -29,6 +29,7 @@ const TITLES: { match: (path: string) => boolean; title: string }[] = [
   { match: (p) => p === "/dashboard/master/mesin-alias", title: "Tabel Job Desc" },
   { match: (p) => p === "/dashboard/users", title: "User Management" },
   { match: (p) => p === "/dashboard/roles", title: "Role & Hak Akses" },
+  { match: (p) => p === "/dashboard/profile", title: "Profil Saya" },
 ];
 
 function titleFor(path: string): string {

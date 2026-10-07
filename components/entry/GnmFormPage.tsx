@@ -18,6 +18,7 @@ import { TimeTracker } from "@/components/entry/TimeTracker";
 import { ActionBar } from "@/components/entry/ActionBar";
 import { ErrorBanner, SuccessBanner } from "@/components/entry/Banners";
 import { PageHeader } from "@/components/entry/PageHeader";
+import { confirmDialog } from "@/components/dashboard/Dialog";
 
 interface GnmState extends Record<string, unknown> {
   soNo: string;
@@ -130,6 +131,20 @@ export function GnmFormPage() {
     }
   }
 
+  async function clearForm() {
+    const ok = await confirmDialog({
+      title: "Hapus isian form?",
+      message: "Semua isian pada form ini akan dihapus dan tidak bisa dikembalikan.",
+      confirmLabel: "Hapus",
+      cancelLabel: "Batal",
+      danger: true,
+    });
+    if (ok) {
+      reset();
+      setErrors({});
+    }
+  }
+
   return (
     <div className="w-full">
       <PageHeader
@@ -204,7 +219,7 @@ export function GnmFormPage() {
           <NumberField label="Finish Good" value={state.finishGoodFG} onChange={(v) => update({ finishGoodFG: v })} fullWidth />
         </FormCard>
 
-        <ActionBar onBack={() => router.push("/entry")} onSave={handleSave} onClear={() => { if (window.confirm("Hapus semua isian form ini?")) { reset(); setErrors({}); } }} saving={saving} />
+        <ActionBar onBack={() => router.push("/entry")} onSave={handleSave} onClear={() => { void clearForm(); }} saving={saving} />
       </div>
     </div>
   );
