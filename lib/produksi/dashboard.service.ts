@@ -130,9 +130,12 @@ export async function getStats(params: {
     breakdown.maintenanceE +
     breakdown.checkingF;
 
-  // moduleCounts is always global (not scoped to the selected module).
+  // moduleCounts is always global (not scoped to the selected module) for admins.
+  // When a `module` filter is present (foreman scope), only count that module so
+  // cross-area counts never leak to a foreman.
   const moduleCounts: Record<string, number> = {};
-  for (const key of MODULE_ORDER) {
+  const countKeys: ModuleKey[] = params.module ? selectedKeys : MODULE_ORDER;
+  for (const key of countKeys) {
     const info = moduleDelegate(prisma, MODULES[key]);
     const where: Record<string, unknown> = {};
     const range = dateRange(params.dateFrom, params.dateTo);

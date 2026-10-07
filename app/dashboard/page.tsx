@@ -104,8 +104,9 @@ function Panel({
 }
 
 /** Top module by worksheet count, shown as a ranked share list in the KPI strip. */
-function ModuleShareCard({ stats }: { stats: DashboardStats }) {
-  const entries = Object.keys(MODULE_LABELS)
+function ModuleShareCard({ stats, onlyKeys }: { stats: DashboardStats; onlyKeys?: string[] }) {
+  const keys = onlyKeys ?? Object.keys(MODULE_LABELS);
+  const entries = keys
     .map((key) => ({ key, count: stats.moduleCounts?.[key] ?? 0, label: MODULE_LABELS[key] }))
     .sort((a, b) => b.count - a.count);
 
@@ -205,10 +206,21 @@ export default function OverviewPage() {
     setLoading(true);
   }
 
-  const labels = useMemo(() => Object.keys(MODULE_LABELS).map((k) => MODULE_LABELS[k]), []);
+  const foremanModuleKey = useMemo(
+    () => (isForeman && foremanArea
+      ? Object.keys(MODULE_LABELS).find((k) => MODULE_LABELS[k] === AREA_LABELS[foremanArea as LhpArea]) ?? null
+      : null),
+    [isForeman, foremanArea],
+  );
+
+  const chartKeys = useMemo(
+    () => (foremanModuleKey ? [foremanModuleKey] : Object.keys(MODULE_LABELS)),
+    [foremanModuleKey],
+  );
+  const labels = useMemo(() => chartKeys.map((k) => MODULE_LABELS[k]), [chartKeys]);
   const values = useMemo(
-    () => Object.keys(MODULE_LABELS).map((k) => stats?.moduleCounts?.[k] ?? 0),
-    [stats],
+    () => chartKeys.map((k) => stats?.moduleCounts?.[k] ?? 0),
+    [chartKeys, stats],
   );
 
   const areaLabel = isForeman && foremanArea ? AREA_LABELS[foremanArea as LhpArea] : null;
@@ -373,12 +385,20 @@ export default function OverviewPage() {
           subtitle={`akumulasi A-F (${minutesToHours(stats?.totalNonProductiveMinutes ?? 0)})`}
           icon={<Clock size={18} strokeWidth={1.75} />}
         />
-        {stats ? <ModuleShareCard stats={stats} /> : <MetricCard title="Sebaran per Modul" value="-" />}
+        {stats ? (
+          <ModuleShareCard stats={stats} onlyKeys={foremanModuleKey ? [foremanModuleKey] : undefined} />
+        ) : (
+          <MetricCard title="Sebaran per Modul" value="-" />
+        )}
       </div>
 
       {/* 4 — Analysis panels: distribution + non-productive breakdown */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <Panel icon={Gauge} title="Distribusi Pekerjaan per Modul" hint="Proporsi lembar kerja tiap lini produksi">
+        <Panel
+          icon={Gauge}
+          title={isForeman ? "Distribusi Pekerjaan Area Anda" : "Distribusi Pekerjaan per Modul"}
+          hint={isForeman ? "Total lembar kerja pada area Anda" : "Proporsi lembar kerja tiap lini produksi"}
+        >
           {values.some((v) => v > 0) ? (
             <ModuleDistributionChart title="Distribusi Modul" labels={labels} values={values} />
           ) : (
