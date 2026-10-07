@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   LogOut,
   ShieldCheck,
+  UserRound,
   Users,
   X,
   type LucideIcon,
@@ -81,10 +82,31 @@ export function Sidebar({
   const pathname = usePathname();
   const { user, signOut } = useSession();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   function toggleCategory(id: string) {
     setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
   }
+
+  // Close the account menu on outside click or Escape.
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
 
   const canDashboard = hasPermission(user, PERM.DASHBOARD_ACCESS);
   const lhpAccess = hasPermission(user, PERM.LHP_READ);
@@ -237,24 +259,56 @@ export function Sidebar({
       </nav>
 
       <div className="border-t border-slate-200 p-3">
-        <div className="flex items-center gap-2.5 rounded-lg p-1.5">
-          <div className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-slate-900 text-sm font-extrabold text-white">
-            {initials}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-slate-900">
-              {user?.full_name || user?.username}
-            </p>
-            <p className="truncate text-xs text-slate-500">@{user?.username}</p>
-          </div>
+        <div ref={menuRef} className="relative">
+          {menuOpen ? (
+            <div className="animate-rise absolute bottom-full left-0 right-0 mb-2 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-pop">
+              <Link
+                href="/dashboard/profile"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigate?.();
+                }}
+                className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-semibold text-slate-600 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900"
+              >
+                <UserRound size={16} strokeWidth={1.75} className="text-slate-400" />
+                Profile
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  signOut();
+                }}
+                className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-semibold text-red-600 transition-colors duration-150 hover:bg-red-50"
+              >
+                <LogOut size={16} strokeWidth={1.75} />
+                Logout
+              </button>
+            </div>
+          ) : null}
+
           <button
             type="button"
-            className="btn btn-danger size-9"
-            onClick={signOut}
-            aria-label="Keluar"
-            title="Keluar"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-150 hover:bg-slate-100"
           >
-            <LogOut size={15} />
+            <div className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-slate-900 text-sm font-extrabold text-white">
+              {initials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-slate-900">
+                {user?.full_name || user?.username}
+              </p>
+              <p className="truncate text-xs text-slate-500">@{user?.username}</p>
+            </div>
+            <ChevronDown
+              size={15}
+              className={`shrink-0 text-slate-400 transition-transform duration-200 ${
+                menuOpen ? "rotate-180" : ""
+              }`}
+            />
           </button>
         </div>
       </div>
