@@ -1,6 +1,6 @@
 import { withApi, jsonResponse } from "@/lib/api-wrapper";
 import { csError } from "@/lib/http";
-import { authenticate, enforceModuleArea, foremanArea, requirePermission } from "@/lib/auth/guard";
+import { authenticate, enforceModuleArea, requirePermission, scopedArea } from "@/lib/auth/guard";
 import { MODULE_CODES, PERMISSIONS, type ModuleCode } from "@/lib/constants";
 import { parsePagination } from "@/lib/utils";
 import { getAllData } from "@/lib/produksi/dashboard.service";
@@ -34,11 +34,15 @@ export const GET = withApi(
       }
     }
 
-    // Foremen: force their own area and reject any cross-area request.
-    const scoped = foremanArea(user);
-    if (scoped) {
+    // Callers holding area rules are scoped to the areas they may read; a
+    // single-area caller is pinned, a multi-area caller may choose but must hold
+    // a rule for the requested area.
+    const pinned = scopedArea(user);
+    if (pinned) {
       if (moduleCode !== undefined) enforceModuleArea(user, moduleCode);
-      moduleCode = scoped;
+      moduleCode = pinned;
+    } else if (moduleCode !== undefined) {
+      enforceModuleArea(user, moduleCode);
     }
 
     const { page, pageSize } = parsePagination(searchParams, {

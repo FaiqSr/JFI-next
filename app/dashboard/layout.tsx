@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "@/lib/client/session";
 import { canUseDashboard, hasPermission, PERM } from "@/lib/client/permission";
-import { foremanAreaOfRole } from "@/lib/client/areas";
+import { hasAreaRule } from "@/lib/client/areas";
 import type { AuthUser } from "@/lib/client/types";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { Header } from "@/components/dashboard/Header";
+import type { ModuleCode } from "@/lib/client/areas";
 
 /** Route segment -> page title (sidebar sub-tabs share the parent title). */
 const TITLES: { match: (path: string) => boolean; title: string }[] = [
@@ -34,22 +35,20 @@ function titleFor(path: string): string {
   return TITLES.find((t) => t.match(path))?.title ?? "Dashboard";
 }
 
-/** Module area code -> dashboard href, used to keep foremen on their own area. */
-const MODULE_HREF_BY_AREA: Record<string, string> = {
-  RING_1: "/dashboard/ring-1",
-  RING_2: "/dashboard/ring-2",
-  RING_3: "/dashboard/ring-3",
-  SE: "/dashboard/se",
-  DJG: "/dashboard/djg",
-  GNM: "/dashboard/gnm",
+/** Module area code -> dashboard href, used to gate production pages by rule. */
+const MODULE_HREF_BY_AREA: Record<string, { path: string; area: ModuleCode }> = {
+  "/dashboard/ring-1": { path: "/dashboard/ring-1", area: "RING_1" },
+  "/dashboard/ring-2": { path: "/dashboard/ring-2", area: "RING_2" },
+  "/dashboard/ring-3": { path: "/dashboard/ring-3", area: "RING_3" },
+  "/dashboard/se": { path: "/dashboard/se", area: "SE" },
+  "/dashboard/djg": { path: "/dashboard/djg", area: "DJG" },
+  "/dashboard/gnm": { path: "/dashboard/gnm", area: "GNM" },
 };
-
-const MODULE_PATHS = Object.values(MODULE_HREF_BY_AREA);
 
 /**
  * Decides whether the current path is allowed for the user. Mirrors the server
- * guards + sidebar visibility so a foreman (or under-permissioned user) cannot
- * reach a hidden page by typing the URL.
+ * guards + sidebar visibility so an under-permissioned user cannot reach a hidden
+ * page by typing the URL. Production pages require the matching area rule.
  */
 function isPathAllowed(path: string, user: AuthUser): boolean {
   // LHP reports
@@ -63,11 +62,9 @@ function isPathAllowed(path: string, user: AuthUser): boolean {
   // Settings
   if (path.startsWith("/dashboard/users")) return hasPermission(user, PERM.USERS_MANAGE);
   if (path.startsWith("/dashboard/roles")) return hasPermission(user, PERM.ROLES_MANAGE);
-  // Per-module production pages: foremen may only open their own area.
-  const foremanArea = foremanAreaOfRole(user.role_name);
-  if (foremanArea && MODULE_PATHS.includes(path)) {
-    return path === MODULE_HREF_BY_AREA[foremanArea];
-  }
+  // Per-module production pages: require the area's `access` rule.
+  const entry = MODULE_HREF_BY_AREA[path];
+  if (entry) return hasAreaRule(user, entry.area, "access");
   return true;
 }
 

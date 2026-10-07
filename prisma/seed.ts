@@ -11,7 +11,7 @@ import "dotenv/config";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "../lib/auth/password";
-import { SEED_CHUNK_SIZE } from "../lib/constants";
+import { AREA_SLUGS, MODULE_CODES, SEED_CHUNK_SIZE, type ModuleCode } from "../lib/constants";
 import { DEFAULT_ROLES } from "../lib/seed/roles.data";
 import {
   DEFAULT_PERMISSIONS,
@@ -100,6 +100,76 @@ async function pruneOrphanRoles(prisma: PrismaClient): Promise<void> {
     }
     await prisma.role.deleteMany({ where: { id: role.id } });
   }
+}
+
+/**
+ * Consolidates the legacy `FOREMAN_<AREA>` roles into the single `FOREMAN` role.
+ *
+ * Each migrated user receives `production:<area>:<action>` rules (access + CRUD +
+ * manage) as ALLOW overrides for every area their old role covered, so area
+ * access is preserved. Idempotent: users already on FOREMAN are left untouched.
+ */
+const LEGACY_FOREMAN_ROLE_TO_AREA: Record<string, ModuleCode> = {
+  FOREMAN_RING_1: "RING_1",
+  FOREMAN_RING_2: "RING_2",
+  FOREMAN_RING_3: "RING_3",
+  FOREMAN_SE: "SE",
+  FOREMAN_DJG: "DJG",
+  FOREMAN_GNM: "GNM",
+};
+
+async function migrateForemanRoles(prisma: PrismaClient): Promise<void> {
+  const foremanRole = await prisma.role.findUnique({ where: { name: "FOREMAN" } });
+  if (!foremanRole) return;
+
+  const legacyNames = Object.keys(LEGACY_FOREMAN_ROLE_TO_AREA);
+  const legacyRoles = await prisma.role.findMany({
+    where: { name: { in: legacyNames } },
+    select: { id: true, name: true },
+  });
+  if (legacyRoles.length === 0) return;
+
+  const permissions = await prisma.permission.findMany({
+    where: { code: { in: allAreaPermissionCodes() } },
+    select: { id: true, code: true },
+  });
+  const permIdByCode = new Map(permissions.map((p) => [p.code, p.id]));
+
+  const roleIdToArea = new Map(legacyRoles.map((r) => [r.id, LEGACY_FOREMAN_ROLE_TO_AREA[r.name]]));
+
+  const users = await prisma.user.findMany({
+    where: { roleId: { in: legacyRoles.map((r) => r.id) } },
+    select: { id: true, roleId: true },
+  });
+
+  let migrated = 0;
+  for (const user of users) {
+    const area = roleIdToArea.get(user.roleId);
+    if (!area) continue;
+    const rules = allAreaPermissionCodesForArea(area);
+    const overrides = rules
+      .map((code) => permIdByCode.get(code))
+      .filter((id): id is number => id !== undefined)
+      .map((permissionId) => ({ userId: user.id, permissionId, effect: "ALLOW" as const }));
+    if (overrides.length > 0) {
+      await prisma.userPermissionOverride.createMany({ data: overrides, skipDuplicates: true });
+    }
+    await prisma.user.update({ where: { id: user.id }, data: { roleId: foremanRole.id } });
+    migrated += 1;
+  }
+  if (migrated > 0) {
+    console.log(`Consolidated ${migrated} foreman user(s) into the FOREMAN role.`);
+  }
+}
+
+function allAreaPermissionCodesForArea(area: ModuleCode): string[] {
+  return (["access", "read", "create", "update", "delete", "manage"] as const).map(
+    (action) => `production:${AREA_SLUGS[area]}:${action}`,
+  );
+}
+
+function allAreaPermissionCodes(): string[] {
+  return MODULE_CODES.flatMap((area) => allAreaPermissionCodesForArea(area));
 }
 
 /** Creates the default ADMIN user when absent. */
@@ -191,6 +261,7 @@ export async function runSeeds(prisma: PrismaClient): Promise<void> {
   await seedRoles(prisma);
   await seedPermissions(prisma);
   await seedRolePermissions(prisma);
+  await migrateForemanRoles(prisma);
   await seedAdmin(prisma);
   await pruneOrphanPermissions(prisma);
   await pruneOrphanRoles(prisma);

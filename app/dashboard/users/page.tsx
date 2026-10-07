@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createUser,
   deleteUser,
@@ -17,6 +17,87 @@ import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
 import { Modal, ConfirmDialog } from "@/components/dashboard/Dialog";
 
 const PAGE_SIZE = 20;
+
+/** One ALLOW/DENY/blank selector row for a permission code. */
+function OverrideRow({
+  code,
+  description,
+  value,
+  onChange,
+}: {
+  code: string;
+  description: string;
+  value: "ALLOW" | "DENY" | "";
+  onChange: (effect: "ALLOW" | "DENY" | "") => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 px-3 py-2">
+      <div className="min-w-0">
+        <p className="font-mono text-xs text-zinc-800">{code}</p>
+        <p className="truncate text-[11px] text-zinc-500">{description}</p>
+      </div>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as "ALLOW" | "DENY" | "")}
+        className="shrink-0 rounded-lg border border-zinc-300 px-2 py-1 text-xs"
+      >
+        <option value="">—</option>
+        <option value="ALLOW">ALLOW</option>
+        <option value="DENY">DENY</option>
+      </select>
+    </div>
+  );
+}
+
+/** Area rules (per-area access/CRUD) grouped above the remaining permissions. */
+function PermissionOverrideGroups({
+  overrides,
+  setOverrides,
+  descriptions,
+}: {
+  overrides: Record<string, "ALLOW" | "DENY" | "">;
+  setOverrides: React.Dispatch<React.SetStateAction<Record<string, "ALLOW" | "DENY" | "">>>;
+  descriptions: Record<string, string>;
+}) {
+  const { area, other } = useMemo(() => {
+    const codes = Object.keys(overrides);
+    const areaCodes = codes.filter((code) => /^production:(ring-[123]|djg|se|gnm):/.test(code));
+    const otherCodes = codes.filter((code) => !areaCodes.includes(code));
+    return { area: areaCodes, other: otherCodes };
+  }, [overrides]);
+
+  const setOne = (code: string) => (effect: "ALLOW" | "DENY" | "") =>
+    setOverrides((prev) => ({ ...prev, [code]: effect }));
+
+  const renderRow = (code: string) => (
+    <OverrideRow
+      key={code}
+      code={code}
+      description={descriptions[code] ?? ""}
+      value={overrides[code] ?? ""}
+      onChange={setOne(code)}
+    />
+  );
+
+  return (
+    <div className="space-y-4">
+      {area.length > 0 ? (
+        <div className="space-y-2">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            Akses Area Produksi
+          </p>
+          {area.map(renderRow)}
+        </div>
+      ) : null}
+      {other.length > 0 ? (
+        <div className="space-y-2">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Izin Lainnya</p>
+          {other.map(renderRow)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 /** User management: CRUD + permission overrides (ALLOW/DENY) per user. */
 export default function UsersPage() {
@@ -336,26 +417,14 @@ export default function UsersPage() {
       >
         <p className="mb-3 text-xs text-zinc-500">
           ALLOW menambah izin di luar role; DENY mencabut izin dari role. Kosong = warisan role.
+          Rule area produksi (mis. <span className="font-mono">production:ring-1:access</span>) menentukan
+          halaman dashboard yang bisa dibuka.
         </p>
-        <div className="space-y-2">
-          {permissions.map((permission) => (
-            <div key={permission.code} className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 px-3 py-2">
-              <div className="min-w-0">
-                <p className="font-mono text-xs text-zinc-800">{permission.code}</p>
-                <p className="truncate text-[11px] text-zinc-500">{permission.description}</p>
-              </div>
-              <select
-                value={overrides[permission.code] ?? ""}
-                onChange={(e) => setOverrides((prev) => ({ ...prev, [permission.code]: e.target.value as "ALLOW" | "DENY" | "" }))}
-                className="shrink-0 rounded-lg border border-zinc-300 px-2 py-1 text-xs"
-              >
-                <option value="">â€”</option>
-                <option value="ALLOW">ALLOW</option>
-                <option value="DENY">DENY</option>
-              </select>
-            </div>
-          ))}
-        </div>
+        <PermissionOverrideGroups
+          overrides={overrides}
+          setOverrides={setOverrides}
+          descriptions={Object.fromEntries(permissions.map((p) => [p.code, p.description ?? ""]))}
+        />
       </Modal>
 
       <ConfirmDialog

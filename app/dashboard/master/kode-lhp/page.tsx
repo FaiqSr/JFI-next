@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "@/lib/client/session";
 import { hasPermission, PERM } from "@/lib/client/permission";
 import { createKode, deleteKode, listKode, updateKode } from "@/lib/client/api";
-import { AREA_LABELS, foremanAreaOfRole, LHP_AREAS } from "@/lib/client/areas";
+import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/areas";
 import type { KodeLhpRow, LhpArea, Pagination } from "@/lib/client/types";
 import { Search, Layers } from "lucide-react";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
@@ -35,14 +35,15 @@ function COLUMNS(canManage: boolean): string[] {
 /** Master KODE LHP (Tabel Effisien) CRUD” composite key in the body. */
 export default function MasterKodePage() {
   const { user } = useSession();
-  const foremanArea = user ? foremanAreaOfRole(user.role_name) : null;
-  const allowedAreas = useMemo<LhpArea[]>(
-    () => (foremanArea && LHP_AREAS.includes(foremanArea as LhpArea) ? [foremanArea as LhpArea] : [...LHP_AREAS]),
-    [foremanArea],
-  );
+  const allowedAreasMemo = useMemo<LhpArea[]>(() => {
+    const rules = allowedAreas(user).filter((code): code is LhpArea =>
+      (LHP_AREAS as readonly string[]).includes(code),
+    );
+    return rules.length > 0 ? rules : [...LHP_AREAS];
+  }, [user]);
   const canManage = hasPermission(user, PERM.LHP_MASTER_MANAGE);
 
-  const [area, setArea] = useState<LhpArea>(allowedAreas[0]);
+  const [area, setArea] = useState<LhpArea>(allowedAreasMemo[0]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<KodeLhpRow[]>([]);
@@ -178,10 +179,10 @@ export default function MasterKodePage() {
                   setArea(e.target.value as LhpArea);
                   setPage(1);
                 }}
-                disabled={allowedAreas.length === 1}
+                disabled={allowedAreasMemo.length === 1}
                 className="field-input cursor-pointer disabled:cursor-not-allowed"
               >
-                {allowedAreas.map((a) => (
+                {allowedAreasMemo.map((a) => (
                   <option key={a} value={a}>
                     {AREA_LABELS[a]}
                   </option>

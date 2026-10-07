@@ -303,7 +303,7 @@ paths:
           schema:
             type: string
             pattern: "^[A-Za-z0-9_]+$"
-            example: FOREMAN_RING_1
+            example: FOREMAN
           description: Filter berdasarkan nama role (otomatis di-uppercase).
         - $ref: "#/components/parameters/PageQuery"
         - $ref: "#/components/parameters/PageSizeQuery"
@@ -1252,7 +1252,7 @@ components:
       schema:
         type: string
         enum: [RING_1, RING_2, RING_3, SE]
-      description: Area produksi. Foreman hanya boleh mengakses area-nya sendiri.
+      description: Area produksi. Akses dikontrol rule `production:<area>:read` (foreman hanya area yang di-ALLOW).
     EntityRequired:
       name: entity
       in: query
@@ -1540,14 +1540,14 @@ components:
       type: object
       required: [code, effect]
       properties:
-        code: { type: string, maxLength: 100, example: "lhp:read" }
+        code: { type: string, maxLength: 100, example: "production:ring-1:access" }
         effect: { type: string, enum: [ALLOW, DENY] }
 
     Role:
       type: object
       properties:
         id: { type: integer }
-        name: { type: string, example: FOREMAN_RING_1 }
+        name: { type: string, example: FOREMAN }
         description: { type: string, nullable: true }
         permissions:
           type: array

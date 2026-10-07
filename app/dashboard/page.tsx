@@ -18,9 +18,9 @@ import {
 } from "lucide-react";
 import { useSession } from "@/lib/client/session";
 import { getStats } from "@/lib/client/api";
-import { AREA_LABELS, foremanAreaOfRole } from "@/lib/client/areas";
+import { AREA_LABELS, allowedAreas } from "@/lib/client/areas";
 import { formatDateTime, minutesToHours } from "@/lib/client/time";
-import type { DashboardStats, LhpArea } from "@/lib/client/types";
+import type { DashboardStats } from "@/lib/client/types";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
 import {
@@ -156,8 +156,10 @@ function nonProductiveValues(stats: DashboardStats | null): number[] {
 /** Overview: period filter, KPI strip, analysis panels and recent activity. */
 export default function OverviewPage() {
   const { user } = useSession();
-  const foremanArea = user ? foremanAreaOfRole(user.role_name) : null;
-  const isForeman = Boolean(foremanArea && foremanArea in AREA_LABELS);
+  // Areas the caller may read; a single-area caller is shown a scoped dashboard.
+  const areas = useMemo(() => allowedAreas(user), [user]);
+  const scopedOnly = areas.length === 1 ? areas[0] : null;
+  const isForeman = Boolean(scopedOnly);
 
   const [preset, setPreset] = useState<Preset>("30d");
   const [applied, setApplied] = useState(() => presetRange("30d"));
@@ -173,7 +175,7 @@ export default function OverviewPage() {
       const data = await getStats({
         dateFrom: applied.dateFrom || undefined,
         dateTo: applied.dateTo || undefined,
-        module: isForeman ? (foremanArea as string) : undefined,
+        module: scopedOnly ?? undefined,
       });
       setStats(data);
     } catch (err) {
@@ -181,7 +183,7 @@ export default function OverviewPage() {
     } finally {
       setLoading(false);
     }
-  }, [applied.dateFrom, applied.dateTo, isForeman, foremanArea]);
+  }, [applied.dateFrom, applied.dateTo, scopedOnly]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -207,10 +209,10 @@ export default function OverviewPage() {
   }
 
   const foremanModuleKey = useMemo(
-    () => (isForeman && foremanArea
-      ? Object.keys(MODULE_LABELS).find((k) => MODULE_LABELS[k] === AREA_LABELS[foremanArea as LhpArea]) ?? null
+    () => (scopedOnly
+      ? Object.keys(MODULE_LABELS).find((k) => MODULE_LABELS[k] === AREA_LABELS[scopedOnly]) ?? null
       : null),
-    [isForeman, foremanArea],
+    [scopedOnly],
   );
 
   const chartKeys = useMemo(
@@ -223,7 +225,7 @@ export default function OverviewPage() {
     [chartKeys, stats],
   );
 
-  const areaLabel = isForeman && foremanArea ? AREA_LABELS[foremanArea as LhpArea] : null;
+  const areaLabel = scopedOnly ? AREA_LABELS[scopedOnly] : null;
   const recent = stats?.recentActivities ?? [];
 
   return (
