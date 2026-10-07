@@ -3,9 +3,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { Hash, Package, TrendingUp, XCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import * as XLSX from "xlsx";
 import { useSession } from "@/lib/client/session";
 import { DASHBOARD_MODULES, hasAreaRule } from "@/lib/client/areas";
-import { deleteRecord, listModule, putData } from "@/lib/client/api";
+import { deleteRecord, getModuleExport, listModule, putData } from "@/lib/client/api";
+import { buildExportRows } from "@/lib/client/export-columns";
 import { minutesToHours } from "@/lib/client/time";
 import type { ProductionModule, ProductionRecord } from "@/lib/client/types";
 import { DataTable, type DataTableColumn } from "@/components/dashboard/DataTable";
@@ -183,6 +185,35 @@ export function ProductionModuleView({
     if (result.ok) setReloadToken((t) => t + 1);
   }
 
+  /**
+   * Fixed-header Excel export for the whole area. Fetches every row for the
+   * active filter (server cap), maps it into the area's factory sheet, and
+   * downloads it. Warns when the server clipped the result.
+   */
+  async function handleExport(params: { search: string; dateFrom: string; dateTo: string }) {
+    const result = await getModuleExport(module, {
+      search: params.search || undefined,
+      dateFrom: params.dateFrom || undefined,
+      dateTo: params.dateTo || undefined,
+    });
+    if (result.data.length === 0) {
+      throw new Error("Tidak ada data untuk diekspor pada filter ini.");
+    }
+    const sheetRows = buildExportRows(module, result.data);
+    const sheet = XLSX.utils.json_to_sheet(sheetRows);
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, label.slice(0, 31));
+    const stamp = new Date().toISOString().slice(0, 10);
+    const safeLabel = label.replace(/[^\w-]+/g, "_");
+    XLSX.writeFile(book, `${safeLabel}_produksi_${stamp}.xlsx`);
+    if (result.truncated) {
+      // Surface the cap so the operator knows the file is not the full set.
+      throw new Error(
+        `Data melebihi batas ekspor — hanya sebagian baris disertakan. Persempit rentang tanggal.`,
+      );
+    }
+  }
+
   return (
     <div className="flex flex-col gap-5">
       {/* Level 1 — Page header */}
@@ -236,6 +267,7 @@ export function ProductionModuleView({
         reloadToken={reloadToken}
         onTotalChange={setTotal}
         onRowsChange={setRows}
+        onExport={handleExport}
       />
 
       <DetailModal open={Boolean(detail)} module={module} record={detail} onClose={() => setDetail(null)} />

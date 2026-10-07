@@ -1,5 +1,5 @@
 import { AppError } from "../http";
-import { MODULES, MODULE_ORDER, type ModuleConfig, type ModuleKey } from "../constants";
+import { AREA_EXPORT_CAP, MODULES, MODULE_ORDER, type ModuleConfig, type ModuleKey } from "../constants";
 import { buildPagination, type Pagination } from "../http";
 import * as repo from "./produksi.repo";
 import { resolveJoinedName } from "../operator-name";
@@ -85,6 +85,46 @@ export async function listEntries(
   });
 
   return { data, pagination: buildPagination(params.page, params.pageSize, total) };
+}
+
+export interface EntryExportResult {
+  data: repo.EntryRow[];
+  truncated: boolean;
+}
+
+/**
+ * Full-area export feed for the dashboard's Excel button. Mirrors `listEntries`
+ * but skips pagination and uses a large cap so the workbook holds every row for
+ * the active date/search filter. `truncated` is true when the cap clipped the
+ * result so the UI can warn instead of silently dropping rows.
+ */
+export async function exportEntries(
+  module: ModuleConfig,
+  params: { search?: string; dateFrom?: string; dateTo?: string },
+): Promise<EntryExportResult> {
+  if (params.dateFrom && !isValidDate(params.dateFrom)) {
+    throw new AppError("dateFrom must be a valid date in YYYY-MM-DD format", 400);
+  }
+  if (params.dateTo && !isValidDate(params.dateTo)) {
+    throw new AppError("dateTo must be a valid date in YYYY-MM-DD format", 400);
+  }
+
+  const { rows, total } = await repo.listEntries(module, {
+    search: params.search,
+    dateFrom: params.dateFrom,
+    dateTo: params.dateTo,
+    page: 1,
+    pageSize: AREA_EXPORT_CAP,
+  });
+
+  const data = rows.map((row) => {
+    const wire = repo.toWire(row);
+    wire.namaOperator = resolveJoinedName(wire.operatorFullName);
+    delete wire.operatorFullName;
+    return wire;
+  });
+
+  return { data, truncated: total > data.length };
 }
 
 export async function updateEntry(

@@ -55,6 +55,11 @@ interface DataTableProps<T> {
   searchPlaceholder?: string;
   onTotalChange?: (total: number) => void;
   onRowsChange?: (rows: T[]) => void;
+  /**
+   * Replaces the built-in "export the visible columns" handler. Receives the
+   * active filter so a caller can fetch the full, fixed-header sheet instead.
+   */
+  onExport?: (params: { search: string; dateFrom: string; dateTo: string }) => Promise<void>;
 }
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
@@ -83,6 +88,7 @@ export function DataTable<T extends Record<string, unknown>>({
   searchPlaceholder = "Cari...",
   onTotalChange,
   onRowsChange,
+  onExport,
 }: DataTableProps<T>) {
   const [rows, setRows] = useState<T[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
@@ -101,6 +107,7 @@ export function DataTable<T extends Record<string, unknown>>({
   const [sortAsc, setSortAsc] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   // Debounce the search box by 300ms.
   useEffect(() => {
@@ -187,6 +194,19 @@ export function DataTable<T extends Record<string, unknown>>({
   }
 
   async function handleExport() {
+    // A caller-provided handler owns the export (fixed header, full dataset).
+    if (onExport) {
+      setError(null);
+      setExporting(true);
+      try {
+        await onExport({ search, dateFrom, dateTo });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Gagal mengekspor data.");
+      } finally {
+        setExporting(false);
+      }
+      return;
+    }
     try {
       const result = await server.fetcher({ search, dateFrom, dateTo, page: 1, pageSize: 1000 });
       const sheetRows = result.data.map((row, index) => {
@@ -292,9 +312,14 @@ export function DataTable<T extends Record<string, unknown>>({
           ) : null}
         </div>
 
-        <button type="button" className="btn btn-secondary btn-default" onClick={() => void handleExport()}>
-          <Download size={13} />
-          Export Excel
+        <button
+          type="button"
+          className="btn btn-secondary btn-default"
+          onClick={() => void handleExport()}
+          disabled={exporting}
+        >
+          <Download size={13} className={exporting ? "animate-pulse" : undefined} />
+          {exporting ? "Menyiapkan..." : "Export Excel"}
         </button>
       </div>
 

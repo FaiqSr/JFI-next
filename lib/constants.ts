@@ -229,6 +229,8 @@ export const ST_MARGIN_DIVISOR = 1;
 export const LHP_SUMMARY_CAP = 10_000;
 export const LHP_EXPORT_CAP = 5_000;
 export const LHP_BATCH_SIZE = 1_000;
+/** Max rows a single production-area Excel export returns. */
+export const AREA_EXPORT_CAP = 5_000;
 export const ALL_DATA_MAX_PAGE_SIZE = 100;
 export const SEED_CHUNK_SIZE = 500;
 export const KODE_LHP_PROSES_MAX_CHARS = 30;
