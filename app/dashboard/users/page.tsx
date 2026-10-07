@@ -18,7 +18,44 @@ import { Modal, ConfirmDialog } from "@/components/dashboard/Dialog";
 
 const PAGE_SIZE = 20;
 
-/** One ALLOW/DENY/blank selector row for a permission code. */
+/** Segmented Deny / None / Allow toggle for one permission code. */
+function OverrideToggle({
+  value,
+  onChange,
+}: {
+  value: "ALLOW" | "DENY" | "";
+  onChange: (effect: "ALLOW" | "DENY" | "") => void;
+}) {
+  const options: { effect: "DENY" | "" | "ALLOW"; label: string; active: string }[] = [
+    { effect: "DENY", label: "Deny", active: "bg-red-600 text-white border-red-600" },
+    { effect: "", label: "None", active: "bg-slate-700 text-white border-slate-700" },
+    { effect: "ALLOW", label: "Allow", active: "bg-emerald-600 text-white border-emerald-600" },
+  ];
+  return (
+    <div className="inline-flex shrink-0 overflow-hidden rounded-lg border border-zinc-300">
+      {options.map((option) => {
+        const isActive = value === option.effect;
+        return (
+          <button
+            key={option.effect || "none"}
+            type="button"
+            onClick={() => onChange(option.effect)}
+            aria-pressed={isActive}
+            className={`px-2.5 py-1 text-xs font-semibold transition-colors duration-100 ${
+              isActive
+                ? option.active
+                : "border-l border-zinc-200 bg-white text-zinc-600 first:border-l-0 hover:bg-zinc-100"
+            } ${isActive ? "border-l first:border-l-0" : ""}`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** One Deny/None/Allow row for a permission code. */
 function OverrideRow({
   code,
   description,
@@ -36,15 +73,7 @@ function OverrideRow({
         <p className="font-mono text-xs text-zinc-800">{code}</p>
         <p className="truncate text-[11px] text-zinc-500">{description}</p>
       </div>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as "ALLOW" | "DENY" | "")}
-        className="shrink-0 rounded-lg border border-zinc-300 px-2 py-1 text-xs"
-      >
-        <option value="">—</option>
-        <option value="ALLOW">ALLOW</option>
-        <option value="DENY">DENY</option>
-      </select>
+      <OverrideToggle value={value} onChange={onChange} />
     </div>
   );
 }
@@ -375,7 +404,7 @@ export default function UsersPage() {
         footer={
           <>
             <button type="button" onClick={() => setFormOpen(false)} className="btn btn-secondary btn-default">Batal</button>
-            <button type="button" onClick={handleSubmit} disabled={saving} className="btn btn-primary btn-primary-size">Disimpan...</button>
+            <button type="button" onClick={handleSubmit} disabled={saving} className="btn btn-primary btn-primary-size">Simpan</button>
           </>
         }
       >
@@ -411,7 +440,7 @@ export default function UsersPage() {
         footer={
           <>
             <button type="button" onClick={() => setOverrideTarget(null)} className="btn btn-secondary btn-default">Batal</button>
-            <button type="button" onClick={saveOverrides} disabled={saving} className="btn btn-primary btn-primary-size">Disimpan...</button>
+            <button type="button" onClick={saveOverrides} disabled={saving} className="btn btn-primary btn-primary-size">Simpan</button>
           </>
         }
       >
