@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "@/lib/client/session";
-import { canUseDashboard } from "@/lib/client/permission";
+import { canUseDashboard, hasPermission, PERM } from "@/lib/client/permission";
+import { foremanAreaOfRole } from "@/lib/client/areas";
+import type { AuthUser } from "@/lib/client/types";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { Header } from "@/components/dashboard/Header";
 
@@ -32,6 +34,43 @@ function titleFor(path: string): string {
   return TITLES.find((t) => t.match(path))?.title ?? "Dashboard";
 }
 
+/** Module area code -> dashboard href, used to keep foremen on their own area. */
+const MODULE_HREF_BY_AREA: Record<string, string> = {
+  RING_1: "/dashboard/ring-1",
+  RING_2: "/dashboard/ring-2",
+  RING_3: "/dashboard/ring-3",
+  SE: "/dashboard/se",
+  DJG: "/dashboard/djg",
+  GNM: "/dashboard/gnm",
+};
+
+const MODULE_PATHS = Object.values(MODULE_HREF_BY_AREA);
+
+/**
+ * Decides whether the current path is allowed for the user. Mirrors the server
+ * guards + sidebar visibility so a foreman (or under-permissioned user) cannot
+ * reach a hidden page by typing the URL.
+ */
+function isPathAllowed(path: string, user: AuthUser): boolean {
+  // LHP reports
+  if (path.startsWith("/dashboard/lhp")) {
+    return hasPermission(user, PERM.LHP_READ) || hasPermission(user, PERM.LHP_MASTER_READ);
+  }
+  // Master data
+  if (path.startsWith("/dashboard/master")) {
+    return hasPermission(user, PERM.LHP_MASTER_READ);
+  }
+  // Settings
+  if (path.startsWith("/dashboard/users")) return hasPermission(user, PERM.USERS_MANAGE);
+  if (path.startsWith("/dashboard/roles")) return hasPermission(user, PERM.ROLES_MANAGE);
+  // Per-module production pages: foremen may only open their own area.
+  const foremanArea = foremanAreaOfRole(user.role_name);
+  if (foremanArea && MODULE_PATHS.includes(path)) {
+    return path === MODULE_HREF_BY_AREA[foremanArea];
+  }
+  return true;
+}
+
 /** Admin area shell: Sidebar (off-canvas < lg) + Header + main. */
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -45,8 +84,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       router.replace("/login");
       return;
     }
-    if (!canUseDashboard(user)) router.replace("/entry");
-  }, [status, user, router]);
+    if (!canUseDashboard(user)) {
+      router.replace("/entry");
+      return;
+    }
+    // Redirect to the overview when the target page is not authorized.
+    if (!isPathAllowed(pathname, user)) {
+      router.replace("/dashboard");
+    }
+  }, [status, user, router, pathname]);
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {

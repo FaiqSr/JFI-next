@@ -25,6 +25,14 @@ export const DEFAULT_PERMISSIONS: PermissionSeed[] = [
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   ADMIN: DEFAULT_PERMISSIONS.map((p) => p.code),
   OPERATOR: ["production:entry:access", "production:entry:create"],
+  // Foremen: dashboard-only. No LHP / master / settings / entry permissions —
+  // their data scope is limited to their own area via role->area mapping.
+  FOREMAN_RING_1: ["dashboard:access"],
+  FOREMAN_RING_2: ["dashboard:access"],
+  FOREMAN_RING_3: ["dashboard:access"],
+  FOREMAN_SE: ["dashboard:access"],
+  FOREMAN_DJG: ["dashboard:access"],
+  FOREMAN_GNM: ["dashboard:access"],
 };
 
 /** Permission codes explicitly removed from legacy DBs (allow-list, never live codes). */

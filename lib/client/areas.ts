@@ -52,13 +52,17 @@ export function dashboardModule(key: string): DashboardModule | undefined {
   return DASHBOARD_MODULES.find((m) => m.key === key);
 }
 
-/** Foreman role -> scoped area (FOREMAN_GNM does not exist: GNM is management-only). */
+/**
+ * Foreman role -> scoped production area. One foreman role per module/area;
+ * foremen only see their own area's dashboard/module data (never LHP/master).
+ */
 export const FOREMAN_ROLE_TO_AREA: Record<string, ModuleCode> = {
   FOREMAN_RING_1: "RING_1",
   FOREMAN_RING_2: "RING_2",
   FOREMAN_RING_3: "RING_3",
   FOREMAN_SE: "SE",
   FOREMAN_DJG: "DJG",
+  FOREMAN_GNM: "GNM",
 };
 
 export function foremanAreaOfRole(roleName: string): ModuleCode | null {

@@ -155,13 +155,18 @@ export const PERMISSIONS = {
   USERS_READ: "users:read",
 } as const;
 
-/** Foreman role → LHP area scoping. */
+/**
+ * Foreman role → production area scoping. A foreman may only read data belonging
+ * to their own module/area (RING_1/2/3, SE, DJG, GNM). Foremen never receive
+ * `lhp:read` or `lhp:master:*`, so they cannot access LHP/master data at all.
+ */
 export const FOREMAN_ROLE_TO_AREA: Record<string, ModuleCode> = {
   FOREMAN_RING_1: "RING_1",
   FOREMAN_RING_2: "RING_2",
   FOREMAN_RING_3: "RING_3",
   FOREMAN_SE: "SE",
   FOREMAN_DJG: "DJG",
+  FOREMAN_GNM: "GNM",
 };
 
 export const ADMIN_ROLE_NAME = "ADMIN";

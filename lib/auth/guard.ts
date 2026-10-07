@@ -86,6 +86,20 @@ export function foremanArea(user: AuthUser): ModuleCode | null {
   return FOREMAN_ROLE_TO_AREA[user.role_name] ?? null;
 }
 
+/**
+ * Production module scoping. ADMIN / '*' bypass. A foreman role mapped to a
+ * different area than requested -> 403. Non-foreman roles pass through (their
+ * access is governed by the permission checks instead).
+ */
+export function enforceModuleArea(user: AuthUser, moduleCode: ModuleCode): void {
+  if (isAdminBypass(user)) return;
+  const scoped = FOREMAN_ROLE_TO_AREA[user.role_name];
+  if (!scoped) return;
+  if (scoped !== moduleCode) {
+    throw new AppError("Production area is not authorized for this foreman", 403);
+  }
+}
+
 export function isLhpArea(value: string): value is LhpArea {
   return value === "RING_1" || value === "RING_2" || value === "RING_3" || value === "SE";
 }

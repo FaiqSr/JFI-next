@@ -1,6 +1,6 @@
 import { withApi, jsonResponse } from "@/lib/api-wrapper";
 import { csError } from "@/lib/http";
-import { authenticate, requirePermission } from "@/lib/auth/guard";
+import { authenticate, enforceModuleArea, foremanArea, requirePermission } from "@/lib/auth/guard";
 import { MODULE_CODES, PERMISSIONS, type ModuleCode } from "@/lib/constants";
 import { parsePagination } from "@/lib/utils";
 import { getAllData } from "@/lib/produksi/dashboard.service";
@@ -32,6 +32,13 @@ export const GET = withApi(
       } else {
         return csError(`module must be one of: ${MODULE_CODES.join(", ")}`, 400);
       }
+    }
+
+    // Foremen: force their own area and reject any cross-area request.
+    const scoped = foremanArea(user);
+    if (scoped) {
+      if (moduleCode !== undefined) enforceModuleArea(user, moduleCode);
+      moduleCode = scoped;
     }
 
     const { page, pageSize } = parsePagination(searchParams, {
