@@ -56,9 +56,15 @@ const REJECT_FIELD: Record<ModuleKey, string | null> = {
   gnm: "reject",
 };
 
-/** snake_case search column -> camelCase Prisma field. */
+/**
+ * snake_case search column -> camelCase Prisma field.
+ *
+ * Handles digit suffixes too (`type_1` -> `type1`): the character after the
+ * underscore may be a digit, which the `[a-z]` class alone would skip and send
+ * through as an invalid snake_case Prisma key.
+ */
 export function toField(column: string): string {
-  return column.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+  return column.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 }
 
 /** Prisma field names that are `@db.Time` columns (need a `Date` on write). */
