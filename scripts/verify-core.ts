@@ -9,6 +9,7 @@ import { normalizeJobdesc, normalizeSize, isValidDate, isValidMonth, toHHMM } fr
 import { isNone, NONE_OPTION } from "../lib/constants";
 import { areaPermission, allAreaPermissionCodes, permittedAreas } from "../lib/constants";
 import { authOk, csError } from "../lib/http";
+import { toField, toPrismaData } from "../lib/prisma-delegates";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -156,6 +157,25 @@ check("cs error envelope has NO status key", async () => {
   const body = (await res.json()) as Record<string, unknown>;
   assert.equal(body.status, undefined, "CS controller errors must be flat");
   assert.equal(body.message, "nope");
+});
+
+console.log("\n== prisma write field mapping (snake_case -> model field) ==");
+check("toField keeps digit suffixes (type_1 -> type1)", () => {
+  assert.equal(toField("type_1"), "type1");
+  assert.equal(toField("type_2"), "type2");
+});
+check("toField converts ordinary columns", () => {
+  assert.equal(toField("operator_id"), "operatorId");
+  assert.equal(toField("finish_good_fg"), "finishGoodFg");
+  assert.equal(toField("time_start"), "timeStart");
+});
+check("toPrismaData produces only valid model keys", () => {
+  const out = toPrismaData({ operator_id: 1, type_1: "RF", type_2: "B1", time_start: "16:30" });
+  assert.equal(out.operatorId, 1);
+  assert.equal(out.type1, "RF");
+  assert.equal(out.type2, "B1");
+  assert.ok(out.timeStart instanceof Date, "timeStart must coerce to Date");
+  assert.equal(out.type_1, undefined, "snake_case keys must not survive");
 });
 
 console.log("\n== area rules (rule-based foreman access) ==");
