@@ -18,7 +18,7 @@ export function moduleIdRoutes(slug: string) {
 
       const schema = MODULE_UPDATE_SCHEMAS[mod.slug];
       const parsed = schema.parse(await body()) as Record<string, unknown>;
-      await produksiService.updateEntry(mod, id, parsed, user.username);
+      await produksiService.updateEntry(mod, id, parsed);
       return jsonResponse({ message: `${mod.label} data updated successfully` }, 200);
     },
     { envelope: "cs" },
@@ -32,7 +32,7 @@ export function moduleIdRoutes(slug: string) {
       const id = Number(params.id);
       if (!Number.isInteger(id) || id <= 0) return csError("Invalid id", 400);
 
-      await produksiService.deleteEntryRecord(mod, id, user.username);
+      await produksiService.deleteEntryRecord(mod, id);
       return jsonResponse({ message: `${mod.label} data deleted successfully` }, 200);
     },
     { envelope: "cs" },

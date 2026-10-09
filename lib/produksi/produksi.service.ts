@@ -3,8 +3,6 @@ import { AREA_EXPORT_CAP, MODULES, MODULE_ORDER, type ModuleConfig, type ModuleK
 import { buildPagination, type Pagination } from "../http";
 import * as repo from "./produksi.repo";
 import { resolveJoinedName } from "../operator-name";
-import { createAuditLog } from "../log.service";
-import { getProfile } from "../auth/auth.service";
 import { isValidDate } from "../utils";
 import { MODULE_SCHEMAS } from "../validation/produksi.schema";
 
@@ -15,30 +13,15 @@ export interface EntryListResult {
   pagination: Pagination;
 }
 
-/**
- * Resolves the caller's display name for the audit log. The name is NOT
- * persisted on the entry — it is read from `users.full_name` via the FK.
- */
-async function resolveSelfName(userId: number, username: string): Promise<string> {
-  try {
-    const profile = await getProfile(userId);
-    return profile.full_name || username;
-  } catch {
-    return username;
-  }
-}
-
 export async function createEntry(
   module: ModuleConfig,
   payload: Record<string, unknown>,
   user: { id: number; username: string },
 ): Promise<void> {
   const values = repo.payloadToColumns(payload, { operatorId: user.id });
-  const actor = await resolveSelfName(user.id, user.username);
 
-  let id: number;
   try {
-    id = await repo.insertEntry(module, values);
+    await repo.insertEntry(module, values);
   } catch (err) {
     // A dangling operator_id (user deleted after token issue) is an auth problem, not a 500.
     const e = err as { code?: string };
@@ -47,14 +30,6 @@ export async function createEntry(
     }
     throw err;
   }
-
-  createAuditLog({
-    tableName: module.table,
-    action: "INSERT",
-    recordId: id,
-    newData: values,
-    actor,
-  });
 }
 
 export async function listEntries(
@@ -131,7 +106,6 @@ export async function updateEntry(
   module: ModuleConfig,
   id: number,
   payload: Record<string, unknown>,
-  actor: string,
 ): Promise<void> {
   const existing = await repo.findEntryById(module, id);
   if (!existing) throw new AppError(`${module.label} record not found`, 404);
@@ -162,35 +136,17 @@ export async function updateEntry(
 
   const affected = await repo.updateEntry(module, id, values);
   if (affected === 0) throw new AppError(`${module.label} record not found`, 404);
-
-  createAuditLog({
-    tableName: module.table,
-    action: "UPDATE",
-    recordId: id,
-    oldData: existing,
-    newData: values,
-    actor,
-  });
 }
 
 export async function deleteEntryRecord(
   module: ModuleConfig,
   id: number,
-  actor: string,
 ): Promise<void> {
   const existing = await repo.findEntryById(module, id);
   if (!existing) throw new AppError(`${module.label} record not found`, 404);
 
   const affected = await repo.deleteEntry(module, id);
   if (affected === 0) throw new AppError(`${module.label} record not found`, 404);
-
-  createAuditLog({
-    tableName: module.table,
-    action: "DELETE",
-    recordId: id,
-    oldData: existing,
-    actor,
-  });
 }
 
 /* ─────────────────────────── recent history (self) ─────────────────────────── */

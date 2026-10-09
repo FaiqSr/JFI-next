@@ -242,11 +242,3 @@ export interface MesinAliasRow {
   namaMc: string;
   updatedAt: string;
 }
-
-/* ─────────────────────────────── logs ─────────────────────────────── */
-
-export interface LogPage<T = Record<string, unknown>> {
-  data: T[];
-  count: number;
-  cursor: { beforeId: number | null; afterId: number | null; nextBeforeId: number | null };
-}

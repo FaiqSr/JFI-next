@@ -43,9 +43,6 @@ const TABLES: { table: string; delegate: string }[] = [
   { table: "tbl_djg", delegate: "tblDjg" },
   { table: "tbl_se", delegate: "tblSe" },
   { table: "tbl_gnm", delegate: "tblGnm" },
-  { table: "tbl_api_logs", delegate: "tblApiLog" },
-  { table: "tbl_error_logs", delegate: "tblErrorLog" },
-  { table: "tbl_audit_logs", delegate: "tblAuditLog" },
 ];
 
 /** snake_case column -> camelCase Prisma field (handles `type_1` -> `type1`). */

@@ -5,7 +5,6 @@
  */
 import { runMigrations } from "./migrate";
 import { hasDatabaseEnv } from "./env";
-import { logger } from "./logger";
 
 let bootPromise: Promise<void> | null = null;
 
@@ -16,7 +15,7 @@ export function ensureBootstrapped(): Promise<void> {
   if (!bootPromise) {
     bootPromise = runMigrations().catch((err) => {
       bootPromise = null;
-      logger.error("Bootstrap failed:", err);
+      console.error("Bootstrap failed:", err);
       throw err;
     });
   }
