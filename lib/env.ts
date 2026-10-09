@@ -56,9 +56,6 @@ const envSchema = z.object({
   RATE_LIMIT_HEAVY_MAX: intish(30),
   RATE_LIMIT_DISABLED: boolish.optional().transform((v) => v ?? false),
 
-  LOG_LEVEL: z.enum(["debug", "info", "warn", "error", "silent"]).default("info"),
-  DISABLE_REQUEST_LOG: boolish.optional().transform((v) => v ?? false),
-  API_LOG_BODIES: boolish.optional().transform((v) => v ?? false),
   LHP_SCAN_CAP: intish(20_000),
 
   SEED_ADMIN_USERNAME: str("admin"),
@@ -90,9 +87,6 @@ export function getEnv(): Env {
     RATE_LIMIT_MAX: process.env.RATE_LIMIT_MAX,
     RATE_LIMIT_HEAVY_MAX: process.env.RATE_LIMIT_HEAVY_MAX,
     RATE_LIMIT_DISABLED: process.env.RATE_LIMIT_DISABLED,
-    LOG_LEVEL: process.env.LOG_LEVEL,
-    DISABLE_REQUEST_LOG: process.env.DISABLE_REQUEST_LOG,
-    API_LOG_BODIES: process.env.API_LOG_BODIES,
     LHP_SCAN_CAP: process.env.LHP_SCAN_CAP,
     SEED_ADMIN_USERNAME: process.env.SEED_ADMIN_USERNAME,
     SEED_ADMIN_PASSWORD: process.env.SEED_ADMIN_PASSWORD,

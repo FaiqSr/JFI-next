@@ -185,3 +185,85 @@ export function TopOperatorsChart({
     </div>
   );
 }
+
+/**
+ * Horizontal bar chart of operator efficiency (%), sorted best-first. The value
+ * is the leaderboard's efficiency score — the same figure the LHP report shows.
+ */
+export function TopEfficiencyChart({
+  title,
+  operators,
+}: {
+  title: string;
+  operators: {
+    name: string;
+    efficiency: number | null;
+    quantity: number;
+    workDays: number;
+  }[];
+}) {
+  const top = operators.slice(0, 7);
+
+  return (
+    <div className="h-[300px] w-full">
+      <Bar
+        data={{
+          labels: top.map((o) => o.name || "Tanpa Nama"),
+          datasets: [
+            {
+              label: "Efisiensi (%)",
+              data: top.map((o) => o.efficiency ?? 0),
+              backgroundColor: top.map((_, i) => (i === 0 ? "#0F172A" : "#64748B")),
+              borderRadius: 4,
+            },
+          ],
+        }}
+        options={{
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: "y",
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#0F172A",
+              titleFont: { family: FONT, size: 12, weight: 700 },
+              bodyFont: { family: FONT, size: 12 },
+              padding: 10,
+              cornerRadius: 6,
+              callbacks: {
+                label: (ctx) => {
+                  const o = top[ctx.dataIndex];
+                  const eff = o.efficiency === null ? "-" : `${o.efficiency.toFixed(1)}%`;
+                  return ` Efisiensi ${eff} · ${o.quantity.toLocaleString("id-ID")} pcs · ${o.workDays} hari`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: "#F1F5F9" },
+              ticks: {
+                font: { family: FONT, size: 10 },
+                color: AXIS,
+                callback: (value) => `${value}%`,
+              },
+            },
+            y: {
+              grid: { display: false },
+              ticks: {
+                font: { family: FONT, size: 11, weight: 600 },
+                color: "#334155",
+                callback: (_value, index) => {
+                  const name = top[index as number]?.name ?? "";
+                  return name.length > 18 ? `${name.slice(0, 17)}…` : name;
+                },
+              },
+            },
+          },
+        }}
+        aria-label={title}
+      />
+    </div>
+  );
+}

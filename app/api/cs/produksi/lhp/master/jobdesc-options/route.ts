@@ -2,7 +2,7 @@ import { withApi, jsonResponse } from "@/lib/api-wrapper";
 import { csError } from "@/lib/http";
 import { authenticate, requirePermission } from "@/lib/auth/guard";
 import { PERMISSIONS, LHP_AREAS, type LhpArea } from "@/lib/constants";
-import { listJobdescOptions } from "@/lib/lhp/lhp-master.service";
+import * as repo from "@/lib/lhp/lhp-master.repo";
 
 /**
  * GET /api/cs/produksi/lhp/master/jobdesc-options
@@ -18,7 +18,7 @@ export const GET = withApi(
       return csError(`area must be one of ${LHP_AREAS.join(", ")}`, 400);
     }
 
-    const data = await listJobdescOptions(area);
+    const data = await repo.distinctJobdesc(area);
     return jsonResponse({ data }, 200);
   },
   { envelope: "cs" },

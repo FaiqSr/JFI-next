@@ -133,6 +133,16 @@ export function moduleByCode(code: ModuleCode): ModuleConfig {
   return MODULE_ORDER.map((k) => MODULES[k]).find((m) => m.code === code)!;
 }
 
+/**
+ * Resolves a module by its URL slug, throwing instead of returning null.
+ * Used by the shared route factories, which must fail fast on an unknown slug.
+ */
+export function moduleBySlugOrThrow(slug: string): ModuleConfig {
+  const mod = moduleBySlug(slug);
+  if (!mod) throw new Error(`Unknown module: ${slug}`);
+  return mod;
+}
+
 /** Sentinel option forcing a companion note field. Must match byte-for-byte. */
 export const NONE_OPTION = "Tidak Ada Pilihan";
 export function isNone(value: string | null | undefined): boolean {

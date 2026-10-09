@@ -317,51 +317,6 @@ model TblGnm {
   @@map("tbl_gnm")
 }
 
-/* ─────────────────────────────── logs ─────────────────────────────── */
-
-model TblApiLog {
-  id           Int      @id @default(autoincrement())
-  method       String   @db.VarChar(10)
-  path         String   @db.VarChar(512)
-  statusCode   Int      @map("status_code")
-  durationMs   Int      @map("duration_ms")
-  ip           String?  @db.VarChar(64)
-  requestBody  Json?    @map("request_body") @db.JsonB
-  responseBody Json?    @map("response_body") @db.JsonB
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
-
-  @@index([createdAt], map: "idx_tbl_api_logs_created_at")
-  @@map("tbl_api_logs")
-}
-
-model TblErrorLog {
-  id          Int      @id @default(autoincrement())
-  message     String   @db.Text
-  stack       String?  @db.Text
-  code        String?  @db.VarChar(50)
-  route       String?  @db.VarChar(255)
-  method      String?  @db.VarChar(10)
-  requestBody Json?    @map("request_body") @db.JsonB
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
-
-  @@index([createdAt], map: "idx_tbl_error_logs_created_at")
-  @@map("tbl_error_logs")
-}
-
-model TblAuditLog {
-  id        Int      @id @default(autoincrement())
-  tableName String   @map("table_name") @db.VarChar(100)
-  action    String   @db.VarChar(10)
-  recordId  Int?     @map("record_id")
-  oldData   Json?    @map("old_data") @db.JsonB
-  newData   Json?    @map("new_data") @db.JsonB
-  actor     String?  @db.VarChar(255)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
-
-  @@index([createdAt], map: "idx_tbl_audit_logs_created_at")
-  @@map("tbl_audit_logs")
-}
-
 /* ─────────────────────────── LHP masters ─────────────────────────── */
 
 model CsKodeLhp {

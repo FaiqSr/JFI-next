@@ -246,49 +246,6 @@ CREATE TABLE "tbl_gnm" (
 );
 
 -- CreateTable
-CREATE TABLE "tbl_api_logs" (
-    "id" SERIAL NOT NULL,
-    "method" VARCHAR(10) NOT NULL,
-    "path" VARCHAR(512) NOT NULL,
-    "status_code" INTEGER NOT NULL,
-    "duration_ms" INTEGER NOT NULL,
-    "ip" VARCHAR(64),
-    "request_body" JSONB,
-    "response_body" JSONB,
-    "created_at" TIMESTAMPTZ(0) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "tbl_api_logs_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "tbl_error_logs" (
-    "id" SERIAL NOT NULL,
-    "message" TEXT NOT NULL,
-    "stack" TEXT,
-    "code" VARCHAR(50),
-    "route" VARCHAR(255),
-    "method" VARCHAR(10),
-    "request_body" JSONB,
-    "created_at" TIMESTAMPTZ(0) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "tbl_error_logs_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "tbl_audit_logs" (
-    "id" SERIAL NOT NULL,
-    "table_name" VARCHAR(100) NOT NULL,
-    "action" VARCHAR(10) NOT NULL,
-    "record_id" INTEGER,
-    "old_data" JSONB,
-    "new_data" JSONB,
-    "actor" VARCHAR(255),
-    "created_at" TIMESTAMPTZ(0) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "tbl_audit_logs_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "cs_kode_lhp" (
     "area" VARCHAR(10) NOT NULL,
     "kode" VARCHAR(40) NOT NULL,
@@ -363,15 +320,6 @@ CREATE INDEX "idx_tbl_gnm_operator_id" ON "tbl_gnm"("operator_id");
 
 -- CreateIndex
 CREATE INDEX "idx_tbl_gnm_created_at" ON "tbl_gnm"("created_at");
-
--- CreateIndex
-CREATE INDEX "idx_tbl_api_logs_created_at" ON "tbl_api_logs"("created_at");
-
--- CreateIndex
-CREATE INDEX "idx_tbl_error_logs_created_at" ON "tbl_error_logs"("created_at");
-
--- CreateIndex
-CREATE INDEX "idx_tbl_audit_logs_created_at" ON "tbl_audit_logs"("created_at");
 
 -- CreateIndex
 CREATE INDEX "idx_kode_lhp_lookup" ON "cs_kode_lhp"("area", "nama_mc", "size_norm", "proses");

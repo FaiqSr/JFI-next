@@ -2,7 +2,7 @@ import { withApi, jsonResponse } from "@/lib/api-wrapper";
 import { csError } from "@/lib/http";
 import { authenticate, enforceLhpArea, requirePermission } from "@/lib/auth/guard";
 import { PERMISSIONS, LHP_AREAS, type LhpArea } from "@/lib/constants";
-import { listNamaMc } from "@/lib/lhp/lhp-master.service";
+import * as repo from "@/lib/lhp/lhp-master.repo";
 
 /** GET /api/cs/produksi/lhp/master/nama-mc  (lhp:master:read + area) */
 export const GET = withApi(
@@ -16,7 +16,7 @@ export const GET = withApi(
     }
     enforceLhpArea(user, area);
 
-    const data = await listNamaMc(area);
+    const data = await repo.distinctNamaMc(area);
     return jsonResponse({ data }, 200);
   },
   { envelope: "cs" },

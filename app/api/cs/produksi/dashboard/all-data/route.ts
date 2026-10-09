@@ -1,9 +1,20 @@
 import { withApi, jsonResponse } from "@/lib/api-wrapper";
 import { csError } from "@/lib/http";
 import { authenticate, enforceModuleArea, requirePermission, scopedArea } from "@/lib/auth/guard";
-import { MODULE_CODES, PERMISSIONS, type ModuleCode } from "@/lib/constants";
+import {
+  ALL_DATA_MAX_PAGE_SIZE,
+  MODULES,
+  MODULE_CODES,
+  MODULE_ORDER,
+  PERMISSIONS,
+  type ModuleCode,
+  type ModuleKey,
+} from "@/lib/constants";
 import { parsePagination } from "@/lib/utils";
-import { getAllData } from "@/lib/produksi/dashboard.service";
+import { prisma } from "@/lib/prisma";
+import { moduleDelegate } from "@/lib/prisma-delegates";
+import { applyOperatorName } from "@/lib/operator-name";
+import { toWire } from "@/lib/produksi/produksi.repo";
 
 /** Legacy alias map: `ring1`..`gnm` are also accepted for the `module` param. */
 const MODULE_ALIASES: Record<string, ModuleCode> = {
@@ -15,7 +26,17 @@ const MODULE_ALIASES: Record<string, ModuleCode> = {
   gnm: "GNM",
 };
 
-/** GET /api/cs/produksi/dashboard/all-data  (dashboard:access, heavy) */
+interface EntryList {
+  rows: Record<string, unknown>[];
+  total: number;
+}
+
+/**
+ * GET /api/cs/produksi/dashboard/all-data  (dashboard:access, heavy)
+ *
+ * Returns the first page of every module (or the pinned/selected one) plus the
+ * total record count per module.
+ */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);
@@ -45,18 +66,67 @@ export const GET = withApi(
       enforceModuleArea(user, moduleCode);
     }
 
-    const { page, pageSize } = parsePagination(searchParams, {
+    const { page, pageSize: rawPageSize } = parsePagination(searchParams, {
       defaultPageSize: 15,
       maxPageSize: 100,
     });
+    const pageSize = Math.min(ALL_DATA_MAX_PAGE_SIZE, Math.max(1, rawPageSize));
 
-    const result = await getAllData({ module: moduleCode, page, pageSize });
+    const keys: ModuleKey[] = moduleCode
+      ? MODULE_ORDER.filter((k) => MODULES[k].code === moduleCode)
+      : MODULE_ORDER;
+
+    const result: Record<string, EntryList> = {};
+    const totals: Record<string, number> = {};
+    let totalAll = 0;
+
+    for (const key of MODULE_ORDER) {
+      const info = moduleDelegate(prisma, MODULES[key]);
+      const total = await info.delegate.count({});
+      totals[key] = total;
+
+      if (!keys.includes(key)) {
+        result[key] = { rows: [], total };
+        continue;
+      }
+
+      totalAll += total;
+      const rows = await info.delegate.findMany({
+        include: { operator: { select: { fullName: true } } },
+        orderBy: { id: "desc" },
+        take: pageSize,
+        skip: (page - 1) * pageSize,
+      });
+      result[key] = {
+        rows: rows.map((raw) => {
+          const source = raw as Record<string, unknown> & { operator?: { fullName?: string } | null };
+          const rest: Record<string, unknown> = { ...source };
+          delete rest.operator;
+          const wire = toWire(rest);
+          return applyOperatorName(wire);
+        }),
+        total,
+      };
+    }
+
     const data: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(result.data)) {
+    for (const [key, value] of Object.entries(result)) {
       data[key] = value.rows;
     }
 
-    return jsonResponse({ data, pagination: result.pagination, totals: result.totals }, 200);
+    return jsonResponse(
+      {
+        data,
+        pagination: {
+          page,
+          pageSize,
+          total: totalAll,
+          totalPages: Math.max(1, Math.ceil(totalAll / pageSize)),
+        },
+        totals,
+      },
+      200,
+    );
   },
   { envelope: "cs", heavy: true },
 );

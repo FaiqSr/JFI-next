@@ -18,7 +18,7 @@ const mysql = await m.createConnection({
 await mysql.query("SET time_zone = '+00:00'");
 const pg = new PrismaClient({ adapter: new PrismaPg(process.env.DATABASE_URL as string) });
 
-const TABLES = ["roles","permissions","users","role_permissions","user_permission_overrides","cs_kode_lhp","cs_mesin_alias","tbl_ring_satu","tbl_ring_dua","tbl_ring_tiga","tbl_djg","tbl_se","tbl_gnm","tbl_api_logs","tbl_error_logs","tbl_audit_logs"];
+const TABLES = ["roles","permissions","users","role_permissions","user_permission_overrides","cs_kode_lhp","cs_mesin_alias","tbl_ring_satu","tbl_ring_dua","tbl_ring_tiga","tbl_djg","tbl_se","tbl_gnm"];
 const TZ_OFFSET_MS = 7 * 3600 * 1000;
 const wire = (d: Date) => new Date(d.getTime() + TZ_OFFSET_MS).toISOString();
 

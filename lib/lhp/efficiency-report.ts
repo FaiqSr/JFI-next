@@ -3,7 +3,7 @@ import { timeToHHMM } from "../utils";
 import { toWireTimestamp } from "../timezone";
 import * as repo from "./lhp.repo";
 import * as masterRepo from "./lhp-master.repo";
-import { buildKodeIndex, resolveKode } from "./kode";
+import { buildKodeIndex, resolveKode, type KodeIndex } from "./kode";
 import { workMinutes } from "./calc";
 import { resolveJoinedName } from "../operator-name";
 import {
@@ -20,7 +20,13 @@ import {
   type Totals,
 } from "./efficiency";
 
-/** Efficiency report builder — grouping + pagination over the flat rows. */
+/**
+ * Efficiency report derivation utilities.
+ *
+ * Pure grouping/aggregation over the flat rows, plus a flat-row builder. The
+ * route handlers own the query flow and pagination; these helpers are the
+ * reusable machinery they call.
+ */
 
 export interface EfficiencyMetricsRow {
   entityKey: string;
@@ -71,7 +77,7 @@ function num(value: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-function totalsToMetrics(totals: Totals): EfficiencyReport["summary"] {
+export function totalsToMetrics(totals: Totals): EfficiencyReport["summary"] {
   return {
     workMinutes: round2(totals.workMinutes),
     a: totals.a,
@@ -94,17 +100,31 @@ function totalsToMetrics(totals: Totals): EfficiencyReport["summary"] {
   };
 }
 
+/**
+ * Optional preloaded source for `buildFlat`, letting a cross-area caller fetch
+ * rows (and build the kode index) once per module instead of per area. Left
+ * unset, `buildFlat` fetches the source itself for the query's area.
+ */
+export interface BuildFlatOptions {
+  rows?: Record<string, unknown>[];
+  /** A prebuilt kode index (for a non-`query.area` module). Set with `rows`. */
+  index?: KodeIndex;
+}
+
 /** Builds the flat rows from source data (shared by every view). */
-async function buildFlat(
+export async function buildFlat(
   query: EfficiencyQuery,
   period: { from?: string; to?: string },
+  options?: BuildFlatOptions,
 ): Promise<{ flat: FlatRow[]; warnings: Set<string>; complete: boolean; sourceCount: number }> {
   const mod = repo.moduleForArea(query.area, MODULES);
-  const sourceRows = await repo.batchedRows(mod, {
-    area: query.area,
-    dateFrom: period.from,
-    dateTo: period.to,
-  });
+  const sourceRows =
+    options?.rows ??
+    (await repo.batchedRows(mod, {
+      area: query.area,
+      dateFrom: period.from,
+      dateTo: period.to,
+    }));
 
   const warnings = new Set<string>();
   const complete = sourceRows.length <= LHP_SUMMARY_CAP;
@@ -114,10 +134,12 @@ async function buildFlat(
     rows = sourceRows.slice(0, LHP_SUMMARY_CAP);
   }
 
-  const index = buildKodeIndex(
-    await masterRepo.kodeByArea(query.area),
-    await masterRepo.aliasByArea(query.area),
-  );
+  const index =
+    options?.index ??
+    buildKodeIndex(
+      await masterRepo.kodeByArea(query.area),
+      await masterRepo.aliasByArea(query.area),
+    );
 
   const flat: FlatRow[] = [];
   for (const row of rows) {
@@ -198,7 +220,7 @@ async function buildFlat(
 }
 
 /** Groups rows and produces paginated metrics rows for the requested view. */
-function groupRows(
+export function groupRows(
   flat: FlatRow[],
   query: EfficiencyQuery,
   view: EfficiencyView,
@@ -384,7 +406,7 @@ function recapRows(flat: FlatRow[], query: EfficiencyQuery): EfficiencyMetricsRo
 }
 
 /** Search matches full entity groups (entities/recap) or dates (daily). */
-function applySearch(
+export function applySearch(
   rows: EfficiencyMetricsRow[],
   query: EfficiencyQuery,
   view: EfficiencyView,
@@ -412,40 +434,6 @@ function matchesDate(date: string | null, needle: string): boolean {
   return false;
 }
 
-export async function buildEfficiency(
-  query: EfficiencyQuery,
-  view: EfficiencyView,
-): Promise<EfficiencyReport> {
-  const period = resolvePeriod(query);
-  const { flat, warnings, complete, sourceCount } = await buildFlat(query, period);
-
-  const groups = groupRows(flat, query, view);
-  const searched = applySearch(groups, query, view);
-
-  const summaryTotals =
-    view === "recap" && query.entity === "machine" ? recapFooter(flat, query) : periodMetrics(flat);
-
-  const start = (query.page - 1) * query.pageSize;
-  const data = searched.slice(start, start + query.pageSize);
-
-  return {
-    data,
-    summary: totalsToMetrics(summaryTotals),
-    metadata: null,
-    pagination: {
-      page: query.page,
-      pageSize: query.pageSize,
-      total: searched.length,
-      totalPages: Math.max(1, Math.ceil(searched.length / query.pageSize)),
-    },
-    period: { dateFrom: period.from ?? null, dateTo: period.to ?? null, dateBasis: "created_at" },
-    unit: "minutes",
-    complete,
-    sourceCount,
-    warnings: [...warnings],
-  };
-}
-
 /** Recap footer: capacity summed across rows, percentages as row means. */
 function recapFooter(flat: FlatRow[], query: EfficiencyQuery): Totals {
   const rows = recapRows(flat, query);
@@ -461,3 +449,5 @@ function recapFooter(flat: FlatRow[], query: EfficiencyQuery): Totals {
     totals.workMinutes > 0 ? round2((totals.productionMinutes * 100) / totals.workMinutes) : null;
   return totals;
 }
+
+export { resolvePeriod, recapFooter };

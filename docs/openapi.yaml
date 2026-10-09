@@ -68,8 +68,6 @@ tags:
     description: Master plant — KODE dan mesin alias.
   - name: Dashboard
     description: Statistik agregat dan dump semua modul.
-  - name: Logs
-    description: Pembacaan log API/error/audit.
 
 security:
   - bearerAuth: []
@@ -1163,77 +1161,6 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyRequests"
 
-  # ──────────────────────────── Logs ────────────────────────────
-  /api/cs/produksi/logs:
-    get:
-      tags: [Logs]
-      summary: Log API (heavy)
-      description: Wajib permission `dashboard:access`. Heavy.
-      parameters:
-        - $ref: "#/components/parameters/LogLimit"
-        - $ref: "#/components/parameters/LogBeforeId"
-        - $ref: "#/components/parameters/LogAfterId"
-      responses:
-        "200":
-          description: Halaman log
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/LogPage"
-        "401":
-          $ref: "#/components/responses/CsUnauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
-
-  /api/cs/produksi/logs/errors:
-    get:
-      tags: [Logs]
-      summary: Log error (heavy)
-      description: Wajib permission `dashboard:access`. Heavy.
-      parameters:
-        - $ref: "#/components/parameters/LogLimit"
-        - $ref: "#/components/parameters/LogBeforeId"
-        - $ref: "#/components/parameters/LogAfterId"
-      responses:
-        "200":
-          description: Halaman log
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/LogPage"
-        "401":
-          $ref: "#/components/responses/CsUnauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
-
-  /api/cs/produksi/logs/audit:
-    get:
-      tags: [Logs]
-      summary: Log audit (heavy)
-      description: Wajib permission `dashboard:access`. Heavy.
-      parameters:
-        - $ref: "#/components/parameters/LogLimit"
-        - $ref: "#/components/parameters/LogBeforeId"
-        - $ref: "#/components/parameters/LogAfterId"
-      responses:
-        "200":
-          description: Halaman log
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/LogPage"
-        "401":
-          $ref: "#/components/responses/CsUnauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
-
-
 components:
   securitySchemes:
     bearerAuth:
@@ -1350,23 +1277,6 @@ components:
       required: true
       description: Kunci komposit KODE (lihat `KODE_KEY_SCHEMA`).
       schema: { type: string }
-    LogLimit:
-      name: limit
-      in: query
-      required: false
-      schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
-    LogBeforeId:
-      name: beforeId
-      in: query
-      required: false
-      schema: { type: integer, minimum: 1 }
-      description: Kursor — ambil log dengan `id` lebih kecil dari nilai ini.
-    LogAfterId:
-      name: afterId
-      in: query
-      required: false
-      schema: { type: integer, minimum: 1 }
-      description: Kursor — ambil log dengan `id` lebih besar dari nilai ini.
 
   responses:
     AuthOkMessage:
@@ -2018,19 +1928,3 @@ components:
           items:
             type: object
             additionalProperties: true
-
-    LogPage:
-      type: object
-      properties:
-        data:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        count: { type: integer }
-        cursor:
-          type: object
-          nullable: true
-          properties:
-            beforeId: { type: integer, nullable: true }
-            afterId: { type: integer, nullable: true }

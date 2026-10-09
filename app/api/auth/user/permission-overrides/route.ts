@@ -6,7 +6,7 @@ import {
   setUserOverridesSchema,
   extractUserIdFromRequest,
 } from "@/lib/validation/auth.schema";
-import * as authService from "@/lib/auth/auth.service";
+import * as repo from "@/lib/auth/auth.repo";
 
 function requireUserId(searchParams: URLSearchParams): number {
   const id = extractUserIdFromRequest(searchParams);
@@ -19,8 +19,13 @@ export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);
     requirePermission(user, PERMISSIONS.USERS_MANAGE);
-    const data = await authService.getOverrides(requireUserId(searchParams));
-    return authOk(data, 200);
+
+    const userId = requireUserId(searchParams);
+    const target = await repo.findUserById(userId);
+    if (!target) throw new AppError("User not found", 404);
+    const overrides = await repo.userOverrides(userId);
+
+    return authOk({ user_id: userId, overrides }, 200);
   },
   { envelope: "auth" },
 );
@@ -32,8 +37,24 @@ export const PUT = withApi(
     requirePermission(user, PERMISSIONS.USERS_MANAGE);
     const userId = requireUserId(searchParams);
     const { overrides } = setUserOverridesSchema.parse(await body());
-    const data = await authService.setOverrides(userId, overrides);
-    return authOk(data, 200, "User permission overrides updated successfully");
+
+    const target = await repo.findUserById(userId);
+    if (!target) throw new AppError("User not found", 404);
+
+    // Deduplicate (last entry wins).
+    const dedup = new Map<string, "ALLOW" | "DENY">();
+    for (const o of overrides) dedup.set(o.code, o.effect);
+
+    const known = await repo.listPermissions();
+    const knownCodes = new Set(known.map((p) => p.code));
+    for (const code of dedup.keys()) {
+      if (!knownCodes.has(code)) throw new AppError(`Unknown permission code: ${code}`, 400);
+    }
+
+    const normalized = [...dedup.entries()].map(([code, effect]) => ({ code, effect }));
+    await repo.replaceUserOverrides(userId, normalized);
+
+    return authOk({ user_id: userId, overrides: normalized }, 200, "User permission overrides updated successfully");
   },
   { envelope: "auth" },
 );

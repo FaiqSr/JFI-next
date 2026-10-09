@@ -310,17 +310,17 @@ export function DataTable<T extends Record<string, unknown>>({
               ) : null}
             </div>
           ) : null}
-        </div>
-
         <button
           type="button"
-          className="btn btn-secondary btn-default"
+          className="btn btn-secondary btn-default rounded-lg"
           onClick={() => void handleExport()}
           disabled={exporting}
         >
+
           <Download size={13} className={exporting ? "animate-pulse" : undefined} />
           {exporting ? "Menyiapkan..." : "Export Excel"}
         </button>
+        </div>
       </div>
 
       {error ? (

@@ -1,5 +1,4 @@
 import { allUserNames } from "../auth/auth.repo";
-import { logger } from "../logger";
 
 /**
  * @deprecated Superseded by the `operator_id -> users(id)` JOIN
@@ -30,7 +29,7 @@ export async function operatorNameMap(): Promise<Map<number, string>> {
     cache = { map, expiresAt: now + CACHE_TTL_MS };
     return map;
   } catch (err) {
-    logger.warn("operatorNameMap: falling back to stored snapshots:", err);
+    console.warn("operatorNameMap: falling back to stored snapshots:", err);
     return cache?.map ?? new Map();
   }
 }

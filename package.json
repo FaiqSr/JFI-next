@@ -10,6 +10,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "verify": "tsx scripts/verify-core.ts && tsx scripts/verify-lhp.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "gen:masters": "tsx scripts/gen-lhp-masters.mts",
     "migrate": "tsx scripts/migrate.ts",
     "prisma:generate": "prisma generate",
@@ -34,19 +36,20 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "autoprefixer": "^10.4.21",
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "autoprefixer": "^10.4.21",
     "eslint": "^9",
     "eslint-config-next": "16.3.7",
     "postcss": "^8.5.3",
     "prisma": "^7.10.0",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

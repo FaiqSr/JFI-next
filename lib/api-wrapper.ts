@@ -2,8 +2,7 @@ import { ZodError } from "zod";
 import { ensureBootstrapped } from "./bootstrap";
 import { AppError, readJsonBody, zodIssuesToErrors, type Pagination } from "./http";
 import { ERROR_MESSAGES } from "./constants";
-import { isDuplicateError, isForeignKeyError, type PgError } from "./db-errors";
-import { createApiLog, createErrorLog } from "./log.service";
+import { isDuplicateError, isForeignKeyError } from "./db-errors";
 import { checkRateLimit, clientIp } from "./rate-limit";
 
 /**
@@ -12,7 +11,6 @@ import { checkRateLimit, clientIp } from "./rate-limit";
  * Responsibilities:
  *  - lazy bootstrap (migrate + seed) on first request
  *  - global / heavy rate limiting (429 with the legacy message)
- *  - fire-and-forget API logging
  *  - error mapping to the correct envelope, per group
  *
  * `envelope: 'auth'` -> `{ status, message, errors? }`
@@ -49,22 +47,16 @@ export function withApi(
   const { envelope = "auth", heavy = false } = options;
 
   return async (req: Request, routeContext?: RouteContext): Promise<Response> => {
-    const start = Date.now();
     const ip = clientIp(req);
     const method = req.method;
     const path = safePath(req);
-    let statusCode = 500;
-    let responseBody: unknown = null;
 
     try {
       await ensureBootstrapped();
 
       const limit = checkRateLimit(ip, heavy);
       if (!limit.allowed) {
-        statusCode = 429;
-        const res = rateLimitedResponse(envelope, limit.retryAfterSeconds);
-        responseBody = await peek(res);
-        return res;
+        return rateLimitedResponse(envelope, limit.retryAfterSeconds);
       }
 
       let bodyPromise: Promise<unknown> | null = null;
@@ -83,35 +75,12 @@ export function withApi(
         },
       };
 
-      const response = await handler(ctx);
-      statusCode = response.status;
-      responseBody = await peek(response);
-      return response;
+      return await handler(ctx);
     } catch (err) {
       const mapped = mapError(err, envelope);
-      statusCode = mapped.status;
-      responseBody = mapped.body;
-      if (mapped.persistError) {
-        createErrorLog({
-          message: err instanceof Error ? err.message : String(err),
-          stack: err instanceof Error ? err.stack : null,
-          code: (err as PgError)?.code ?? null,
-          route: path,
-          method,
-        });
-      }
       // Emit the mapped body verbatim — for CS controllers that is
       // `{ message, errors? }` (no `status` key), matching the legacy contract.
       return envelope === "cs" ? emitCsError(mapped) : emitAuthError(mapped);
-    } finally {
-      createApiLog({
-        method,
-        path,
-        statusCode,
-        durationMs: Date.now() - start,
-        ip,
-        responseBody,
-      });
     }
   };
 }
@@ -122,14 +91,6 @@ function safePath(req: Request): string {
     return url.pathname + (url.search || "");
   } catch {
     return req.url;
-  }
-}
-
-async function peek(res: Response): Promise<unknown> {
-  try {
-    return await res.clone().json();
-  } catch {
-    return null;
   }
 }
 

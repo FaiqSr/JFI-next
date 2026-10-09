@@ -8,7 +8,6 @@ import type {
   KodeLhpRow,
   LhpArea,
   LhpResponse,
-  LogPage,
   MesinAliasRow,
   Paginated,
   ProductionModule,
@@ -372,16 +371,6 @@ export async function updateMesinAlias(
 
 export async function deleteMesinAlias(key: Record<string, unknown>): Promise<PostOutcome> {
   return writeJson("/api/cs/produksi/lhp/master/mesin-alias", "DELETE", key);
-}
-
-/* ─────────────────────────────── logs ─────────────────────────────── */
-
-export async function getLogs(
-  kind: "api" | "error" | "audit",
-  params: { limit?: number; beforeId?: number; afterId?: number } = {},
-): Promise<LogPage> {
-  const path = kind === "api" ? "/api/cs/produksi/logs" : `/api/cs/produksi/logs/${kind === "error" ? "errors" : "audit"}`;
-  return getFlat<LogPage>(`${path}${buildQuery({ limit: params.limit ?? 50, beforeId: params.beforeId, afterId: params.afterId })}`);
 }
 
 async function writeJson(path: string, method: string, payload: unknown): Promise<PostOutcome> {

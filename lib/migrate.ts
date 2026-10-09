@@ -16,7 +16,6 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { getPrisma } from "./prisma";
-import { logger } from "./logger";
 import { runSeeds } from "../prisma/seed";
 
 let migratePromise: Promise<void> | null = null;
@@ -36,7 +35,7 @@ let migratePromise: Promise<void> | null = null;
 function deployMigrations(): void {
   const prismaBin = path.join(process.cwd(), "node_modules", "prisma", "build", "index.js");
   if (!existsSync(prismaBin)) {
-    logger.warn("Prisma CLI not found in this runtime; skipping `migrate deploy`.");
+    console.warn("Prisma CLI not found in this runtime; skipping `migrate deploy`.");
     return;
   }
   try {
@@ -45,7 +44,7 @@ function deployMigrations(): void {
       env: process.env,
     });
   } catch (err) {
-    logger.warn(
+    console.warn(
       "Prisma CLI present but not runnable in this runtime; skipping `migrate deploy` (schema is applied at deploy time).",
       err instanceof Error ? err.message : err,
     );
@@ -53,10 +52,10 @@ function deployMigrations(): void {
 }
 
 async function doMigrate(): Promise<void> {
-  logger.info("Applying Prisma migrations + seeds...");
+  console.info("Applying Prisma migrations + seeds...");
   deployMigrations();
   await runSeeds(getPrisma());
-  logger.info("Migrations + seeds complete.");
+  console.info("Migrations + seeds complete.");
 }
 
 /**

@@ -1,8 +1,31 @@
 import { withApi, jsonResponse } from "@/lib/api-wrapper";
+import { AppError } from "@/lib/http";
 import { authenticate, enforceLhpArea, requirePermission } from "@/lib/auth/guard";
-import { PERMISSIONS } from "@/lib/constants";
+import { LHP_AREAS, LHP_EXPORT_CAP, MODULES, PERMISSIONS, type LhpArea } from "@/lib/constants";
+import { isValidDate } from "@/lib/utils";
 import { EXPORT_SCHEMA } from "@/lib/validation/lhp.schema";
-import { buildLhpExport } from "@/lib/lhp/lhp.service";
+import { summarize } from "@/lib/lhp/calc";
+import * as repo from "@/lib/lhp/lhp.repo";
+import { buildLhpRow, kodeIndex } from "@/lib/lhp/lhp-row";
+
+function validateFilters(filters: {
+  area: LhpArea;
+  dateFrom?: string;
+  dateTo?: string;
+}): void {
+  if (!LHP_AREAS.includes(filters.area)) {
+    throw new AppError(`area must be one of ${LHP_AREAS.join(", ")}`, 400);
+  }
+  if (filters.dateFrom && !isValidDate(filters.dateFrom)) {
+    throw new AppError("dateFrom must not exceed dateTo", 400);
+  }
+  if (filters.dateTo && !isValidDate(filters.dateTo)) {
+    throw new AppError("dateFrom must not exceed dateTo", 400);
+  }
+  if (filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo) {
+    throw new AppError("dateFrom must not exceed dateTo", 400);
+  }
+}
 
 /** GET /api/cs/produksi/lhp/export  (lhp:read + area scope, heavy) */
 export const GET = withApi(
@@ -13,14 +36,29 @@ export const GET = withApi(
     const query = EXPORT_SCHEMA.parse(Object.fromEntries(searchParams));
     enforceLhpArea(user, query.area);
 
-    const result = await buildLhpExport({
+    const filters = {
       area: query.area,
       dateFrom: query.dateFrom,
       dateTo: query.dateTo,
       search: query.search,
+    };
+
+    validateFilters(filters);
+    const mod = repo.moduleForArea(filters.area, MODULES);
+    const index = await kodeIndex(filters.area);
+
+    const { rows, truncated } = await repo.scanRows(mod, {
+      area: filters.area,
+      dateFrom: filters.dateFrom,
+      dateTo: filters.dateTo,
+      search: filters.search,
+      cap: LHP_EXPORT_CAP,
     });
 
-    return jsonResponse({ data: result.data, summary: result.summary, truncated: result.truncated }, 200);
+    const data = rows.map((r) => buildLhpRow(filters.area, r, index));
+    const summary = summarize(data);
+
+    return jsonResponse({ data, summary, truncated }, 200);
   },
   { envelope: "cs", heavy: true },
 );
