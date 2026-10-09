@@ -35,13 +35,19 @@ Gate standar sebelum menyatakan tugas selesai: `typecheck` → `lint` → `test`
 ```
 app/api/**        Route Handlers          — 1 file per path; SEMUA export `runtime = "nodejs"`
 lib/api-wrapper.ts withApi()              — bootstrap, rate limit, error mapping, logging
-lib/{auth,produksi,lhp,validation}/       — service + repo per domain
+lib/{auth,produksi,lhp,validation}/       — UTIL (repo data-access, murni/derive, zod) — BUKAN service
 lib/prisma*.ts + prisma/schema.prisma     — data access (Prisma Client)
 lib/client/**                             — HANYA browser ("use client"); fetch + session + katalog UI
 components/{dashboard,entry}/**            — komponen presentasional
 ```
 
-Alur backend selalu: `route handler → validasi zod → service → repo`.
+**Business logic ada LANGSUNG di route handler** — termasuk 6 modul produksi: setiap
+`app/api/cs/produksi/{module}/route.ts`, `[id]/route.ts`, dan `export/route.ts` berdiri sendiri
+(tidak ada factory/module bersama). `lib/**` hanya berisi **util**: repo (query Prisma), validasi zod,
+auth primitif (jwt/password/guard), konstanta, dan fungsi murni (calc/kode/efficiency/normalisasi).
+TIDAK ADA lagi `*.service.ts` maupun factory route — jangan buat baru.
+
+Alur backend: `route handler → validasi zod → guard → repo → (util murni)`.
 
 ## Unit test endpoint (Vitest)
 
@@ -51,8 +57,11 @@ Alur backend selalu: `route handler → validasi zod → service → repo`.
 - `params` route ada di **argumen ke-2** handler (`{ params: { module, id } }`) — bukan dari URL.
 - `tests/setup.ts` mengisi env dummy + mem-`vi.mock("@/lib/bootstrap")` supaya migrate/seed tidak jalan.
 - Token dibuat dgn `signAccessToken` **asli** (`tests/helpers/auth.ts`) sehingga `authenticate()` diuji nyata.
-- Mock service per-domain; untuk factory modul produksi pakai `vi.mock(..., importOriginal)` dan
-  pertahankan `moduleBySlugOrThrow` (dipanggil saat import). Service/DB di-mock, guard + zod diuji nyata.
+- Mock **repo/util** per-domain (mis. `vi.mock("@/lib/produksi/produksi.repo")`, `@/lib/lhp/lhp-master.repo`,
+  `@/lib/auth/auth.repo`). Repo/DB di-mock, guard + zod diuji nyata. Modul produksi diimpor per
+  `route.ts` konkret (mis. `import(`@/app/api/cs/produksi/${slug}/route`)`) — tidak ada factory.
+- **PENTING**: `vi.clearAllMocks()` di `beforeEach` menghapus implementasi yang diset di dalam
+  `vi.mock(...)` (mis. `mockResolvedValue`). Set ulang default mock di `beforeEach`, jangan hanya di mock factory.
 - Assertion envelope di `tests/helpers/envelope.ts`: `expectCsOk` menolak adanya `status`, `expectAuthOk`
   mewajibkannya. Ini menjaga kontrak dua envelope.
 - Setiap endpoint diuji: 401 tanpa token, 403 tanpa izin/area rule, 400 validasi, 200/201 sukses,
@@ -80,11 +89,12 @@ Satu role `FOREMAN`; hak akses per area disimpan sebagai **rule** `production:<a
 - `requirePermission(user, ...codes)` — ADMIN / `*` bypass; else 403.
 - `requireAreaRule(user, area, action)` — `create|update|delete` juga menerima `<area>:manage`.
 - **Mutasi modul produksi (`POST`/`PUT`/`DELETE`) digate HANYA oleh area rule**, bukan permission global.
-  Jangan pasang `requirePermission(PRODUCTION_ENTRY_CREATE/UPDATE/DELETE)` di `lib/produksi/module-routes.ts`
-  / `module-id-routes.ts` — permission `production:entry:*` itu untuk pintu masuk area `/entry`, bukan izin
-  per-modul. Server & client wajib memakai rule yang sama; kalau beda, tombol muncul tapi simpan 403
-  (atau sebaliknya tombol hilang padahal izin ada). Contoh: `ProductionModuleView` pakai
-  `hasAreaRule(user, areaCode, "update"|"delete")` dengan `areaCode` dari `DASHBOARD_MODULES` (slug ≠ code).
+  Jangan pasang `requirePermission(PRODUCTION_ENTRY_CREATE/UPDATE/DELETE)` di route modul produksi
+  (`app/api/cs/produksi/{module}/route.ts` dan `{module}/[id]/route.ts`) — permission `production:entry:*`
+  itu untuk pintu masuk area `/entry`, bukan izin per-modul. Server & client wajib memakai rule yang sama;
+  kalau beda, tombol muncul tapi simpan 403 (atau sebaliknya tombol hilang padahal izin ada). Contoh:
+  `ProductionModuleView` pakai `hasAreaRule(user, areaCode, "update"|"delete")` dengan `areaCode` dari
+  `DASHBOARD_MODULES` (slug ≠ code).
   `GET` list tetap `requirePermission(DASHBOARD_ACCESS)` + area `read`.
 - `scopedArea(user)` mengembalikan area tunggal pemilik rule, atau `undefined` (admin/multi-area).
   Pola baca area-gated: `requirePermission(DASHBOARD_ACCESS)` lalu pin ke `scopedArea`, atau

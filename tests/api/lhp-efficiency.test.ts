@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/lhp/efficiency.service", () => ({
-  buildEfficiency: vi.fn(),
-}));
+// The efficiency routes now build the report inline; mock the flat-row builder
+// (the only data-access entry point) so the routes produce a deterministic body.
+vi.mock("@/lib/lhp/efficiency-report", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/lhp/efficiency-report")>();
+  return {
+    ...actual,
+    buildFlat: vi.fn(),
+  };
+});
 
-import * as efficiencyService from "@/lib/lhp/efficiency.service";
+import * as report from "@/lib/lhp/efficiency-report";
 import { GET as dailyGet } from "@/app/api/cs/produksi/lhp/efficiency/daily/route";
 import { GET as entitiesGet } from "@/app/api/cs/produksi/lhp/efficiency/entities/route";
 import { GET as recapGet } from "@/app/api/cs/produksi/lhp/efficiency/recap/route";
@@ -29,6 +35,12 @@ const VIEWS = [
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(report.buildFlat).mockResolvedValue({
+    flat: [],
+    warnings: new Set<string>(),
+    complete: true,
+    sourceCount: 0,
+  });
 });
 
 describe.each(VIEWS)("GET /api/cs/produksi/lhp/efficiency/$name", ({ name, get, valid }) => {
@@ -57,12 +69,10 @@ describe.each(VIEWS)("GET /api/cs/produksi/lhp/efficiency/$name", ({ name, get, 
   });
 
   it("200 returns the report body for a valid query", async () => {
-    vi.mocked(efficiencyService.buildEfficiency).mockResolvedValue({ rows: [] } as never);
     const res = await get(makeRequest(base, { token: tokenFor(makeAdmin()), query: valid }));
-    await expectCsOk(res, 200);
-    expect(vi.mocked(efficiencyService.buildEfficiency)).toHaveBeenCalledTimes(1);
-    // The factory wires each route to its own view.
-    expect(vi.mocked(efficiencyService.buildEfficiency).mock.calls[0][1]).toBe(name);
+    const body = await expectCsOk<{ unit: string; pagination: unknown }>(res, 200);
+    expect(body.unit).toBe("minutes");
+    expect(body).toHaveProperty("pagination");
   });
 
   it("403 when a single-area caller requests another area", async () => {

@@ -3,7 +3,7 @@ import { csError } from "@/lib/http";
 import { authenticate, requirePermission } from "@/lib/auth/guard";
 import { PERMISSIONS } from "@/lib/constants";
 import { MASTER_CATALOG_SCHEMA } from "@/lib/validation/lhp.schema";
-import { masterCatalog } from "@/lib/lhp/lhp-master.service";
+import * as repo from "@/lib/lhp/lhp-master.repo";
 
 /** GET /api/cs/produksi/lhp/master-catalog  (production:entry:create, no area scope) */
 export const GET = withApi(
@@ -15,7 +15,7 @@ export const GET = withApi(
     if (!parsed.success) {
       return csError("area must be one of RING_1, RING_2, RING_3, SE", 400);
     }
-    const result = await masterCatalog(parsed.data.area);
+    const result = { area: parsed.data.area, machines: await repo.masterCatalog(parsed.data.area) };
     return jsonResponse(result, 200);
   },
   { envelope: "cs" },

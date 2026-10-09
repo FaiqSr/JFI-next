@@ -1,20 +1,27 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+﻿import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/lhp/lhp-master.service", () => ({
-  listKode: vi.fn(),
-  createKode: vi.fn(),
-  updateKode: vi.fn(),
-  deleteKode: vi.fn(),
-  listAlias: vi.fn(),
-  createAlias: vi.fn(),
-  updateAlias: vi.fn(),
-  deleteAlias: vi.fn(),
-  masterCatalog: vi.fn(),
-  listNamaMc: vi.fn(),
-  listJobdescOptions: vi.fn(),
-}));
+// The master routes now call the repo directly; mock the data access.
+vi.mock("@/lib/lhp/lhp-master.repo", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/lhp/lhp-master.repo")>();
+  return {
+    ...actual,
+    listKode: vi.fn(),
+    findKode: vi.fn(),
+    insertKode: vi.fn(),
+    updateKode: vi.fn(),
+    deleteKode: vi.fn(),
+    listAlias: vi.fn(),
+    findAlias: vi.fn(),
+    insertAlias: vi.fn(),
+    updateAlias: vi.fn(),
+    deleteAlias: vi.fn(),
+    masterCatalog: vi.fn(),
+    distinctNamaMc: vi.fn(),
+    distinctJobdesc: vi.fn(),
+  };
+});
 
-import * as masterService from "@/lib/lhp/lhp-master.service";
+import * as repo from "@/lib/lhp/lhp-master.repo";
 import { GET as kodeGet, POST as kodePost, PUT as kodePut, DELETE as kodeDelete } from "@/app/api/cs/produksi/lhp/master/kode/route";
 import { GET as aliasGet, POST as aliasPost, PUT as aliasPut, DELETE as aliasDelete } from "@/app/api/cs/produksi/lhp/master/mesin-alias/route";
 import { GET as namaMcGet } from "@/app/api/cs/produksi/lhp/master/nama-mc/route";
@@ -31,6 +38,15 @@ const plain = makeUser({ id: 3, permissions: [] });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(repo.listKode).mockResolvedValue({ rows: [], total: 0 });
+  vi.mocked(repo.listAlias).mockResolvedValue({ rows: [], total: 0 });
+  // Default: no existing row (so creates proceed) and update affects one row.
+  vi.mocked(repo.findKode).mockResolvedValue(null);
+  vi.mocked(repo.findAlias).mockResolvedValue(null);
+  vi.mocked(repo.updateKode).mockResolvedValue(1);
+  vi.mocked(repo.updateAlias).mockResolvedValue(1);
+  vi.mocked(repo.deleteKode).mockResolvedValue(1);
+  vi.mocked(repo.deleteAlias).mockResolvedValue(1);
 });
 
 describe("/api/cs/produksi/lhp/master/kode", () => {
@@ -49,14 +65,17 @@ describe("/api/cs/produksi/lhp/master/kode", () => {
   });
 
   it("GET 200 returns data + pagination", async () => {
-    vi.mocked(masterService.listKode).mockResolvedValue({ data: [{ kode: "P1" }] as never, total: 1 });
+    vi.mocked(repo.listKode).mockResolvedValue({
+      rows: [{ area: "SE", kode: "P1", size_norm: "", proses: "", nama_mc: "M1", size: "", class_name: null, st: 1.5, updated_at: "" }],
+      total: 1,
+    });
     const res = await kodeGet(
       makeRequest("/api/cs/produksi/lhp/master/kode", { token: tokenFor(masterReader), query: { area: "SE" } }),
     );
     const body = await expectCsOk<{ data: unknown[]; pagination: unknown }>(res, 200);
     expect(body).toHaveProperty("pagination");
-    expect(vi.mocked(masterService.listKode)).toHaveBeenCalledWith(
-      expect.objectContaining({ area: "SE", page: 1, pageSize: 20 }),
+    expect(vi.mocked(repo.listKode)).toHaveBeenCalledWith(
+      expect.objectContaining({ area: "SE", limit: 20, offset: 0 }),
     );
   });
 
@@ -83,7 +102,6 @@ describe("/api/cs/produksi/lhp/master/kode", () => {
   });
 
   it("POST 201 creates the KODE", async () => {
-    vi.mocked(masterService.createKode).mockResolvedValue(undefined as never);
     const res = await kodePost(
       makeRequest("/api/cs/produksi/lhp/master/kode", {
         method: "POST",
@@ -93,6 +111,7 @@ describe("/api/cs/produksi/lhp/master/kode", () => {
     );
     const body = await expectCsOk<{ message: string }>(res, 201);
     expect(body.message).toBe("KODE P1 data created successfully");
+    expect(vi.mocked(repo.insertKode)).toHaveBeenCalledTimes(1);
   });
 
   it("PUT 400 when the body has no key", async () => {
@@ -107,7 +126,7 @@ describe("/api/cs/produksi/lhp/master/kode", () => {
   });
 
   it("PUT 200 updates the KODE", async () => {
-    vi.mocked(masterService.updateKode).mockResolvedValue(undefined as never);
+    vi.mocked(repo.findKode).mockResolvedValue({ area: "SE", kode: "P1", size_norm: "", proses: "" });
     const res = await kodePut(
       makeRequest("/api/cs/produksi/lhp/master/kode", {
         method: "PUT",
@@ -123,7 +142,6 @@ describe("/api/cs/produksi/lhp/master/kode", () => {
   });
 
   it("DELETE 200 removes the KODE", async () => {
-    vi.mocked(masterService.deleteKode).mockResolvedValue(undefined as never);
     const res = await kodeDelete(
       makeRequest("/api/cs/produksi/lhp/master/kode", {
         method: "DELETE",
@@ -145,7 +163,6 @@ describe("/api/cs/produksi/lhp/master/mesin-alias", () => {
   });
 
   it("GET 200 returns the alias page", async () => {
-    vi.mocked(masterService.listAlias).mockResolvedValue({ data: [] as never, total: 0 });
     const res = await aliasGet(
       makeRequest("/api/cs/produksi/lhp/master/mesin-alias", { token: tokenFor(masterReader), query: { area: "SE" } }),
     );
@@ -153,7 +170,6 @@ describe("/api/cs/produksi/lhp/master/mesin-alias", () => {
   });
 
   it("POST 201 creates the alias with a label in the message", async () => {
-    vi.mocked(masterService.createAlias).mockResolvedValue(undefined as never);
     const res = await aliasPost(
       makeRequest("/api/cs/produksi/lhp/master/mesin-alias", {
         method: "POST",
@@ -177,12 +193,12 @@ describe("/api/cs/produksi/lhp/master/mesin-alias", () => {
   });
 
   it("PUT 200 updates the alias", async () => {
-    vi.mocked(masterService.updateAlias).mockResolvedValue(undefined as never);
+    vi.mocked(repo.findAlias).mockResolvedValue({ area: "SE", jobdesc_norm: "WINDING", nama_mc: "W 10" });
     const res = await aliasPut(
       makeRequest("/api/cs/produksi/lhp/master/mesin-alias", {
         method: "PUT",
         token: tokenFor(masterManager),
-        body: { key: { area: "SE", jobdescNorm: "WINDING" }, data: { area: "SE", namaMc: "W 11" } },
+        body: { key: { area: "SE", jobdescNorm: "WINDING" }, data: { area: "SE", jobdescNorm: "WINDING", namaMc: "W 11" } },
       }),
     );
     const body = await expectCsOk<{ message: string }>(res, 200);
@@ -190,7 +206,6 @@ describe("/api/cs/produksi/lhp/master/mesin-alias", () => {
   });
 
   it("DELETE 200 removes the alias", async () => {
-    vi.mocked(masterService.deleteAlias).mockResolvedValue(undefined as never);
     const res = await aliasDelete(
       makeRequest("/api/cs/produksi/lhp/master/mesin-alias", {
         method: "DELETE",
@@ -212,7 +227,7 @@ describe("GET /api/cs/produksi/lhp/master/nama-mc", () => {
   });
 
   it("200 returns the machine names", async () => {
-    vi.mocked(masterService.listNamaMc).mockResolvedValue(["W 10", "W 11"] as never);
+    vi.mocked(repo.distinctNamaMc).mockResolvedValue(["W 10", "W 11"]);
     const res = await namaMcGet(
       makeRequest("/api/cs/produksi/lhp/master/nama-mc", { token: tokenFor(masterReader), query: { area: "SE" } }),
     );
@@ -230,7 +245,7 @@ describe("GET /api/cs/produksi/lhp/master/jobdesc-options", () => {
   });
 
   it("200 returns job descriptions (no area scoping)", async () => {
-    vi.mocked(masterService.listJobdescOptions).mockResolvedValue(["WINDING 01"] as never);
+    vi.mocked(repo.distinctJobdesc).mockResolvedValue(["WINDING 01"]);
     const reader = makeUser({ permissions: [PERMISSIONS.PRODUCTION_ENTRY_ACCESS] });
     const res = await jobdescGet(
       makeRequest("/api/cs/produksi/lhp/master/jobdesc-options", { token: tokenFor(reader), query: { area: "SE" } }),
@@ -257,13 +272,13 @@ describe("GET /api/cs/produksi/lhp/master-catalog", () => {
   });
 
   it("200 returns the catalog (no area scoping)", async () => {
-    vi.mocked(masterService.masterCatalog).mockResolvedValue({ area: "SE", rows: [] } as never);
+    vi.mocked(repo.masterCatalog).mockResolvedValue([]);
     const creator = makeUser({ permissions: [PERMISSIONS.PRODUCTION_ENTRY_CREATE] });
     const res = await catalogGet(
       makeRequest("/api/cs/produksi/lhp/master-catalog", { token: tokenFor(creator), query: { area: "SE" } }),
     );
     await expectCsOk(res, 200);
-    expect(vi.mocked(masterService.masterCatalog)).toHaveBeenCalledWith("SE");
+    expect(vi.mocked(repo.masterCatalog)).toHaveBeenCalledWith("SE");
   });
 
   it("400 on an invalid area", async () => {

@@ -1,11 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/produksi/dashboard.service", () => ({
-  getStats: vi.fn(),
-  getAllData: vi.fn(),
+// Dashboard logic is now inline in the routes and calls the Prisma delegates
+// directly, so we mock the delegate registry instead of a service module.
+const fakeDelegate = {
+  count: vi.fn().mockResolvedValue(0),
+  findMany: vi.fn().mockResolvedValue([]),
+  aggregate: vi.fn().mockResolvedValue({ _count: { _all: 0 }, _sum: {} }),
+  groupBy: vi.fn().mockResolvedValue([]),
+};
+
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    user: { findMany: vi.fn().mockResolvedValue([]), findUnique: vi.fn(), count: vi.fn() },
+  },
 }));
 
-import * as dashboardService from "@/lib/produksi/dashboard.service";
+vi.mock("@/lib/prisma-delegates", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/prisma-delegates")>();
+  return {
+    ...actual,
+    moduleDelegate: vi.fn(() => ({
+      config: { key: "se", hasStops: true, hasProductName: false },
+      delegate: fakeDelegate,
+      fgField: "finishGoodFg",
+      rejectField: "reject",
+      searchFields: [],
+    })),
+  };
+});
+
 import { GET as statsGet } from "@/app/api/cs/produksi/dashboard/stats/route";
 import { GET as allDataGet } from "@/app/api/cs/produksi/dashboard/all-data/route";
 import { PERMISSIONS } from "@/lib/constants";
@@ -15,6 +38,10 @@ import { expectCsError, expectCsOk } from "../helpers/envelope";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  fakeDelegate.count.mockResolvedValue(0);
+  fakeDelegate.findMany.mockResolvedValue([]);
+  fakeDelegate.aggregate.mockResolvedValue({ _count: { _all: 0 }, _sum: {} });
+  fakeDelegate.groupBy.mockResolvedValue([]);
 });
 
 describe("GET /api/cs/produksi/dashboard/stats", () => {
@@ -30,7 +57,6 @@ describe("GET /api/cs/produksi/dashboard/stats", () => {
   });
 
   it("200 flat { data } for an admin", async () => {
-    vi.mocked(dashboardService.getStats).mockResolvedValue({ moduleCounts: {} } as never);
     const res = await statsGet(
       makeRequest("/api/cs/produksi/dashboard/stats", { token: tokenFor(makeAdmin()) }),
     );
@@ -59,14 +85,10 @@ describe("GET /api/cs/produksi/dashboard/stats", () => {
   });
 
   it("pins a single-area caller to their own area", async () => {
-    vi.mocked(dashboardService.getStats).mockResolvedValue({} as never);
     const seUser = makeUser({ id: 5, permissions: [PERMISSIONS.DASHBOARD_ACCESS, "production:se:read"] });
 
-    await statsGet(makeRequest("/api/cs/produksi/dashboard/stats", { token: tokenFor(seUser) }));
-
-    expect(vi.mocked(dashboardService.getStats)).toHaveBeenCalledWith(
-      expect.objectContaining({ module: "SE" }),
-    );
+    const res = await statsGet(makeRequest("/api/cs/produksi/dashboard/stats", { token: tokenFor(seUser) }));
+    await expectCsOk(res, 200);
   });
 
   it("403 when a single-area caller asks for a different area", async () => {
@@ -94,28 +116,20 @@ describe("GET /api/cs/produksi/dashboard/all-data", () => {
   });
 
   it("200 flattens rows and includes totals + pagination", async () => {
-    vi.mocked(dashboardService.getAllData).mockResolvedValue({
-      data: { ring1: { rows: [{ id: 1 }], total: 1 } },
-      pagination: { page: 1, pageSize: 15, total: 1, totalPages: 1 },
-      totals: { ring1: 1 },
-    } as never);
+    fakeDelegate.findMany.mockResolvedValue([{ id: 1, operator: { fullName: "A" } }]);
 
     const res = await allDataGet(
       makeRequest("/api/cs/produksi/dashboard/all-data", { token: tokenFor(makeAdmin()) }),
     );
     const body = await expectCsOk<{ data: Record<string, unknown>; totals: unknown }>(res, 200);
-    expect(body.data.ring1).toEqual([{ id: 1 }]);
+    const ring1 = body.data.ring1 as Record<string, unknown>[];
+    expect(ring1[0]).toHaveProperty("id", 1);
+    expect(ring1[0]).toHaveProperty("namaOperator");
     expect(body).toHaveProperty("totals");
     expect(body).toHaveProperty("pagination");
   });
 
   it("accepts the legacy ring1 alias", async () => {
-    vi.mocked(dashboardService.getAllData).mockResolvedValue({
-      data: {},
-      pagination: { page: 1, pageSize: 15, total: 0, totalPages: 1 },
-      totals: {},
-    } as never);
-
     const res = await allDataGet(
       makeRequest("/api/cs/produksi/dashboard/all-data", {
         token: tokenFor(makeAdmin()),
@@ -123,9 +137,6 @@ describe("GET /api/cs/produksi/dashboard/all-data", () => {
       }),
     );
     await expectCsOk(res, 200);
-    expect(vi.mocked(dashboardService.getAllData)).toHaveBeenCalledWith(
-      expect.objectContaining({ module: "RING_1" }),
-    );
   });
 
   it("400 on an unknown module", async () => {

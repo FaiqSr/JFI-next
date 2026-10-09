@@ -1,14 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/auth/auth.service", () => ({
-  login: vi.fn(),
-  getProfile: vi.fn(),
-  updateProfile: vi.fn(),
-  deleteSelf: vi.fn(),
-  refreshAccessToken: vi.fn(),
+// The session routes now call the repo + jwt/password utilities directly.
+vi.mock("@/lib/auth/auth.repo", () => ({
+  findUserByUsername: vi.fn(),
+  findUserById: vi.fn(),
+  findRoleById: vi.fn(),
+  updateUser: vi.fn(),
+  deleteUser: vi.fn(),
+  rolePermissionCodes: vi.fn().mockResolvedValue([]),
+  userOverrides: vi.fn().mockResolvedValue([]),
 }));
+vi.mock("@/lib/auth/password", () => ({
+  hashPassword: vi.fn(async (p: string) => `hashed:${p}`),
+  verifyPassword: vi.fn(),
+}));
+vi.mock("@/lib/auth/jwt", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/auth/jwt")>();
+  return {
+    // Keep the real sign/verify access-token helpers so `tokenFor` + `authenticate`
+    // exercise the real verification path; only stub the refresh verifier.
+    ...actual,
+    verifyRefreshToken: vi.fn(),
+  };
+});
 
-import * as authService from "@/lib/auth/auth.service";
+import * as repo from "@/lib/auth/auth.repo";
+import * as jwt from "@/lib/auth/jwt";
+import * as password from "@/lib/auth/password";
 import { POST as loginPost } from "@/app/api/auth/user/login/route";
 import { GET as nowGet, PATCH as nowPatch, DELETE as nowDelete } from "@/app/api/auth/user/now/route";
 import { POST as refreshPost } from "@/app/api/auth/user/now/refresh/route";
@@ -16,30 +34,47 @@ import { makeRequest } from "../helpers/request";
 import { makeUser, tokenFor } from "../helpers/auth";
 import { expectAuthError, expectAuthOk } from "../helpers/envelope";
 
-const mockLogin = vi.mocked(authService.login);
-const mockGetProfile = vi.mocked(authService.getProfile);
-const mockUpdateProfile = vi.mocked(authService.updateProfile);
-const mockDeleteSelf = vi.mocked(authService.deleteSelf);
-const mockRefresh = vi.mocked(authService.refreshAccessToken);
+/** A Prisma UserRow-shaped fixture. */
+function userRow(over: Record<string, unknown> = {}) {
+  return {
+    id: 7,
+    username: "tester",
+    password: "hashed",
+    full_name: "Tester",
+    role_id: 2,
+    role_name: "FOREMAN",
+    is_active: 1,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+    ...over,
+  };
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(repo.rolePermissionCodes).mockResolvedValue([]);
+  vi.mocked(repo.userOverrides).mockResolvedValue([]);
+  vi.mocked(repo.findRoleById).mockResolvedValue({
+    id: 2,
+    name: "FOREMAN",
+    description: null,
+    created_at: "",
+    updated_at: "",
+  });
 });
 
 describe("POST /api/auth/user/login", () => {
   it("200 with tokens on valid credentials", async () => {
-    mockLogin.mockResolvedValue({
-      accessToken: "access.jwt",
-      refreshToken: "refresh.jwt",
-    } as never);
+    vi.mocked(repo.findUserByUsername).mockResolvedValue(userRow({ id: 7 }) as never);
+    vi.mocked(password.verifyPassword).mockResolvedValue(true);
 
     const res = await loginPost(
       makeRequest("/api/auth/user/login", { method: "POST", body: { username: "admin", password: "admin12345" } }),
     );
 
-    const body = await expectAuthOk<{ accessToken: string }>(res, 200);
-    expect(body.data.accessToken).toBe("access.jwt");
-    expect(mockLogin).toHaveBeenCalledWith("admin", "admin12345");
+    const body = await expectAuthOk<{ accessToken: string; refreshToken: string }>(res, 200);
+    expect(typeof body.data.accessToken).toBe("string");
+    expect(body.data.accessToken.length).toBeGreaterThan(0);
   });
 
   it("400 with the auth error envelope (has `status`) on schema violation", async () => {
@@ -48,12 +83,11 @@ describe("POST /api/auth/user/login", () => {
     );
     const body = await expectAuthError(res, 400);
     expect(body).toHaveProperty("errors");
-    expect(mockLogin).not.toHaveBeenCalled();
+    expect(vi.mocked(repo.findUserByUsername)).not.toHaveBeenCalled();
   });
 
-  it("401 when the service rejects the credentials", async () => {
-    const { AppError } = await import("@/lib/http");
-    mockLogin.mockRejectedValue(new AppError("Invalid username or password", 401));
+  it("401 when the credentials are rejected", async () => {
+    vi.mocked(repo.findUserByUsername).mockResolvedValue(null);
 
     const res = await loginPost(
       makeRequest("/api/auth/user/login", { method: "POST", body: { username: "x", password: "y" } }),
@@ -69,16 +103,13 @@ describe("GET /api/auth/user/now", () => {
   });
 
   it("200 with the caller's profile", async () => {
-    const user = makeUser({ id: 7 });
-    mockGetProfile.mockResolvedValue({ id: 7, username: "tester" } as never);
+    vi.mocked(repo.findUserById).mockResolvedValue(userRow({ id: 7 }) as never);
 
-    const res = await nowGet(
-      makeRequest("/api/auth/user/now", { token: tokenFor(user) }),
-    );
+    const res = await nowGet(makeRequest("/api/auth/user/now", { token: tokenFor(makeUser({ id: 7 })) }));
 
     const body = await expectAuthOk<{ id: number }>(res, 200);
     expect(body.data.id).toBe(7);
-    expect(mockGetProfile).toHaveBeenCalledWith(7);
+    expect(vi.mocked(repo.findUserById)).toHaveBeenCalledWith(7);
   });
 });
 
@@ -92,13 +123,12 @@ describe("PATCH /api/auth/user/now", () => {
   });
 
   it("200 with a success message", async () => {
-    const user = makeUser({ id: 3 });
-    mockUpdateProfile.mockResolvedValue({ id: 3 } as never);
+    vi.mocked(repo.findUserById).mockResolvedValue(userRow({ id: 3 }) as never);
 
     const res = await nowPatch(
       makeRequest("/api/auth/user/now", {
         method: "PATCH",
-        token: tokenFor(user),
+        token: tokenFor(makeUser({ id: 3 })),
         body: { full_name: "New Name" },
       }),
     );
@@ -113,16 +143,15 @@ describe("DELETE /api/auth/user/now", () => {
     await expectAuthError(await nowDelete(makeRequest("/api/auth/user/now", { method: "DELETE" })), 401);
   });
 
-  it("200 and calls the service with the caller id", async () => {
-    const user = makeUser({ id: 12 });
-    mockDeleteSelf.mockResolvedValue(undefined as never);
+  it("200 and deletes the caller id", async () => {
+    vi.mocked(repo.deleteUser).mockResolvedValue(1);
 
     const res = await nowDelete(
-      makeRequest("/api/auth/user/now", { method: "DELETE", token: tokenFor(user) }),
+      makeRequest("/api/auth/user/now", { method: "DELETE", token: tokenFor(makeUser({ id: 12 })) }),
     );
 
     await expectAuthOk(res, 200);
-    expect(mockDeleteSelf).toHaveBeenCalledWith(12);
+    expect(vi.mocked(repo.deleteUser)).toHaveBeenCalledWith(12);
   });
 });
 
@@ -134,8 +163,9 @@ describe("POST /api/auth/user/now/refresh", () => {
     await expectAuthError(res, 400);
   });
 
-  it("200 with a new token pair", async () => {
-    mockRefresh.mockResolvedValue({ accessToken: "new.access" } as never);
+  it("200 with a new access token", async () => {
+    vi.mocked(jwt.verifyRefreshToken).mockReturnValue({ sub: "7" } as never);
+    vi.mocked(repo.findUserById).mockResolvedValue(userRow({ id: 7 }) as never);
 
     const res = await refreshPost(
       makeRequest("/api/auth/user/now/refresh", {
@@ -145,6 +175,7 @@ describe("POST /api/auth/user/now/refresh", () => {
     );
 
     const body = await expectAuthOk<{ accessToken: string }>(res, 200);
-    expect(body.data.accessToken).toBe("new.access");
+    expect(typeof body.data.accessToken).toBe("string");
+    expect(body.data.accessToken.length).toBeGreaterThan(0);
   });
 });

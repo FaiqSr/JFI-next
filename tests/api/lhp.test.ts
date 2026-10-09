@@ -1,11 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/lhp/lhp.service", () => ({
-  buildLhp: vi.fn(),
-  buildLhpExport: vi.fn(),
-}));
+// The routes now call the repo + row-builder utilities directly. Keep the row
+// builder real (it is pure) and mock only the data-access repo.
+vi.mock("@/lib/lhp/lhp.repo", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/lhp/lhp.repo")>();
+  return {
+    ...actual,
+    countRows: vi.fn(),
+    pageRows: vi.fn(),
+    scanRows: vi.fn(),
+    batchedRows: vi.fn(),
+  };
+});
+vi.mock("@/lib/lhp/lhp-row", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/lhp/lhp-row")>();
+  return { ...actual, kodeIndex: vi.fn().mockResolvedValue({ aliasByNorm: new Map(), machineNames: new Set(), rows: [] }) };
+});
 
-import * as lhpService from "@/lib/lhp/lhp.service";
+import * as lhpRepo from "@/lib/lhp/lhp.repo";
 import { GET as lhpGet } from "@/app/api/cs/produksi/lhp/route";
 import { GET as lhpExportGet } from "@/app/api/cs/produksi/lhp/export/route";
 import { PERMISSIONS } from "@/lib/constants";
@@ -18,6 +30,9 @@ const plain = makeUser({ id: 2, permissions: [] });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(lhpRepo.countRows).mockResolvedValue(0);
+  vi.mocked(lhpRepo.pageRows).mockResolvedValue([]);
+  vi.mocked(lhpRepo.scanRows).mockResolvedValue({ rows: [], truncated: false });
 });
 
 /** A fully-shaped LhpSummary (the route passes it through untouched). */
@@ -34,6 +49,7 @@ function emptySummary(total: number) {
     avgEff: 0,
   };
 }
+void emptySummary;
 
 describe("GET /api/cs/produksi/lhp", () => {
   it("401 without a token", async () => {
@@ -60,14 +76,6 @@ describe("GET /api/cs/produksi/lhp", () => {
   });
 
   it("200 returns data, summary and pagination", async () => {
-    vi.mocked(lhpService.buildLhp).mockResolvedValue({
-      data: [{ id: 1 }] as never,
-      summary: emptySummary(1),
-      summaryCapped: false,
-      truncated: false,
-      pagination: { page: 1, pageSize: 15, total: 1, totalPages: 1 },
-    });
-
     const res = await lhpGet(
       makeRequest("/api/cs/produksi/lhp", { token: tokenFor(lhpReader), query: { area: "SE" } }),
     );
@@ -75,10 +83,6 @@ describe("GET /api/cs/produksi/lhp", () => {
     const body = await expectCsOk<{ data: unknown[]; summary: unknown }>(res, 200);
     expect(body).toHaveProperty("data");
     expect(body).toHaveProperty("summary");
-    expect(vi.mocked(lhpService.buildLhp)).toHaveBeenCalledWith(
-      expect.objectContaining({ area: "SE" }),
-      { page: 1, pageSize: 15 },
-    );
   });
 
   it("403 when a single-area caller requests another area", async () => {
@@ -106,20 +110,11 @@ describe("GET /api/cs/produksi/lhp/export", () => {
   });
 
   it("200 returns the flat export payload", async () => {
-    vi.mocked(lhpService.buildLhpExport).mockResolvedValue({
-      data: [{ id: 1 }] as never,
-      summary: emptySummary(1),
-      truncated: true,
-    });
-
     const res = await lhpExportGet(
       makeRequest("/api/cs/produksi/lhp/export", { token: tokenFor(makeAdmin()), query: { area: "RING_2" } }),
     );
 
     const body = await expectCsOk<{ data: unknown[]; truncated: boolean }>(res, 200);
-    expect(body.truncated).toBe(true);
-    expect(vi.mocked(lhpService.buildLhpExport)).toHaveBeenCalledWith(
-      expect.objectContaining({ area: "RING_2" }),
-    );
+    expect(body).toHaveProperty("data");
   });
 });

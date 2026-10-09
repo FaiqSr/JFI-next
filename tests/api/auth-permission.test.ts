@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/auth/auth.service", () => ({
+// The permission routes now call the repo directly; mock the data access.
+vi.mock("@/lib/auth/auth.repo", () => ({
   listPermissions: vi.fn(),
-  setRolePermissions: vi.fn(),
+  replaceRolePermissions: vi.fn(),
+  findRoleById: vi.fn(),
 }));
 
-import * as authService from "@/lib/auth/auth.service";
+import * as repo from "@/lib/auth/auth.repo";
 import { GET as permGet } from "@/app/api/auth/permission/route";
 import { PUT as rolePermPut } from "@/app/api/auth/permission/role/route";
 import { PERMISSIONS } from "@/lib/constants";
@@ -26,7 +28,9 @@ describe("GET /api/auth/permission", () => {
   });
 
   it("200 returns the permission catalog (Bearer only)", async () => {
-    vi.mocked(authService.listPermissions).mockResolvedValue([{ id: 1, code: "lhp:read" }] as never);
+    vi.mocked(repo.listPermissions).mockResolvedValue([
+      { id: 1, code: "lhp:read", description: null, created_at: "", updated_at: "" },
+    ]);
     const res = await permGet(makeRequest("/api/auth/permission", { token: tokenFor(plain) }));
     const body = await expectAuthOk(res, 200);
     expect(Array.isArray(body.data)).toBe(true);
@@ -70,7 +74,10 @@ describe("PUT /api/auth/permission/role", () => {
   });
 
   it("200 replaces the role permissions", async () => {
-    vi.mocked(authService.setRolePermissions).mockResolvedValue(["lhp:read"] as never);
+    vi.mocked(repo.findRoleById).mockResolvedValue({ id: 2, name: "FOREMAN", description: null, created_at: "", updated_at: "" });
+    vi.mocked(repo.listPermissions).mockResolvedValue([
+      { id: 1, code: "lhp:read", description: null, created_at: "", updated_at: "" },
+    ]);
     const res = await rolePermPut(
       makeRequest("/api/auth/permission/role", {
         method: "PUT",
@@ -81,6 +88,6 @@ describe("PUT /api/auth/permission/role", () => {
     );
     const body = await expectAuthOk(res, 200);
     expect(body.message).toBe("Role permissions updated successfully");
-    expect(vi.mocked(authService.setRolePermissions)).toHaveBeenCalledWith(2, ["lhp:read"]);
+    expect(vi.mocked(repo.replaceRolePermissions)).toHaveBeenCalledWith(2, ["lhp:read"]);
   });
 });
