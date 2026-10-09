@@ -20,15 +20,15 @@ UI copy berbahasa Indonesia. Lihat [README.md](./README.md) untuk gambaran produ
 npm run dev        # dev server (http://localhost:3000)
 npm run typecheck  # tsc --noEmit
 npm run lint       # eslint (tanpa argumen file)
-npm run verify     # uji logika murni, TANPA database (wajib hijau sebelum selesai)
-npm run build      # prisma generate && next build
-npm run migrate    # migrasi + seed manual (tsx scripts/migrate.ts)
+npm run test       # Vitest: unit test endpoint API (TANPA database)
+npm run verify     # uji logika murni, TANPA database
 ```
 
-Gate standar sebelum menyatakan tugas selesai: `typecheck` → `lint` → `verify` → `build`.
 `npm run build` **tidak butuh DB**, tetapi butuh env dummy: `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`.
 
 **Jangan** menjalankan `npx prisma` — ia menarik versi prerelease dan memblokir prompt. Pakai `.\node_modules\.bin\prisma` atau `npm run prisma:*`.
+
+Gate standar sebelum menyatakan tugas selesai: `typecheck` → `lint` → `test` → `verify` → `build`.
 
 ## Arsitektur (batas yang penting)
 
@@ -42,6 +42,21 @@ components/{dashboard,entry}/**            — komponen presentasional
 ```
 
 Alur backend selalu: `route handler → validasi zod → service → repo`.
+
+## Unit test endpoint (Vitest)
+
+`npm run test` menjalankan `tests/**/*.test.ts` (TANPA database). Pola:
+
+- Handler dipanggil **langsung** dengan `Request` sintetis (`tests/helpers/request.ts`), bukan lewat HTTP.
+- `params` route ada di **argumen ke-2** handler (`{ params: { module, id } }`) — bukan dari URL.
+- `tests/setup.ts` mengisi env dummy + mem-`vi.mock("@/lib/bootstrap")` supaya migrate/seed tidak jalan.
+- Token dibuat dgn `signAccessToken` **asli** (`tests/helpers/auth.ts`) sehingga `authenticate()` diuji nyata.
+- Mock service per-domain; untuk factory modul produksi pakai `vi.mock(..., importOriginal)` dan
+  pertahankan `moduleBySlugOrThrow` (dipanggil saat import). Service/DB di-mock, guard + zod diuji nyata.
+- Assertion envelope di `tests/helpers/envelope.ts`: `expectCsOk` menolak adanya `status`, `expectAuthOk`
+  mewajibkannya. Ini menjaga kontrak dua envelope.
+- Setiap endpoint diuji: 401 tanpa token, 403 tanpa izin/area rule, 400 validasi, 200/201 sukses,
+  plus `GET /api/cs/produksi/{module}/{id}` **tanpa handler (405 by design)**.
 
 ## Aturan kontrak yang TIDAK boleh diregresikan
 
