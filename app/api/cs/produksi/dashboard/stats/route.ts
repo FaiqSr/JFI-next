@@ -1,6 +1,6 @@
 import { withApi, jsonResponse } from "@/lib/api-wrapper";
 import { csError } from "@/lib/http";
-import { authenticate, enforceModuleArea, requirePermission, scopedArea } from "@/lib/auth/guard";
+import { authenticate, enforceModuleArea, isAdminBypass, requirePermission, scopedArea } from "@/lib/auth/guard";
 import {
   MODULES,
   MODULE_CODES,
@@ -13,6 +13,7 @@ import { parseDateFilter, timeToHHMM } from "@/lib/utils";
 import { jakartaDayRange, toWireTimestamp } from "@/lib/timezone";
 import { prisma } from "@/lib/prisma";
 import { moduleDelegate } from "@/lib/prisma-delegates";
+import { rankOperators, type TopEfficiencyOperator } from "@/lib/lhp/efficiency-rank";
 
 /** Module display label used in recentActivities: "Ring 1", "DJG", ... */
 const ACTIVITY_LABELS: Record<ModuleKey, string> = {
@@ -38,6 +39,7 @@ interface DashboardStats {
     checkingF: number;
   };
   topOperators: { name: string; operatorId: number | null; totalJobs: number; totalFg: number }[];
+  topEfficiency: TopEfficiencyOperator[];
   recentActivities: {
     id: number;
     module: string;
@@ -213,6 +215,8 @@ async function getStats(params: {
   dateFrom?: string;
   dateTo?: string;
   module?: ModuleCode;
+  /** Whether the caller may read LHP (ring/SE) efficiency figures. */
+  canReadEfficiency: boolean;
 }): Promise<DashboardStats> {
   const selectedKeys: ModuleKey[] = params.module
     ? MODULE_ORDER.filter((k) => MODULES[k].code === params.module)
@@ -259,6 +263,25 @@ async function getStats(params: {
   const topOperatorsData = await topOperators(params, selectedKeys);
   const recentActivitiesData = await recentActivities(params, selectedKeys);
 
+  // Efficiency is LHP-only (ring/SE). Without lhp:read the ranking is empty
+  // rather than a diluted figure that counts DJG/GNM as 0%. An admin bypasses
+  // the permission check (matching `requirePermission`).
+  let topEfficiencyData: TopEfficiencyOperator[] = [];
+  if (params.canReadEfficiency) {
+    try {
+      topEfficiencyData = await rankOperators({
+        dateFrom: params.dateFrom,
+        dateTo: params.dateTo,
+        module: params.module,
+        topN: 10,
+      });
+    } catch {
+      // The efficiency ledger is a secondary panel — never let it 500 the
+      // whole dashboard (e.g. an empty/unavailable kode master).
+      topEfficiencyData = [];
+    }
+  }
+
   return {
     totalRecords,
     totalFinishGood,
@@ -266,6 +289,7 @@ async function getStats(params: {
     moduleCounts,
     nonProductiveBreakdown: breakdown,
     topOperators: topOperatorsData,
+    topEfficiency: topEfficiencyData,
     recentActivities: recentActivitiesData,
   };
 }
@@ -296,10 +320,14 @@ export const GET = withApi(
     const { filter, error } = parseDateFilter(searchParams);
     if (error) return csError(error, 400);
 
+    const canReadEfficiency =
+      isAdminBypass(user) || user.permissions.includes(PERMISSIONS.LHP_READ);
+
     const data = await getStats({
       dateFrom: filter.from,
       dateTo: filter.to,
       module: moduleFilter,
+      canReadEfficiency,
     });
     return jsonResponse({ data }, 200);
   },

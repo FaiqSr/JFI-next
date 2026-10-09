@@ -3,7 +3,7 @@ import { timeToHHMM } from "../utils";
 import { toWireTimestamp } from "../timezone";
 import * as repo from "./lhp.repo";
 import * as masterRepo from "./lhp-master.repo";
-import { buildKodeIndex, resolveKode } from "./kode";
+import { buildKodeIndex, resolveKode, type KodeIndex } from "./kode";
 import { workMinutes } from "./calc";
 import { resolveJoinedName } from "../operator-name";
 import {
@@ -100,17 +100,31 @@ export function totalsToMetrics(totals: Totals): EfficiencyReport["summary"] {
   };
 }
 
+/**
+ * Optional preloaded source for `buildFlat`, letting a cross-area caller fetch
+ * rows (and build the kode index) once per module instead of per area. Left
+ * unset, `buildFlat` fetches the source itself for the query's area.
+ */
+export interface BuildFlatOptions {
+  rows?: Record<string, unknown>[];
+  /** A prebuilt kode index (for a non-`query.area` module). Set with `rows`. */
+  index?: KodeIndex;
+}
+
 /** Builds the flat rows from source data (shared by every view). */
 export async function buildFlat(
   query: EfficiencyQuery,
   period: { from?: string; to?: string },
+  options?: BuildFlatOptions,
 ): Promise<{ flat: FlatRow[]; warnings: Set<string>; complete: boolean; sourceCount: number }> {
   const mod = repo.moduleForArea(query.area, MODULES);
-  const sourceRows = await repo.batchedRows(mod, {
-    area: query.area,
-    dateFrom: period.from,
-    dateTo: period.to,
-  });
+  const sourceRows =
+    options?.rows ??
+    (await repo.batchedRows(mod, {
+      area: query.area,
+      dateFrom: period.from,
+      dateTo: period.to,
+    }));
 
   const warnings = new Set<string>();
   const complete = sourceRows.length <= LHP_SUMMARY_CAP;
@@ -120,10 +134,12 @@ export async function buildFlat(
     rows = sourceRows.slice(0, LHP_SUMMARY_CAP);
   }
 
-  const index = buildKodeIndex(
-    await masterRepo.kodeByArea(query.area),
-    await masterRepo.aliasByArea(query.area),
-  );
+  const index =
+    options?.index ??
+    buildKodeIndex(
+      await masterRepo.kodeByArea(query.area),
+      await masterRepo.aliasByArea(query.area),
+    );
 
   const flat: FlatRow[] = [];
   for (const row of rows) {

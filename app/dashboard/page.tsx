@@ -20,14 +20,14 @@ import { useSession } from "@/lib/client/session";
 import { getStats } from "@/lib/client/api";
 import { useDashboardFilter } from "@/lib/client/dashboard-filter";
 import { AREA_LABELS, allowedAreas } from "@/lib/client/areas";
-import { formatDateTime, minutesToHours } from "@/lib/client/time";
+import { formatDateTime } from "@/lib/client/time";
 import type { DashboardStats } from "@/lib/client/types";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
 import {
   ModuleDistributionChart,
   NonProductiveBreakdownChart,
-  TopOperatorsChart,
+  TopEfficiencyChart,
 } from "@/components/dashboard/Charts";
 
 type Preset = "7d" | "30d" | "90d" | "month" | "all";
@@ -80,13 +80,11 @@ function fmtPeriod(value: string): string {
 function Panel({
   icon: Icon,
   title,
-  hint,
   bodyClassName = "p-5",
   children,
 }: {
   icon: React.ElementType;
   title: string;
-  hint?: string;
   bodyClassName?: string;
   children: ReactNode;
 }) {
@@ -97,7 +95,6 @@ function Panel({
           <Icon size={15} className="shrink-0 text-slate-400" />
           <h3 className="truncate text-sm font-extrabold tracking-tight text-slate-900">{title}</h3>
         </div>
-        {hint ? <p className="truncate text-xs text-slate-500">{hint}</p> : null}
       </div>
       <div className={`flex flex-1 flex-col ${bodyClassName}`}>{children}</div>
     </section>
@@ -284,7 +281,6 @@ export default function OverviewPage() {
             <SlidersHorizontal size={15} className="text-slate-400" />
             <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Periode Laporan</h3>
           </div>
-          <p className="text-xs text-slate-500">Pilih preset cepat atau rentang tanggal khusus.</p>
         </div>
 
         <div className="flex flex-col gap-5 p-5">
@@ -388,21 +384,18 @@ export default function OverviewPage() {
           title="Total Lembar Kerja"
           value={stats?.totalRecords ?? 0}
           unit="Jobs"
-          subtitle="Total form kerja tersimpan"
           icon={<ClipboardList size={18} strokeWidth={1.75} />}
         />
         <MetricCard
           title="Total Finish Good (FG)"
           value={stats?.totalFinishGood ?? 0}
           unit="Pcs"
-          subtitle="Total kuantitas barang jadi"
           icon={<CheckCircle2 size={18} strokeWidth={1.75} />}
         />
         <MetricCard
           title="Durasi Non-Produktif"
           value={stats?.totalNonProductiveMinutes ?? 0}
           unit="Menit"
-          subtitle={`akumulasi A-F (${minutesToHours(stats?.totalNonProductiveMinutes ?? 0)})`}
           icon={<Clock size={18} strokeWidth={1.75} />}
         />
         {stats ? (
@@ -417,7 +410,6 @@ export default function OverviewPage() {
         <Panel
           icon={Gauge}
           title={isForeman ? "Distribusi Pekerjaan Area Anda" : "Distribusi Pekerjaan per Modul"}
-          hint={isForeman ? "Total lembar kerja pada area Anda" : "Proporsi lembar kerja tiap lini produksi"}
         >
           {values.some((v) => v > 0) ? (
             <ModuleDistributionChart title="Distribusi Modul" labels={labels} values={values} />
@@ -429,7 +421,6 @@ export default function OverviewPage() {
         <Panel
           icon={Gauge}
           title="Breakdown Waktu Non-Produktif (A-F)"
-          hint="Total menit ganti order, repair, tunggu material, dll."
         >
           <NonProductiveBreakdownChart
             title="Breakdown Non-Produktif"
@@ -450,11 +441,10 @@ export default function OverviewPage() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Panel
           icon={Users}
-          title="Aktivitas Operator Terbanyak"
-          hint="Jumlah pengerjaan & output per operator"
+          title="Efisiensi Operator Terbaik"
         >
-          {stats?.topOperators && stats.topOperators.length > 0 ? (
-            <TopOperatorsChart title="Top Operator" operators={stats.topOperators} />
+          {stats?.topEfficiency && stats.topEfficiency.length > 0 ? (
+            <TopEfficiencyChart title="Efisiensi Operator" operators={stats.topEfficiency} />
           ) : (
             <p className="py-16 text-center text-sm text-slate-400">Belum ada data.</p>
           )}
@@ -463,7 +453,6 @@ export default function OverviewPage() {
         <Panel
           icon={ListChecks}
           title="Aktivitas Produksi Terbaru"
-          hint="15 data pengerjaan terakhir dari mobile app"
           bodyClassName="gap-2 overflow-y-auto px-5 pt-4 pb-4 max-h-[320px]"
         >
           {recent.length > 0 ? (

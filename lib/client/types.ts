@@ -84,6 +84,19 @@ export interface DashboardStats {
     checkingF: number;
   };
   topOperators: { name: string; operatorId: number | null; totalJobs: number; totalFg: number }[];
+  topEfficiency: {
+    name: string;
+    operatorId: number | null;
+    efficiency: number | null;
+    productivity: number | null;
+    timeEfficiency: number | null;
+    workMinutes: number;
+    productionMinutes: number;
+    quantity: number;
+    reject: number;
+    totalStop: number;
+    workDays: number;
+  }[];
   recentActivities: {
     id: number;
     module: string;
