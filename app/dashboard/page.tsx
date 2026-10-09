@@ -30,7 +30,7 @@ import {
   TopEfficiencyChart,
 } from "@/components/dashboard/Charts";
 
-type Preset = "7d" | "30d" | "90d" | "month" | "all";
+type Preset = "today" | "7d" | "30d" | "90d" | "month" | "all";
 
 const MODULE_LABELS: Record<string, string> = {
   ring1: "Ring 1",
@@ -42,6 +42,7 @@ const MODULE_LABELS: Record<string, string> = {
 };
 
 const PRESETS: { id: Preset; label: string }[] = [
+  { id: "today", label: "Hari Ini" },
   { id: "7d", label: "7 Hari" },
   { id: "30d", label: "30 Hari" },
   { id: "90d", label: "90 Hari" },
@@ -57,6 +58,8 @@ function presetRange(preset: Preset): { dateFrom: string; dateTo: string } {
   const today = new Date();
   const to = iso(today);
   switch (preset) {
+    case "today":
+      return { dateFrom: to, dateTo: to };
     case "7d":
       return { dateFrom: iso(new Date(today.getTime() - 6 * 864e5)), dateTo: to };
     case "30d":
