@@ -134,8 +134,11 @@ export async function rankOperators(options: RankOptions): Promise<TopEfficiency
 
 /* ────────────────────────── pure (unit-testable) ────────────────────────── */
 
-/** Mean of daily productivity/efficiency across the distinct days in `rows`. */
-function dailyMeanEfficiency(rows: FlatRow[]): { productivity: number | null; efficiency: number | null } {
+/**
+ * Mean of the daily Produktivitas / Efisiensi, matching the LHP report
+ * (`periodMetrics`): each column is averaged per day first, then across days.
+ */
+function dailyMeanProductivity(rows: FlatRow[]): number | null {
   const byDate = new Map<string, FlatRow[]>();
   for (const row of rows) {
     const list = byDate.get(row.date);
@@ -144,23 +147,24 @@ function dailyMeanEfficiency(rows: FlatRow[]): { productivity: number | null; ef
   }
 
   const dailyProductivity: number[] = [];
-  const dailyEfficiency: number[] = [];
   for (const dayRows of byDate.values()) {
     const prod = mean(dayRows.map((r) => r.productivity));
-    const eff = mean(dayRows.map((r) => r.efficiency));
     if (prod !== null) dailyProductivity.push(prod);
-    if (eff !== null) dailyEfficiency.push(eff);
   }
 
-  return { productivity: mean(dailyProductivity), efficiency: mean(dailyEfficiency) };
+  return mean(dailyProductivity);
 }
 
 /**
  * Reduces flat rows to one ranked row per operator, using the period totals for
  * the count columns and the daily-mean for the percentage columns (same as the
- * LHP report's `periodMetrics`). `efficiency` falls back to `timeEfficiency`
- * when no row carried a `st` (a `0` efficiency with a positive time efficiency
- * means the operator did work — the percentage is not a true zero).
+ * LHP report's `periodMetrics`).
+ *
+ * `Efisiensi` is exactly the LHP figure — **EFF Production Ratio ×
+ * Produktivitas** (see `computeLhpMetrics` in `calc.ts`): `effProductionRatio`
+ * is 100 % when an output exists, otherwise 0 %, so this equals the report's
+ * `eff` column. No time-efficiency substitution is applied: a synthetic 0 %
+ * must stay 0 %, otherwise the ranking would disagree with the LHP screen.
  */
 export function rankRows(flat: FlatRow[]): TopEfficiencyOperator[] {
   const groups = new Map<string, { id: number | null; rows: FlatRow[] }>();
@@ -186,22 +190,21 @@ export function rankRows(flat: FlatRow[]): TopEfficiencyOperator[] {
       totals.totalStop += row.totalStop;
     }
 
-    const { productivity, efficiency } = dailyMeanEfficiency(group.rows);
+    // Produktivitas = mean of the daily Produktivitas (LHP `periodMetrics`).
+    const productivity = dailyMeanProductivity(group.rows);
 
-    // Operators doing real work but with no `st` have a `0` efficiency and a
-    // positive time efficiency. The LHP screen displays efficiency only; the
-    // dashboard falls back so a whole area (e.g. DJG) is not shown as 0%.
-    const timeEfficiency =
-      totals.workMinutes > 0 ? round2((totals.productionMinutes / totals.workMinutes) * 100) : null;
-    const adjustedEfficiency =
-      efficiency === 0 && timeEfficiency !== null && timeEfficiency > 0 ? timeEfficiency : efficiency;
+    // Efisiensi = EFF Production Ratio × Produktivitas. The ratio is 100 % when
+    // the operator produced output on the period, else 0 % (calc.ts), so the
+    // product is the report's `eff` — kept explicit here.
+    const effProductionRatio = totals.quantity > 0 ? 100 : 0;
+    const eff = productivity === null ? null : round2((productivity * effProductionRatio) / 100);
 
     out.push({
       name: name || "Tanpa Nama",
       operatorId: group.id,
-      efficiency: adjustedEfficiency,
+      efficiency: eff,
       productivity,
-      timeEfficiency,
+      timeEfficiency: totals.workMinutes > 0 ? round2((totals.productionMinutes / totals.workMinutes) * 100) : null,
       workMinutes: totals.workMinutes,
       productionMinutes: totals.productionMinutes,
       quantity: totals.quantity,
