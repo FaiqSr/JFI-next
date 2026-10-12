@@ -14,6 +14,7 @@ import {
   periodMetrics,
   resolvePeriod,
   round2,
+  round3,
   type EfficiencyQuery,
   type EfficiencyView,
   type FlatRow,
@@ -181,7 +182,9 @@ export async function buildFlat(
       warnings.add("Terdapat nilai negatif pada data sumber.");
     }
 
-    const stMargin = resolved.st;
+    // ST / ST+Margin is reported to 3 decimals, and productivity is derived
+    // from that same 3-decimal figure so the screen stays internally consistent.
+    const stMargin = resolved.st === null ? null : round3(resolved.st);
     const productivity =
       stMargin !== null && productionMinutes > 0
         ? ((quantity * stMargin) / productionMinutes) * 100
@@ -211,8 +214,8 @@ export async function buildFlat(
       productionMinutes,
       quantity,
       reject,
-      productivity: round2(productivity),
-      efficiency: round2(efficiency),
+      productivity: round3(productivity),
+      efficiency: round3(efficiency),
     });
   }
 
@@ -446,7 +449,7 @@ function recapFooter(flat: FlatRow[], query: EfficiencyQuery): Totals {
   totals.productivity = mean(rows.map((r) => r.productivity ?? 0));
   totals.efficiency = mean(rows.map((r) => r.efficiency ?? 0));
   totals.timeEfficiency =
-    totals.workMinutes > 0 ? round2((totals.productionMinutes * 100) / totals.workMinutes) : null;
+    totals.workMinutes > 0 ? round3((totals.productionMinutes * 100) / totals.workMinutes) : null;
   return totals;
 }
 

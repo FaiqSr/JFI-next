@@ -228,7 +228,9 @@ export default function MasterKodePage() {
                   <td className="table-cell">{row.namaMc}</td>
                   <td className="table-cell">{row.size}</td>
                   <td className="table-cell">{row.proses || "-"}</td>
-                  <td className="table-cell tabular-nums">{row.st ?? "-"}</td>
+                  <td className="table-cell tabular-nums text-right">
+                    {row.st == null ? "-" : row.st.toFixed(3)}
+                  </td>
                   {canManage ? (
                     <td className="table-cell">
                       <div className="flex gap-1.5">

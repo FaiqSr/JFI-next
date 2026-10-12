@@ -14,6 +14,11 @@ import { normalizeJobdesc, normalizeSize } from "../utils";
  * Deliberately NOT implemented: picking the smallest kode for a whole machine
  * group. The reference returns UNMATCHED (`KODE_TIDAK_DITEMUKAN`) instead, so a
  * row is never silently attributed to an arbitrary size.
+ *
+ * Size matching is quote-tolerant: the trailing inch mark (`"`) is optional, so
+ * a hand-typed `1` resolves to the master `1"` row instead of falling through to
+ * `*-NSTD`. See `sizeVariants` — this lives here, not in `normalizeSize`, which
+ * must stay byte-for-byte identical to the master seeder (`size_norm` join key).
  */
 
 export interface KodeMasterRow {
@@ -100,6 +105,35 @@ function isNonStandard(row: KodeMasterRow): boolean {
   return /-NSTD$/i.test(row.kode.trim()) || (row.size_norm ?? "").trim().toUpperCase() === "NSTD";
 }
 
+/**
+ * Equivalent keys for a normalised size — the trailing inch mark (`"`) is
+ * treated as optional so a hand-typed `1` still matches the master's `1"`.
+ *
+ * This is MATCHING-ONLY and deliberately kept out of `normalizeSize`, which
+ * must stay byte-for-byte identical to the master seeder because `size_norm` is
+ * the join key. Both sides of a comparison go through this helper, so
+ * `1` ↔ `1"` collapse to the same key while genuinely different sizes
+ * (`1` vs `1 1/2"`) stay distinct.
+ *
+ * Empty input yields `[""]` so a blank entry keeps matching blank master rows.
+ */
+export function sizeVariants(sizeNorm: string): string[] {
+  const value = String(sizeNorm ?? "").trim();
+  if (value === "") return [""];
+  if (value.endsWith('"')) {
+    const bare = value.slice(0, -1);
+    return bare === "" ? [value] : [value, bare];
+  }
+  return [value, `${value}"`];
+}
+
+/** True when the entry size and a master `size_norm` denote the same size. */
+function sizeMatches(entrySizeNorm: string, rowSizeNorm: string): boolean {
+  const entry = sizeVariants(entrySizeNorm);
+  const row = new Set(sizeVariants(rowSizeNorm));
+  return entry.some((variant) => row.has(variant));
+}
+
 function toResolution(row: KodeMasterRow, matchStatus: ResolvedKode["matchStatus"]): ResolvedKode {
   return {
     kode: row.kode,
@@ -181,14 +215,14 @@ export function resolveKode(entry: ResolveInput, index: KodeIndex): ResolvedKode
   // 1) Exact (mc, sizeNorm, proses).
   if (proses) {
     const exact = choose(
-      rows.filter((row) => normalizeSize(row.size_norm) === sizeNorm && row.proses === proses),
+      rows.filter((row) => sizeMatches(sizeNorm, row.size_norm) && row.proses === proses),
       "OK",
     );
     if (exact) return exact;
   }
 
   // 2) (mc, sizeNorm) — a unique OR row wins, otherwise the size set.
-  const sizeRows = rows.filter((row) => normalizeSize(row.size_norm) === sizeNorm);
+  const sizeRows = rows.filter((row) => sizeMatches(sizeNorm, row.size_norm));
   const orRows = sizeRows.filter((row) => row.proses === "OR");
   const bySize = orRows.length === 1 ? toResolution(orRows[0], "FALLBACK") : choose(sizeRows, "FALLBACK");
   if (bySize) return bySize;

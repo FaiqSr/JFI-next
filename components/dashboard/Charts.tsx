@@ -233,7 +233,7 @@ export function TopEfficiencyChart({
               callbacks: {
                 label: (ctx) => {
                   const o = top[ctx.dataIndex];
-                  const eff = o.efficiency === null ? "-" : `${o.efficiency.toFixed(1)}%`;
+                  const eff = o.efficiency === null ? "-" : `${o.efficiency.toFixed(3)}%`;
                   return ` Efisiensi ${eff} · ${o.quantity.toLocaleString("id-ID")} pcs · ${o.workDays} hari`;
                 },
               },

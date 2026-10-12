@@ -304,7 +304,7 @@ export function EditRecordModal({
 
     return (
       <label key={field.key} className={`field ${span}`}>
-        <span className="field-label">
+        <span className="field-label flex min-h-8 items-end leading-4">
           {field.label}
           {field.required && <span className="text-red-500"> *</span>}
         </span>

@@ -89,7 +89,8 @@ function fmtNum(value: number | null | undefined, digits = 2): string {
 
 /** Renders one cell per column, in the fixed factory order, with matching widths. */
 function renderRowCells(row: LhpRow, rowNumber: number): React.ReactNode {
-  const pct = (value: number | null | undefined) => `${fmtNum(value)}${value == null ? "" : "%"}`;
+  const pct = (value: number | null | undefined, digits = 2) =>
+    `${fmtNum(value, digits)}${value == null ? "" : "%"}`;
   const td = (i: number, text: React.ReactNode, extra = "") => (
     <td key={COLUMNS[i]?.header ?? i} className={`table-cell ${COLUMNS[i]?.minW ?? ""} ${extra}`.trim()}>
       {text}
@@ -128,12 +129,12 @@ function renderRowCells(row: LhpRow, rowNumber: number): React.ReactNode {
     td(22, row.class ?? "-"),
     td(23, fmt(row.qty), "tabular-nums text-right"),
     td(24, row.timeNote ?? "-", "whitespace-nowrap"),
-    td(25, fmtNum(row.st), "tabular-nums text-right"),
-    td(26, fmtNum(row.stMargin), "tabular-nums text-right"),
+    td(25, fmtNum(row.st, 3), "tabular-nums text-right"),
+    td(26, fmtNum(row.stMargin, 3), "tabular-nums text-right"),
     td(27, fmt(row.reject), "tabular-nums text-right"),
     td(28, pct(row.effProductionRatio), "tabular-nums text-right"),
-    td(29, pct(row.produktivitas), "tabular-nums text-right"),
-    td(30, pct(row.eff), "tabular-nums text-right"),
+    td(29, pct(row.produktivitas, 3), "tabular-nums text-right"),
+    td(30, pct(row.eff, 3), "tabular-nums text-right"),
   ];
 }
 
@@ -227,12 +228,12 @@ export default function LhpNormalPage() {
         CLASS: row.class ?? "",
         QTY: row.qty,
         KETERANGAN: row.timeNote ?? "",
-        ST: row.st ?? "",
-        "ST + Margin": row.stMargin ?? "",
+        ST: row.st == null ? "" : Number(row.st.toFixed(3)),
+        "ST + Margin": row.stMargin == null ? "" : Number(row.stMargin.toFixed(3)),
         Reject: row.reject ?? "",
         "Eff Production Ratio": `${row.effProductionRatio}%`,
-        Produktivitas: `${row.produktivitas}%`,
-        Eff: `${row.eff}%`,
+        Produktivitas: `${Number(row.produktivitas).toFixed(3)}%`,
+        Eff: `${Number(row.eff).toFixed(3)}%`,
       }));
       const sheet = XLSX.utils.json_to_sheet(rows);
       const book = XLSX.utils.book_new();
