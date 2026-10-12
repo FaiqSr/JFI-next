@@ -4,6 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { buildKodeIndex, resolveKode, prosesFromProductName } from "../lib/lhp/kode";
+import { computeLhpMetrics } from "../lib/lhp/calc";
 import { periodMetrics, parseEfficiencyQuery, resolvePeriod } from "../lib/lhp/efficiency";
 import { NONE_OPTION } from "../lib/constants";
 import { ringCreateSchema, djgCreateSchema } from "../lib/validation/produksi.schema";
@@ -85,6 +86,31 @@ check("null proses stays null on the resolution", () => {
   assert.equal(r.kode, "P1-NSTD");
   assert.equal(r.proses, null);
 });
+check("size without inch mark ('1') still matches master 1\" -> OK", () => {
+  const r = resolveKode({ jobDescription: "P. PRESS 1", size: "1", productName: 'RING OR 1"' }, index);
+  assert.equal(r.matchStatus, "OK");
+  assert.equal(r.kode, 'P1-1"');
+});
+check("size without inch mark ('1') + IR product -> OK to IR row", () => {
+  const r = resolveKode({ jobDescription: "P. PRESS 1", size: "1", productName: 'RING IR 1"' }, index);
+  assert.equal(r.matchStatus, "OK");
+  assert.equal(r.kode, 'P1-1"-IR');
+});
+check("size with inch mark ('1\"') keeps matching (no regression)", () => {
+  const r = resolveKode({ jobDescription: "P. PRESS 1", size: '1"', productName: 'RING OR 1"' }, index);
+  assert.equal(r.matchStatus, "OK");
+  assert.equal(r.kode, 'P1-1"');
+});
+check("genuinely unknown size still falls back to NSTD", () => {
+  const r = resolveKode({ jobDescription: "P. PRESS 1", size: "7", productName: 'RING OR 7"' }, index);
+  assert.equal(r.matchStatus, "FALLBACK");
+  assert.equal(r.kode, "P1-NSTD");
+});
+check("quote-tolerant match does NOT collapse distinct sizes", () => {
+  // Master only has 1" (no 1 1/2") -> a 1 1/2 entry must not borrow the 1" row.
+  const r = resolveKode({ jobDescription: "P. PRESS 1", size: "1 1/2", productName: "" }, index);
+  assert.equal(r.kode, "P1-NSTD");
+});
 check("prosesFromProductName", () => {
   assert.equal(prosesFromProductName('RING OR 4"'), "OR");
   assert.equal(prosesFromProductName('RING IR 4"'), "IR");
@@ -94,6 +120,23 @@ check("prosesFromProductName", () => {
 });
 
 console.log("\n== efficiency aggregation ==");
+check("computeLhpMetrics: ST 3 decimals drives productivity/eff 3 decimals", () => {
+  // ST 0.145714 -> stMargin 0.146 (3 dp). qty 100, jamProduksi 470 min ->
+  // (100 * 0.146) / 470 * 100 = 3.10638... -> 3.106 (3 dp)
+  const m = computeLhpMetrics({
+    timeStart: "08:00", timeEnd: "15:50", st: 0.145714, qty: 100,
+  });
+  assert.equal(m.stMargin, 0.146, "stMargin rounded to 3 decimals");
+  assert.equal(m.produktivitas, 3.106);
+  assert.equal(m.eff, 3.106);
+});
+check("computeLhpMetrics: productivity/eff carry 3 decimals", () => {
+  const m = computeLhpMetrics({ timeStart: "08:00", timeEnd: "16:00", st: 1.23456, qty: 7 });
+  assert.equal(m.stMargin, 1.235);
+  // (7 * 1.235) / 480 * 100 = 1.801... -> 1.801
+  assert.equal(m.produktivitas, 1.801);
+  assert.equal(m.eff, 1.801);
+});
 check("periodMetrics: productivity = mean of daily", () => {
   const rows = [
     { date: "2026-09-01", operatorKey: "operator:id:1", operatorId: 1, operatorName: "A", machineKey: "machine:M", machineName: "M", workMinutes: 480, a: 10, b: 0, c: 0, d: 0, e: 0, f: 0, totalStop: 10, productionMinutes: 470, quantity: 100, reject: 2, productivity: 20, efficiency: 20 },
@@ -107,7 +150,7 @@ check("periodMetrics: productivity = mean of daily", () => {
   assert.equal(totals.workDays, 2);
   assert.equal(totals.productivity, 30, "mean(20,40) = 30");
   assert.equal(totals.efficiency, 30);
-  assert.equal(totals.timeEfficiency, 98.96);
+  assert.equal(totals.timeEfficiency, 98.958, "470/480*100 to 3 decimals");
 });
 check("periodMetrics: capacity = qty*100/productivity", () => {
   const rows = [

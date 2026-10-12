@@ -34,13 +34,13 @@ export interface TopEfficiencyOperator {
   workDays: number;
 }
 
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
+function round3(value: number): number {
+  return Math.round(value * 1000) / 1000;
 }
 
 function mean(values: number[]): number | null {
   if (values.length === 0) return null;
-  return round2(values.reduce((a, b) => a + b, 0) / values.length);
+  return round3(values.reduce((a, b) => a + b, 0) / values.length);
 }
 
 /** Partitions the selected modules by the kode index they resolve against. */
@@ -197,14 +197,14 @@ export function rankRows(flat: FlatRow[]): TopEfficiencyOperator[] {
     // the operator produced output on the period, else 0 % (calc.ts), so the
     // product is the report's `eff` — kept explicit here.
     const effProductionRatio = totals.quantity > 0 ? 100 : 0;
-    const eff = productivity === null ? null : round2((productivity * effProductionRatio) / 100);
+    const eff = productivity === null ? null : round3((productivity * effProductionRatio) / 100);
 
     out.push({
       name: name || "Tanpa Nama",
       operatorId: group.id,
       efficiency: eff,
       productivity,
-      timeEfficiency: totals.workMinutes > 0 ? round2((totals.productionMinutes / totals.workMinutes) * 100) : null,
+      timeEfficiency: totals.workMinutes > 0 ? round3((totals.productionMinutes / totals.workMinutes) * 100) : null,
       workMinutes: totals.workMinutes,
       productionMinutes: totals.productionMinutes,
       quantity: totals.quantity,

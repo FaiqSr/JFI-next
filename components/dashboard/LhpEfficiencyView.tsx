@@ -30,8 +30,10 @@ const STOP_COLUMNS: Column[] = (["a", "b", "c", "d", "e", "f"] as const).map((ke
   time: true,
 }));
 
-function fmt(value: number | null | undefined): string {
-  return value == null || !Number.isFinite(value) ? "-" : value.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+function fmt(value: number | null | undefined, digits = 2): string {
+  return value == null || !Number.isFinite(value)
+    ? "-"
+    : value.toLocaleString("id-ID", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 function dateLabel(date: string | null | undefined): string {
@@ -144,7 +146,7 @@ export function LhpEfficiencyView({
     const raw = metrics[col.key];
     if (raw === null || raw === undefined) return "-";
     const divider = isHours && col.time ? 60 : 1;
-    return `${fmt(Number(raw) / divider)}${col.percent ? "%" : ""}`;
+    return `${fmt(Number(raw) / divider, col.percent ? 3 : 2)}${col.percent ? "%" : ""}`;
   }
 
   async function handleExport() {

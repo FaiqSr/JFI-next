@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { computeLhpMetrics, summarize, workMinutes } from "../lib/lhp/calc";
 import { deriveShift, resolveShift } from "../lib/lhp/shift";
+import { sizeVariants } from "../lib/lhp/kode";
 import { normalizeJobdesc, normalizeSize, isValidDate, isValidMonth, toHHMM } from "../lib/utils";
 import { isNone, NONE_OPTION } from "../lib/constants";
 import { areaPermission, allAreaPermissionCodes, permittedAreas } from "../lib/constants";
@@ -90,8 +91,7 @@ check("null shift -> DERIVED", () => {
 console.log("\n== normalisation ==");
 check("normalizeJobdesc uppercases + collapses", () => {
   assert.equal(normalizeJobdesc("  p.   press  1 "), "P. PRESS 1");
-});
-check("normalizeSize straightens quotes + DN", () => {
+});check("normalizeSize straightens quotes + DN", () => {
   assert.equal(normalizeSize("4\u201d"), '4"');
   assert.equal(normalizeSize("DN 50"), "DN50");
   // NOTE: digit + space + QUOTE is NOT tightened — the master generator only
@@ -121,6 +121,18 @@ check("normalizeSize matches the master generator (byte-for-byte parity)", () =>
   assert.equal(normalizeSize(""), "");
   assert.equal(normalizeSize(null), "");
   assert.equal(normalizeSize(undefined), "");
+});
+check("sizeVariants: inch mark is optional, distinct sizes stay distinct", () => {
+  assert.deepEqual(sizeVariants('1"'), ['1"', "1"]);
+  assert.deepEqual(sizeVariants("1"), ["1", '1"']);
+  assert.deepEqual(sizeVariants('1 1/2"'), ['1 1/2"', "1 1/2"]);
+  // `1` and `1 1/2` must NOT share any variant (no over-eager collapsing).
+  const a = new Set(sizeVariants("1"));
+  assert.ok(!sizeVariants("1 1/2").some((v) => a.has(v)));
+  // Blank stays blank.
+  assert.deepEqual(sizeVariants(""), [""]);
+  // `"` alone is kept verbatim (no empty bare variant).
+  assert.deepEqual(sizeVariants('"'), ['"']);
 });
 check("isValidDate", () => {
   assert.ok(isValidDate("2026-09-30"));

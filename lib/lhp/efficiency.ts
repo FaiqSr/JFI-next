@@ -219,9 +219,13 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+function round3(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
 export function mean(values: number[]): number | null {
   if (values.length === 0) return null;
-  return round2(values.reduce((a, b) => a + b, 0) / values.length);
+  return round3(values.reduce((a, b) => a + b, 0) / values.length);
 }
 
 export function emptyTotals(): Totals {
@@ -278,10 +282,10 @@ export function periodMetrics(rows: FlatRow[]): Totals {
   totals.productivity = mean(dailyProductivity);
   totals.efficiency = mean(dailyEfficiency);
   totals.timeEfficiency =
-    totals.workMinutes > 0 ? round2((totals.productionMinutes * 100) / totals.workMinutes) : null;
+    totals.workMinutes > 0 ? round3((totals.productionMinutes * 100) / totals.workMinutes) : null;
   totals.capacity =
     totals.productivity !== null && totals.productivity > 0
-      ? round2((totals.quantity * 100) / totals.productivity)
+      ? round3((totals.quantity * 100) / totals.productivity)
       : null;
 
   return totals;
@@ -298,14 +302,14 @@ export function aggregateTotals(rows: FlatRow[]): Totals {
   totals.productivity = mean(rows.map((r) => r.productivity));
   totals.efficiency = mean(rows.map((r) => r.efficiency));
   totals.timeEfficiency =
-    totals.workMinutes > 0 ? round2((totals.productionMinutes * 100) / totals.workMinutes) : null;
+    totals.workMinutes > 0 ? round3((totals.productionMinutes * 100) / totals.workMinutes) : null;
   totals.capacity =
     totals.productivity !== null && totals.productivity > 0
-      ? round2((totals.quantity * 100) / totals.productivity)
+      ? round3((totals.quantity * 100) / totals.productivity)
       : null;
   totals.workDays = new Set(rows.map((r) => r.date)).size;
   totals.operatorCount = operatorKeys.size;
   return totals;
 }
 
-export { round2 };
+export { round2, round3 };

@@ -62,6 +62,10 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+function round3(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
 export function computeLhpMetrics(input: LhpMetricInput): LhpMetrics {
   const menit = workMinutes(input.timeStart, input.timeEnd);
   const jamKerja = menit / 60;
@@ -76,7 +80,10 @@ export function computeLhpMetrics(input: LhpMetricInput): LhpMetrics {
     num(input.checkingF);
 
   const jamProduksi = menit - totalStop;
-  const stMargin = input.st === null || input.st === undefined ? null : input.st / ST_MARGIN_DIVISOR;
+  // ST / ST+Margin is reported to 3 decimals, and productivity is derived from
+  // that same 3-decimal figure so the screen stays internally consistent.
+  const stMargin =
+    input.st === null || input.st === undefined ? null : round3(input.st / ST_MARGIN_DIVISOR);
 
   const qty = num(input.qty);
   const effProductionRatio = qty > 0 ? 100 : 0;
@@ -93,8 +100,8 @@ export function computeLhpMetrics(input: LhpMetricInput): LhpMetrics {
     jamProduksi: round2(jamProduksi),
     stMargin,
     effProductionRatio,
-    produktivitas: round2(produktivitas),
-    eff: round2(eff),
+    produktivitas: round3(produktivitas),
+    eff: round3(eff),
   };
 }
 
@@ -158,6 +165,6 @@ export function summarize(rows: SummarizableRow[]): LhpSummary {
     totalQty,
     totalStop: round2(totalStop),
     totalJamProduksi: round2(totalJamProduksi),
-    avgEff: rows.length > 0 ? round2(effSum / rows.length) : null,
+    avgEff: rows.length > 0 ? round3(effSum / rows.length) : null,
   };
 }
