@@ -256,6 +256,7 @@ export function ProductionModuleView({
         title={title}
         hideHeader
         searchPlaceholder={searchPlaceholder}
+        withQuickFilter
         onDetail={(row) => setDetail(row)}
         onEdit={(row) => {
           setEditError(null);

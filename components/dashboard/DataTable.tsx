@@ -48,6 +48,8 @@ interface DataTableProps<T> {
   emptyText?: string;
   withDateFilter?: boolean;
   withSearch?: boolean;
+  /** Renders "Hari Ini / 7 Hari / 30 Hari" quick date presets next to the manual range. */
+  withQuickFilter?: boolean;
   title?: string;
   subtitle?: string;
   eyebrow?: string;
@@ -63,6 +65,36 @@ interface DataTableProps<T> {
 }
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
+
+/** Quick date presets shown beside the manual date range (opt-in via `withQuickFilter`). */
+export type DateQuickPreset = "today" | "7d" | "30d";
+
+const QUICK_PRESETS: { id: DateQuickPreset; label: string }[] = [
+  { id: "today", label: "Hari Ini" },
+  { id: "7d", label: "7 Hari" },
+  { id: "30d", label: "30 Hari" },
+];
+
+/** Local calendar date (`YYYY-MM-DD`) so "Hari Ini" matches the operator's timezone. */
+function toDateISO(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Inclusive range for a quick preset, mirroring the dashboard overview:
+ * `Hari Ini` = today; `7 Hari` = today and the 6 prior days; `30 Hari` =
+ * today and the 29 prior days.
+ */
+function quickPresetRange(preset: DateQuickPreset): { dateFrom: string; dateTo: string } {
+  const to = toDateISO(new Date());
+  const from = new Date();
+  if (preset === "today") return { dateFrom: to, dateTo: to };
+  from.setDate(from.getDate() - (preset === "7d" ? 6 : 29));
+  return { dateFrom: toDateISO(from), dateTo: to };
+}
 
 /**
  * Server-side data panel: identity strip, date/search controls, Excel export,
@@ -81,6 +113,7 @@ export function DataTable<T extends Record<string, unknown>>({
   emptyText = "Tidak ada data yang ditemukan.",
   withDateFilter = true,
   withSearch = true,
+  withQuickFilter = false,
   title = "Data",
   subtitle,
   eyebrow,
@@ -101,6 +134,7 @@ export function DataTable<T extends Record<string, unknown>>({
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [activePreset, setActivePreset] = useState<DateQuickPreset | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [sortKey, setSortKey] = useState<string | null>(null);
@@ -147,6 +181,25 @@ export function DataTable<T extends Record<string, unknown>>({
 
   const actionsColumn = Boolean(onDetail || onEdit || onDelete);
   const hasRangeFilter = Boolean(dateFrom || dateTo);
+
+  /**
+   * Applies a quick date preset: fills the date range, resets to page 1, and
+   * relies on the existing reload effect to refetch. Marking the preset as
+   * active lets the button stay highlighted until the operator edits the
+   * manual range.
+   */
+  function applyQuickPreset(preset: DateQuickPreset) {
+    const range = quickPresetRange(preset);
+    setActivePreset(preset);
+    setDateFrom(range.dateFrom);
+    setDateTo(range.dateTo);
+    setPage(1);
+  }
+
+  /** Manual range edits clear the preset highlight so active state stays truthful. */
+  function clearQuickPreset() {
+    setActivePreset(null);
+  }
 
   const compareRows = useCallback(
     (a: T, b: T) => {
@@ -244,82 +297,113 @@ export function DataTable<T extends Record<string, unknown>>({
         </div>
       ) : null}
 
-      {/* Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-slate-200 bg-slate-50 px-5 py-3">
-        <div className="flex w-full flex-col gap-2.5 md:w-auto md:flex-row md:items-center">
-          {withDateFilter ? (
-            <div className="control w-full md:w-auto">
-              <span className="control-label">Dari</span>
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => {
-                  setDateFrom(e.target.value);
-                  setPage(1);
-                }}
-                className="control-input"
-                aria-label="Tanggal mulai"
-              />
-              <span className="control-label">s/d</span>
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => {
-                  setDateTo(e.target.value);
-                  setPage(1);
-                }}
-                className="control-input"
-                aria-label="Tanggal selesai"
-              />
-              {hasRangeFilter ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateFrom("");
-                    setDateTo("");
+      {/* Controls: quick presets on top, manual date + search + export below */}
+      <div className="border-b border-slate-200 bg-slate-50 px-5 py-3">
+        <div className="flex flex-col gap-3">
+          {withQuickFilter ? (
+            <div className="w-full lg:w-auto">
+              <span className="field-label mb-1 block">Filter Cepat</span>
+              <div className="grid grid-cols-3 gap-2 lg:inline-grid lg:w-auto">
+                {QUICK_PRESETS.map((item) => {
+                  const isActive = activePreset === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => applyQuickPreset(item.id)}
+                      className={`h-9 rounded-lg border px-3 text-xs font-bold transition-colors duration-150 ${
+                        isActive
+                          ? "border-slate-900 bg-slate-900 text-white"
+                          : "border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-50"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+            {withDateFilter ? (
+              <div className="control w-full lg:w-auto">
+                <span className="control-label">Dari</span>
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => {
+                    setDateFrom(e.target.value);
+                    clearQuickPreset();
                     setPage(1);
                   }}
-                  className="shrink-0 rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-600"
-                  aria-label="Hapus rentang tanggal"
-                >
-                  <X size={12} />
-                </button>
-              ) : null}
-            </div>
-          ) : null}
+                  className="control-input"
+                  aria-label="Tanggal mulai"
+                />
+                <span className="control-label">s/d</span>
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => {
+                    setDateTo(e.target.value);
+                    clearQuickPreset();
+                    setPage(1);
+                  }}
+                  className="control-input"
+                  aria-label="Tanggal selesai"
+                />
+                {hasRangeFilter ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDateFrom("");
+                      setDateTo("");
+                      clearQuickPreset();
+                      setPage(1);
+                    }}
+                    className="shrink-0 rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-600"
+                    aria-label="Hapus rentang tanggal"
+                  >
+                    <X size={12} />
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
 
-          {withSearch ? (
-            <div className="control w-full md:w-64">
-              <Search size={14} className="shrink-0 text-slate-500" />
-              <input
-                type="text"
-                placeholder={searchPlaceholder}
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="control-input"
-              />
-              {searchInput ? (
-                <button
-                  type="button"
-                  onClick={() => setSearchInput("")}
-                  className="shrink-0 rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-600"
-                  aria-label="Bersihkan pencarian"
-                >
-                  <X size={12} />
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-        <button
-          type="button"
-          className="btn btn-secondary btn-default rounded-lg"
-          onClick={() => void handleExport()}
-          disabled={exporting}
-        >
+            {withSearch ? (
+              <div className="control w-full lg:w-64">
+                <Search size={14} className="shrink-0 text-slate-500" />
+                <input
+                  type="text"
+                  placeholder={searchPlaceholder}
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  className="control-input"
+                />
+                {searchInput ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchInput("")}
+                    className="shrink-0 rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-600"
+                    aria-label="Bersihkan pencarian"
+                  >
+                    <X size={12} />
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
 
-          <Download size={13} className={exporting ? "animate-pulse" : undefined} />
-          {exporting ? "Menyiapkan..." : "Export Excel"}
-        </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-default rounded-lg lg:ml-auto"
+              onClick={() => void handleExport()}
+              disabled={exporting}
+            >
+              <Download size={13} className={exporting ? "animate-pulse" : undefined} />
+              {exporting ? "Menyiapkan..." : "Export Excel"}
+            </button>
+          </div>
         </div>
       </div>
 
