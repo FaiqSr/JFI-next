@@ -49,7 +49,7 @@ export const MODULES: Record<ModuleKey, ModuleConfig> = {
     hasProductName: true,
     fgColumn: "finish_good_fg",
     rejectColumn: "reject",
-    searchColumns: ["so_no", "product_name", "size"],
+    searchColumns: ["so_no", "job_description", "product_name", "size"],
   },
   ring2: {
     key: "ring2",
@@ -63,7 +63,7 @@ export const MODULES: Record<ModuleKey, ModuleConfig> = {
     hasProductName: true,
     fgColumn: "finish_good_fg",
     rejectColumn: "reject",
-    searchColumns: ["so_no", "product_name", "size"],
+    searchColumns: ["so_no", "job_description", "product_name", "size"],
   },
   ring3: {
     key: "ring3",
@@ -77,7 +77,7 @@ export const MODULES: Record<ModuleKey, ModuleConfig> = {
     hasProductName: true,
     fgColumn: "finish_good_fg",
     rejectColumn: "reject",
-    searchColumns: ["so_no", "product_name", "size"],
+    searchColumns: ["so_no", "job_description", "product_name", "size"],
   },
   djg: {
     key: "djg",
@@ -91,7 +91,7 @@ export const MODULES: Record<ModuleKey, ModuleConfig> = {
     hasProductName: true,
     fgColumn: "fg",
     rejectColumn: null,
-    searchColumns: ["so_no", "product_name", "type_product"],
+    searchColumns: ["so_no", "job_description", "product_name", "type_product"],
   },
   se: {
     key: "se",

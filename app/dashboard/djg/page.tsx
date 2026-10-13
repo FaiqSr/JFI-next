@@ -9,6 +9,7 @@ const COLUMNS: DataTableColumn<ProductionRecord>[] = [
   timeColumn(),
   { key: "soNo", header: "SO" },
   { key: "namaOperator", header: "Operator" },
+  { key: "jobDescription", header: "Job Desc", sortable: false },
   { key: "productName", header: "Produk" },
   { key: "typeProduct", header: "Tipe Produk", sortable: false },
   { key: "innerDiameter", header: "ID" },
@@ -26,7 +27,7 @@ export default function Page() {
       label="Double Jacket Gasket"
       title="Produksi DJG (Double Jacket Gasket)"
       description="Lembar kerja produksi Double Jacket Gasket — dimensi ID/OD, metal, filler, dan output barang jadi."
-      searchPlaceholder="Cari SO, Operator, Produk..."
+      searchPlaceholder="Cari SO, Operator, Job Desc..."
       columns={COLUMNS}
     />
   );
