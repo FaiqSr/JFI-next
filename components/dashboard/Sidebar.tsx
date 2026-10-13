@@ -215,9 +215,12 @@ export function Sidebar({
     >
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-slate-900 text-[11px] font-black tracking-tight text-white">
-            JFI
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/jfi-logo.png"
+            alt="Logo JEIL FAJAR INDONESIA"
+            className="size-9 shrink-0 object-contain"
+          />
           <div className="min-w-0">
             <p className="truncate text-sm font-extrabold leading-tight tracking-[-0.01em] text-slate-900">
               JEIL FAJAR INDONESIA
