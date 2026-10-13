@@ -9,6 +9,7 @@ const COLUMNS: DataTableColumn<ProductionRecord>[] = [
   timeColumn(),
   { key: "soNo", header: "SO" },
   { key: "namaOperator", header: "Operator" },
+  { key: "jobDescription", header: "Job Desc", sortable: false },
   { key: "productName", header: "Produk" },
   { key: "size", header: "Size", sortable: false },
   { key: "class", header: "Class", sortable: false },
@@ -25,7 +26,7 @@ export default function Page() {
       label="Ring 2"
       title="Produksi Ring 2"
       description="Lembar kerja produksi Ring 2 — produk, material, waktu kerja, dan output barang jadi."
-      searchPlaceholder="Cari SO, Operator, Produk..."
+      searchPlaceholder="Cari SO, Operator, Job Desc..."
       columns={COLUMNS}
     />
   );
