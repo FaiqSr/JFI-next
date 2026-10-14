@@ -60,6 +60,8 @@ export interface KodeIndex {
   machineNames: Set<string>;
   /** Live master rows (blank machines removed). */
   rows: KodeMasterRow[];
+  /** Live master rows grouped by normalized machine name. */
+  rowsByMachine: Map<string, KodeMasterRow[]>;
 }
 
 /** Builds lookup indexes from master rows + alias rows for one area. */
@@ -76,13 +78,18 @@ export function buildKodeIndex(
 
   const machineNames = new Set<string>();
   const rows: KodeMasterRow[] = [];
+  const rowsByMachine = new Map<string, KodeMasterRow[]>();
   for (const row of masterRows) {
     if (!row.nama_mc || row.nama_mc.trim() === "") continue;
-    machineNames.add(normalizeJobdesc(row.nama_mc));
+    const machineKey = normalizeJobdesc(row.nama_mc);
+    machineNames.add(machineKey);
     rows.push(row);
+    const machineRows = rowsByMachine.get(machineKey);
+    if (machineRows) machineRows.push(row);
+    else rowsByMachine.set(machineKey, [row]);
   }
 
-  return { aliasByNorm, machineNames, rows };
+  return { aliasByNorm, machineNames, rows, rowsByMachine };
 }
 
 /**
@@ -198,7 +205,7 @@ export function resolveKode(entry: ResolveInput, index: KodeIndex): ResolvedKode
   if (!mc) return unmatched("MESIN_TIDAK_DIKENAL");
 
   const mcKey = normalizeJobdesc(mc);
-  const rows = index.rows.filter((row) => normalizeJobdesc(row.nama_mc) === mcKey);
+  const rows = index.rowsByMachine.get(mcKey) ?? [];
   const sizeNorm = normalizeSize(entry.size);
   const proses = prosesFromProductName(entry.productName);
 

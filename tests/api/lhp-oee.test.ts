@@ -67,6 +67,7 @@ beforeEach(() => {
     aliasByNorm: new Map(),
     machineNames: new Set(),
     rows: [],
+    rowsByMachine: new Map(),
   });
   vi.mocked(lhpRepo.batchedRows).mockResolvedValue([]);
 });
