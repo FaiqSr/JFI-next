@@ -126,12 +126,15 @@ export function scopedArea(user: AuthUser): ModuleCode | undefined {
 /**
  * LHP area scoping. ADMIN / '*' bypass. Callers holding production-area rules
  * may only read an area they hold; callers without area rules keep the existing
- * permission-based behaviour.
+ * permission-based behaviour. `area === "ALL"` (multi-area report) is allowed
+ * as long as the caller holds at least one area rule; the route narrows the
+ * aggregation to the areas actually held.
  */
 export function enforceLhpArea(user: AuthUser, area: string | undefined | null): void {
   if (isAdminBypass(user)) return;
   const areas = userAreas(user);
   if (areas.length === 0) return;
+  if (area === "ALL") return;
   if (!area || !areas.includes(area as ModuleCode)) {
     throw new AppError("Report area is not authorized", 403);
   }

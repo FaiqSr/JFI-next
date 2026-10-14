@@ -115,6 +115,9 @@ export interface DashboardStats {
 
 export type LhpArea = "RING_1" | "RING_2" | "RING_3" | "SE";
 
+/** Area filter for LHP reports: one area, or `"ALL"` (every accessible area). */
+export type LhpAreaSelection = LhpArea | "ALL";
+
 export interface LhpRow {
   id: number;
   area: LhpArea;
@@ -232,6 +235,53 @@ export interface EfficiencyResponse {
   unit: string;
   complete: boolean;
   sourceCount: number;
+  warnings: string[];
+}
+
+/* ─────────────────────────────── OEE ─────────────────────────────── */
+
+/** Per-machine OEE aggregate. Times are minutes; ratios are percentages. */
+export interface OeeRow {
+  machineKey: string;
+  machine: string;
+  shiftCount: number;
+  sourceCount: number;
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  e: number;
+  f: number;
+  totalStop: number;
+  workMinutes: number;
+  loadingTime: number;
+  operatingTime: number;
+  standardCycleTime: number | null;
+  qtyProceed: number;
+  reject: number;
+  rework: number;
+  totalScrap: number;
+  productivity: number;
+  availability: number;
+  performance: number;
+  quality: number;
+  oee: number;
+  alert: boolean;
+}
+
+export type OeeSummary = Omit<OeeRow, "machineKey" | "machine" | "shiftCount" | "sourceCount">;
+
+export interface OeeResponse {
+  data: OeeRow[];
+  summary: OeeSummary;
+  area?: LhpArea | null;
+  period: { dateFrom: string | null; dateTo: string | null; month: string | null; dateBasis: string };
+  loadingMinutesPerShift: number;
+  target: number;
+  unit: string;
+  complete: boolean;
+  sourceCount: number;
+  scanCap: number;
   warnings: string[];
 }
 

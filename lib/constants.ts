@@ -236,6 +236,15 @@ export const SHIFT_BOUNDARIES = {
 } as const;
 
 export const ST_MARGIN_DIVISOR = 1;
+/**
+ * OEE report thresholds.
+ *
+ * `OEE_LOADING_MINUTES` is the available time for ONE shift: 480 mnt dikurangi
+ * coffee break 15 mnt dan cleaning rutin 10 mnt. Shift 1 & 2 memakai angka yang
+ * sama. Preventive minutes (kolom E — Maintenance) mengurangi loading time ini.
+ */
+export const OEE_LOADING_MINUTES = 455;
+export const OEE_TARGET = 85;
 export const LHP_SUMMARY_CAP = 10_000;
 export const LHP_EXPORT_CAP = 5_000;
 export const LHP_BATCH_SIZE = 1_000;

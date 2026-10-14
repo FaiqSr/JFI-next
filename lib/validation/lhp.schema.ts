@@ -31,6 +31,17 @@ export const MASTER_CATALOG_SCHEMA = z
   })
   .strict();
 
+/** OEE rekap: periode bulanan (`month`) atau rentang tanggal + area LHP (`area=ALL` = semua area). */
+export const OEE_SCHEMA = z
+  .object({
+    area: z.enum([...LHP_AREAS, "ALL"], { message: "area: Required" }),
+    month: z.string().optional(),
+    dateFrom: z.string().optional(),
+    dateTo: z.string().optional(),
+    search: z.string().max(200).optional(),
+  })
+  .strict();
+
 export const MASTER_LIST_SCHEMA = z
   .object({
     area: z.enum(LHP_AREAS, { message: "area: Required" }),

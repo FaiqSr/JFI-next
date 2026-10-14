@@ -139,8 +139,8 @@ check("computeLhpMetrics: productivity/eff carry 3 decimals", () => {
 });
 check("periodMetrics: productivity = mean of daily", () => {
   const rows = [
-    { date: "2026-09-01", operatorKey: "operator:id:1", operatorId: 1, operatorName: "A", machineKey: "machine:M", machineName: "M", workMinutes: 480, a: 10, b: 0, c: 0, d: 0, e: 0, f: 0, totalStop: 10, productionMinutes: 470, quantity: 100, reject: 2, productivity: 20, efficiency: 20 },
-    { date: "2026-09-02", operatorKey: "operator:id:1", operatorId: 1, operatorName: "A", machineKey: "machine:M", machineName: "M", workMinutes: 480, a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, totalStop: 0, productionMinutes: 480, quantity: 200, reject: 0, productivity: 40, efficiency: 40 },
+    { date: "2026-09-01", operatorKey: "operator:id:1", operatorId: 1, operatorName: "A", machineKey: "machine:M", machineName: "M", workMinutes: 480, a: 10, b: 0, c: 0, d: 0, e: 0, f: 0, totalStop: 10, productionMinutes: 470, quantity: 100, reject: 2, rework: 0, shift: 1, stMargin: null, productivity: 20, efficiency: 20 },
+    { date: "2026-09-02", operatorKey: "operator:id:1", operatorId: 1, operatorName: "A", machineKey: "machine:M", machineName: "M", workMinutes: 480, a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, totalStop: 0, productionMinutes: 480, quantity: 200, reject: 0, rework: 0, shift: 1, stMargin: null, productivity: 40, efficiency: 40 },
   ];
   const totals = periodMetrics(rows);
   assert.equal(totals.workMinutes, 960);
@@ -154,7 +154,7 @@ check("periodMetrics: productivity = mean of daily", () => {
 });
 check("periodMetrics: capacity = qty*100/productivity", () => {
   const rows = [
-    { date: "2026-09-01", operatorKey: "o", operatorId: null, operatorName: "A", machineKey: "m", machineName: "M", workMinutes: 480, a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, totalStop: 0, productionMinutes: 480, quantity: 96, reject: 0, productivity: 20, efficiency: 20 },
+    { date: "2026-09-01", operatorKey: "o", operatorId: null, operatorName: "A", machineKey: "m", machineName: "M", workMinutes: 480, a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, totalStop: 0, productionMinutes: 480, quantity: 96, reject: 0, rework: 0, shift: 1, stMargin: null, productivity: 20, efficiency: 20 },
   ];
   const totals = periodMetrics(rows);
   assert.equal(totals.capacity, 480);
