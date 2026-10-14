@@ -45,13 +45,13 @@ export function MetricCard({
 
   return (
     <div className="card-panel flex animate-rise flex-col p-5">
-      <div className="flex items-start justify-between gap-3">
-        <span className="eyebrow min-w-0 truncate">{heading}</span>
+      <div className="flex items-center gap-3">
         {icon ? (
           <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-900">
             {icon}
           </div>
         ) : null}
+        <span className="eyebrow min-w-0 truncate">{heading}</span>
       </div>
 
       <div className="mt-5 flex flex-col">

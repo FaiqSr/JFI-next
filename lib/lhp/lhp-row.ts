@@ -6,7 +6,14 @@ import { computeLhpMetrics } from "./calc";
 import { resolveShift } from "./shift";
 import { resolveJoinedName } from "../operator-name";
 import * as masterRepo from "./lhp-master.repo";
-
+/** Builds a KODE index from a module's master rows (camelCase Prisma shape). */
+export async function kodeIndexForArea(area: LhpArea): Promise<KodeIndex> {
+  const [master, alias] = await Promise.all([
+    masterRepo.kodeByArea(area),
+    masterRepo.aliasByArea(area),
+  ]);
+  return buildKodeIndex(master, alias);
+}
 /**
  * Pure LHP row derivation + KODE-index memoisation.
  *

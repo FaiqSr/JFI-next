@@ -7,7 +7,10 @@ import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
 const GROUPS = [
   {
     title: "Laporan",
-    items: [{ href: "/dashboard/lhp/normal", label: "LHP Normal", desc: "Laporan hasil produksi per area" }],
+    items: [
+      { href: "/dashboard/lhp/normal", label: "LHP Normal", desc: "Laporan hasil produksi per area" },
+      { href: "/dashboard/lhp/oee", label: "Laporan OEE", desc: "Rekap OEE per mesin (bulanan / rentang)" },
+    ],
   },
   {
     title: "Efisiensi",

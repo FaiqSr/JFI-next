@@ -176,6 +176,12 @@ export interface FlatRow {
   productionMinutes: number;
   quantity: number;
   reject: number;
+  /** H — only DJG carries `rework`; every LHP area is 0. */
+  rework: number;
+  /** Shift number as recorded (1/2/3), null when the row has none. */
+  shift: number | null;
+  /** ST + margin (menit/unit) from the KODE master, null when unmatched. */
+  stMargin: number | null;
   productivity: number;
   efficiency: number;
 }
@@ -192,6 +198,7 @@ export const AGG_KEYS = [
   "productionMinutes",
   "quantity",
   "reject",
+  "rework",
 ] as const;
 
 export interface Totals {
@@ -206,6 +213,8 @@ export interface Totals {
   productionMinutes: number;
   quantity: number;
   reject: number;
+  /** H — DJG-only in the schema; 0 for every LHP area. */
+  rework: number;
   recondition: number;
   productivity: number | null;
   efficiency: number | null;
@@ -231,7 +240,7 @@ export function mean(values: number[]): number | null {
 export function emptyTotals(): Totals {
   return {
     workMinutes: 0, a: 0, b: 0, c: 0, d: 0, e: 0, f: 0,
-    totalStop: 0, productionMinutes: 0, quantity: 0, reject: 0, recondition: 0,
+    totalStop: 0, productionMinutes: 0, quantity: 0, reject: 0, rework: 0, recondition: 0,
     productivity: null, efficiency: null, timeEfficiency: null, capacity: null,
     workDays: 0, operatorCount: 0,
   };
@@ -239,6 +248,9 @@ export function emptyTotals(): Totals {
 
 function sumInto(target: Totals, row: FlatRow): void {
   for (const k of AGG_KEYS) target[k] += row[k];
+  // `recondition` mirrors the legacy alias for the reject total; `rework` is
+  // summed by AGG_KEYS and ignored by the efficiency screen.
+  target.recondition += row.rework;
 }
 
 /**
@@ -268,6 +280,7 @@ export function periodMetrics(rows: FlatRow[]): Totals {
     dayTotals.recondition = dayTotals.reject;
     dayTotals.timeEfficiency =
       dayTotals.workMinutes > 0 ? (dayTotals.productionMinutes * 100) / dayTotals.workMinutes : null;
+
     dayTotals.productivity = mean(dayRows.map((r) => r.productivity));
     dayTotals.efficiency = mean(dayRows.map((r) => r.efficiency));
 

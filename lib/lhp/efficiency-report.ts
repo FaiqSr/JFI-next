@@ -177,6 +177,10 @@ export async function buildFlat(
     const productionMinutes = menit - totalStop;
     const quantity = num(row.finish_good_fg);
     const reject = num(row.reject);
+    // H — only DJG has a `rework` column; every LHP area reads 0.
+    const rework = num(row.rework);
+    const shift =
+      row.shift === null || row.shift === undefined ? null : Number(row.shift);
 
     if (a < 0 || b < 0 || c < 0 || d < 0 || e < 0 || f < 0 || quantity < 0) {
       warnings.add("Terdapat nilai negatif pada data sumber.");
@@ -214,6 +218,9 @@ export async function buildFlat(
       productionMinutes,
       quantity,
       reject,
+      rework,
+      shift,
+      stMargin,
       productivity: round3(productivity),
       efficiency: round3(efficiency),
     });

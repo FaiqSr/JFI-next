@@ -7,8 +7,10 @@ import type {
   EfficiencyView,
   KodeLhpRow,
   LhpArea,
+  LhpAreaSelection,
   LhpResponse,
   MesinAliasRow,
+  OeeResponse,
   Paginated,
   ProductionModule,
   ProductionRecord,
@@ -272,6 +274,23 @@ export async function getEfficiency(params: {
       pageSize: params.pageSize ?? 20,
       entityKey: params.entityKey,
       machineKey: params.machineKey,
+    })}`,
+  );
+}
+
+/** OEE rekap per mesin untuk satu area atau semua area (bulanan atau rentang tanggal). */
+export async function getOee(params: {
+  area: LhpAreaSelection;
+  month?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}): Promise<OeeResponse> {
+  return getFlat<OeeResponse>(
+    `/api/cs/produksi/lhp/oee${buildQuery({
+      area: params.area,
+      month: params.month,
+      dateFrom: params.dateFrom,
+      dateTo: params.dateTo,
     })}`,
   );
 }

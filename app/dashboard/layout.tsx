@@ -21,6 +21,7 @@ const TITLES: { match: (path: string) => boolean; title: string }[] = [
   { match: (p) => p === "/dashboard/djg", title: "Produksi DJG" },
   { match: (p) => p === "/dashboard/gnm", title: "Produksi GNM" },
   { match: (p) => p === "/dashboard/lhp/normal", title: "LHP Normal" },
+  { match: (p) => p === "/dashboard/lhp/oee", title: "Laporan OEE" },
   { match: (p) => p === "/dashboard/lhp/efisiensi/machine", title: "Efisiensi Mesin" },
   { match: (p) => p === "/dashboard/lhp/efisiensi/operator", title: "Efisiensi Operator" },
   { match: (p) => p === "/dashboard/lhp/rekap/machine", title: "Rekap Efisiensi Mesin" },
