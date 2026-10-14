@@ -76,28 +76,21 @@ export const GET = withApi(
       ? MODULE_ORDER.filter((k) => MODULES[k].code === moduleCode)
       : MODULE_ORDER;
 
-    const result: Record<string, EntryList> = {};
-    const totals: Record<string, number> = {};
-    let totalAll = 0;
-
-    for (const key of MODULE_ORDER) {
+    const entries = await Promise.all(MODULE_ORDER.map(async (key) => {
       const info = moduleDelegate(prisma, MODULES[key]);
       const total = await info.delegate.count({});
-      totals[key] = total;
 
       if (!keys.includes(key)) {
-        result[key] = { rows: [], total };
-        continue;
+        return [key, { rows: [], total }] as const;
       }
 
-      totalAll += total;
       const rows = await info.delegate.findMany({
         include: { operator: { select: { fullName: true } } },
         orderBy: { id: "desc" },
         take: pageSize,
         skip: (page - 1) * pageSize,
       });
-      result[key] = {
+      return [key, {
         rows: rows.map((raw) => {
           const source = raw as Record<string, unknown> & { operator?: { fullName?: string } | null };
           const rest: Record<string, unknown> = { ...source };
@@ -106,8 +99,12 @@ export const GET = withApi(
           return applyOperatorName(wire);
         }),
         total,
-      };
-    }
+      }] as const;
+    }));
+
+    const result = Object.fromEntries(entries) as Record<string, EntryList>;
+    const totals = Object.fromEntries(entries.map(([key, value]) => [key, value.total]));
+    const totalAll = entries.reduce((sum, [key, value]) => sum + (keys.includes(key) ? value.total : 0), 0);
 
     const data: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(result)) {

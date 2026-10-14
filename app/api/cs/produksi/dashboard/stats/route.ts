@@ -109,7 +109,7 @@ async function topOperators(
 ): Promise<DashboardStats["topOperators"]> {
   const acc = new Map<string, { name: string; operatorId: number | null; totalJobs: number; totalFg: number }>();
 
-  for (const key of keys) {
+  const moduleGroups = await Promise.all(keys.map(async (key) => {
     const info = moduleDelegate(prisma, MODULES[key]);
     const where: Record<string, unknown> = {};
     const range = dateRange(params.dateFrom, params.dateTo);
@@ -135,10 +135,14 @@ async function topOperators(
       : [];
     const nameById = new Map(users.map((u) => [u.id, u.fullName]));
 
-    for (const row of grouped) {
-      const g = row as { operatorId: number | null; _count: { _all: number }; _sum: Record<string, number | null> };
-      // Name comes from the relation; empty when the user was deleted.
-      const displayName = g.operatorId === null ? "" : (nameById.get(g.operatorId) ?? "");
+      return grouped.map((row) => {
+        const g = row as { operatorId: number | null; _count: { _all: number }; _sum: Record<string, number | null> };
+      return { g, displayName: g.operatorId === null ? "" : (nameById.get(g.operatorId) ?? ""), fgField: info.fgField };
+    });
+  }));
+
+  for (const rows of moduleGroups) {
+    for (const { g, displayName, fgField } of rows) {
       const idKey = g.operatorId === null ? `s:${displayName}` : `i:${g.operatorId}`;
       const existing = acc.get(idKey) ?? {
         name: displayName,
@@ -147,7 +151,7 @@ async function topOperators(
         totalFg: 0,
       };
       existing.totalJobs += Number(g._count?._all ?? 0);
-      existing.totalFg += Number(g._sum?.[info.fgField] ?? 0);
+      existing.totalFg += Number(g._sum?.[fgField] ?? 0);
       acc.set(idKey, existing);
     }
   }
@@ -161,7 +165,7 @@ async function recentActivities(
 ): Promise<DashboardStats["recentActivities"]> {
   const items: DashboardStats["recentActivities"] = [];
 
-  for (const key of keys) {
+  const moduleItems = await Promise.all(keys.map(async (key) => {
     const mod = MODULES[key];
     const info = moduleDelegate(prisma, mod);
     const where: Record<string, unknown> = {};
@@ -189,9 +193,9 @@ async function recentActivities(
       take: 15,
     });
 
-    for (const raw of rows) {
+    return rows.map((raw) => {
       const row = raw as Record<string, unknown> & { operator?: { fullName?: string } | null };
-      items.push({
+      return {
         id: Number(row.id),
         module: ACTIVITY_LABELS[key],
         soNo: (row.soNo as string) ?? null,
@@ -202,9 +206,10 @@ async function recentActivities(
         timeStart: timeToHHMM(row.timeStart as Date | string | null),
         timeEnd: timeToHHMM(row.timeEnd as Date | string | null),
         createdAt: row.createdAt instanceof Date ? toWireTimestamp(row.createdAt) : (row.createdAt as string | null),
-      });
-    }
-  }
+      };
+    });
+  }));
+  items.push(...moduleItems.flat());
 
   return items
     .sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")))
@@ -226,8 +231,10 @@ async function getStats(params: {
   let totalFinishGood = 0;
   const breakdown = { gantiOrderA: 0, repairB: 0, materialTungguC: 0, operatorD: 0, maintenanceE: 0, checkingF: 0 };
 
-  for (const key of selectedKeys) {
-    const row = await aggregate(key, params.dateFrom, params.dateTo);
+  const aggregateRows = await Promise.all(
+    selectedKeys.map((key) => aggregate(key, params.dateFrom, params.dateTo)),
+  );
+  for (const row of aggregateRows) {
     if (!row) continue;
     totalRecords += Number(row.total ?? 0);
     totalFinishGood += Number(row.total_fg ?? 0);
@@ -252,16 +259,19 @@ async function getStats(params: {
   // cross-area counts never leak to a foreman.
   const moduleCounts: Record<string, number> = {};
   const countKeys: ModuleKey[] = params.module ? selectedKeys : MODULE_ORDER;
-  for (const key of countKeys) {
+  const counts = await Promise.all(countKeys.map(async (key) => {
     const info = moduleDelegate(prisma, MODULES[key]);
     const where: Record<string, unknown> = {};
     const range = dateRange(params.dateFrom, params.dateTo);
     if (range) where.createdAt = range;
-    moduleCounts[`${key}`] = await info.delegate.count({ where });
-  }
+    return [key, await info.delegate.count({ where })] as const;
+  }));
+  for (const [key, count] of counts) moduleCounts[key] = count;
 
-  const topOperatorsData = await topOperators(params, selectedKeys);
-  const recentActivitiesData = await recentActivities(params, selectedKeys);
+  const [topOperatorsData, recentActivitiesData] = await Promise.all([
+    topOperators(params, selectedKeys),
+    recentActivities(params, selectedKeys),
+  ]);
 
   // Efficiency is LHP-only (ring/SE). Without lhp:read the ranking is empty
   // rather than a diluted figure that counts DJG/GNM as 0%. An admin bypasses
