@@ -271,9 +271,15 @@ export interface OeeRow {
 
 export type OeeSummary = Omit<OeeRow, "machineKey" | "machine" | "shiftCount" | "sourceCount">;
 
+export interface OeeAverage extends OeeSummary {
+  machineCount: number;
+}
+
 export interface OeeResponse {
   data: OeeRow[];
   summary: OeeSummary;
+  /** Rata-rata sederhana antar mesin; hanya tersedia bila ada mesin terukur. */
+  average?: OeeAverage | null;
   area?: LhpArea | null;
   period: { dateFrom: string | null; dateTo: string | null; month: string | null; dateBasis: string };
   loadingMinutesPerShift: number;

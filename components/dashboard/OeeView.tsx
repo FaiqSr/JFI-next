@@ -19,7 +19,7 @@ import * as XLSX from "xlsx";
 import { useSession } from "@/lib/client/session";
 import { getOee } from "@/lib/client/api";
 import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/areas";
-import type { LhpArea, LhpAreaSelection, OeeResponse, OeeRow, OeeSummary } from "@/lib/client/types";
+import type { OeeAverage, LhpArea, LhpAreaSelection, OeeResponse, OeeRow, OeeSummary } from "@/lib/client/types";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
 
@@ -33,7 +33,7 @@ interface Column {
   digits?: number;
   /** Tailwind min-width class applied to the header and every cell. */
   minW?: string;
-  value: (row: OeeRow | OeeSummary) => number | null;
+  value: (row: OeeRow | OeeSummary | OeeAverage) => number | null;
 }
 
 function fmt(value: number | null | undefined, digits = 2): string {
@@ -69,7 +69,7 @@ function monthRange(month: string): { from: string; to: string } {
 
 const num =
   (key: keyof OeeRow) =>
-  (row: OeeRow | OeeSummary): number | null => {
+  (row: OeeRow | OeeSummary | OeeAverage): number | null => {
     const raw = (row as unknown as Record<string, unknown>)[key as string];
     return raw === null || raw === undefined ? null : Number(raw);
   };
@@ -174,7 +174,43 @@ export function OeeView() {
   const pageRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const summary = report?.summary;
 
-  function cellText(row: OeeRow | OeeSummary, col: Column): string {
+  /**
+   * Rata-rata antar mesin. Kolom waktu/kuantitas dirata-ratakan sederhana dan
+   * rasio dirata-ratakan sebagai persentase; baris mesin tanpa ST sudah
+   * dikeluarkan dari `report.data` sehingga tidak menarik rata-rata ke bawah.
+   */
+  const average = useMemo<OeeAverage | null>(() => {
+    const data = report?.data ?? [];
+    if (data.length === 0) return null;
+    const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    const avg = (key: keyof OeeRow) => mean(data.map((row) => row[key] as number));
+    return {
+      a: avg("a"),
+      b: avg("b"),
+      c: avg("c"),
+      d: avg("d"),
+      e: avg("e"),
+      f: avg("f"),
+      totalStop: avg("totalStop"),
+      workMinutes: avg("workMinutes"),
+      loadingTime: avg("loadingTime"),
+      operatingTime: avg("operatingTime"),
+      standardCycleTime: data[0].standardCycleTime,
+      qtyProceed: avg("qtyProceed"),
+      reject: avg("reject"),
+      rework: avg("rework"),
+      totalScrap: avg("totalScrap"),
+      productivity: avg("productivity"),
+      availability: avg("availability"),
+      performance: avg("performance"),
+      quality: avg("quality"),
+      oee: avg("oee"),
+      alert: false,
+      machineCount: data.length,
+    };
+  }, [report]);
+
+  function cellText(row: OeeRow | OeeSummary | OeeAverage, col: Column): string {
     const value = col.value(row);
     if (value === null) return "-";
     if (col.percent) return pct(value, col.digits ?? 2);
@@ -190,6 +226,11 @@ export function OeeView() {
         for (const col of COLUMNS) out[col.header] = cellText(row, col);
         return out;
       });
+      if (average) {
+        const row: Record<string, string | number> = { "No.": "—", Machine: "RATA-RATA" };
+        for (const col of COLUMNS) row[col.header] = cellText(average, col);
+        data.push(row);
+      }
       const sheet = XLSX.utils.json_to_sheet(data);
       const book = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(book, sheet, "OEE");
@@ -218,7 +259,7 @@ export function OeeView() {
           <ModuleHeader
             icon={Gauge}
             title="Laporan OEE"
-            description="Rekap OEE per mesin. Seluruh kolom waktu dalam menit; Loading Time memakai waktu tersedia per shift dikurangi preventive (kolom E)."
+            description="Rekap OEE per mesin. Availability = Operating Time / Loading Time; Performance memakai Standard Cycle Time × total produksi; Quality = produk baik / total produksi."
           />
         </div>
       </header>
@@ -476,7 +517,7 @@ export function OeeView() {
             <h3 className="text-sm font-bold text-slate-900">Rekap OEE per Mesin</h3>
           </div>
           <p className="text-xs text-slate-500">
-            Satuan waktu: menit · Loading Time = {fmt(report?.loadingMinutesPerShift ?? 455, 0)} × jumlah shift − preventive
+            Satuan waktu: menit · Loading Time = {fmt(report?.loadingMinutesPerShift ?? 455, 0)} × jumlah shift − preventive · OEE = Availability × Performance × Quality
           </p>
         </div>
 
@@ -544,7 +585,7 @@ export function OeeView() {
             </tbody>
             {summary && rows.length > 0 ? (
               <tfoot className="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900">
-                <tr>
+                <tr className="border-b border-slate-200">
                   <td className="table-cell" />
                   <td className="table-cell whitespace-nowrap text-left">TOTAL</td>
                   {COLUMNS.map((col) => (
@@ -556,6 +597,22 @@ export function OeeView() {
                     </td>
                   ))}
                 </tr>
+                {average ? (
+                  <tr>
+                    <td className="table-cell" />
+                    <td className="table-cell whitespace-nowrap text-left">
+                      RATA-RATA ({average.machineCount} mesin)
+                    </td>
+                    {COLUMNS.map((col) => (
+                      <td
+                        key={col.header}
+                        className={`table-cell whitespace-nowrap ${col.numeric ? "text-right" : ""}`}
+                      >
+                        {cellText(average, col)}
+                      </td>
+                    ))}
+                  </tr>
+                ) : null}
               </tfoot>
             ) : null}
           </table>

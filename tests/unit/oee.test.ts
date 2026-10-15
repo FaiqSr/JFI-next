@@ -34,7 +34,7 @@ function flatRow(overrides: Partial<FlatRow> = {}): FlatRow {
 describe("OEE aggregation", () => {
   it("derives the four ratios from a full row", () => {
     // Loading 455 − 5 (E) = 450; total stop A–F = 50; operating = 480 − 50 = 430.
-    // ST 0.1 × qty 1000 = 100 → performance 100/430.
+    // Total count = 1000 + 20; ST 0.1 × 1020 / operating time.
     const rows = [
       flatRow({
         a: 10, b: 10, c: 10, d: 10, e: 5, f: 5,
@@ -51,11 +51,11 @@ describe("OEE aggregation", () => {
     expect(row.loadingTime).toBe(450);
     expect(row.operatingTime).toBe(430);
     expect(row.totalStop).toBe(50);
-    expect(row.availability).toBeCloseTo((450 - 50) / 450 * 100, 6);
-    expect(row.performance).toBeCloseTo((0.1 * 1000) / 430 * 100, 6);
-    expect(row.quality).toBeCloseTo(((1000 - 20) / 1000) * 100, 6);
+    expect(row.availability).toBeCloseTo(430 / 450 * 100, 6);
+    expect(row.performance).toBeCloseTo((0.1 * 1020) / 430 * 100, 6);
+    expect(row.quality).toBeCloseTo((1000 / 1020) * 100, 6);
     expect(row.oee).toBeCloseTo(
-      ((450 - 50) / 450) * ((0.1 * 1000) / 430) * ((1000 - 20) / 1000) * 100,
+      (430 / 450) * ((0.1 * 1020) / 430) * (1000 / 1020) * 100,
       6,
     );
   });
@@ -68,7 +68,7 @@ describe("OEE aggregation", () => {
         productionMinutes: 0,
         quantity: 0,
         reject: 0,
-        stMargin: null,
+        stMargin: 0.1,
         shift: null,
       }),
     ]);
@@ -77,7 +77,6 @@ describe("OEE aggregation", () => {
     expect(Number.isFinite(row.performance)).toBe(true);
     expect(Number.isFinite(row.quality)).toBe(true);
     expect(Number.isFinite(row.oee)).toBe(true);
-    // Loading Time still counts one shift when a row exists but has no shift.
     expect(row.loadingTime).toBe(455);
     expect(row.quality).toBe(0);
   });
@@ -95,9 +94,9 @@ describe("OEE aggregation", () => {
 
   it("counts unique shift-days for Loading Time", () => {
     const rows = [
-      flatRow({ machineKey: "machine:a", date: "2026-10-01", shift: 1 }),
-      flatRow({ machineKey: "machine:a", date: "2026-10-01", shift: 2 }),
-      flatRow({ machineKey: "machine:a", date: "2026-10-02", shift: 1 }),
+      flatRow({ machineKey: "machine:a", date: "2026-10-01", shift: 1, stMargin: 0.2 }),
+      flatRow({ machineKey: "machine:a", date: "2026-10-01", shift: 2, stMargin: 0.2 }),
+      flatRow({ machineKey: "machine:a", date: "2026-10-02", shift: 1, stMargin: 0.2 }),
     ];
 
     const [row] = aggregateOee(rows);
@@ -107,8 +106,8 @@ describe("OEE aggregation", () => {
 
   it("groups rows per machine and sums H into the scrap total", () => {
     const rows = [
-      flatRow({ machineKey: "machine:a", machineName: "MESIN A", reject: 5, rework: 3 }),
-      flatRow({ machineKey: "machine:b", machineName: "MESIN B", reject: 2, rework: 0 }),
+      flatRow({ machineKey: "machine:a", machineName: "MESIN A", reject: 5, rework: 3, stMargin: 0.2 }),
+      flatRow({ machineKey: "machine:b", machineName: "MESIN B", reject: 2, rework: 0, stMargin: 0.2 }),
     ];
 
     const out = aggregateOee(rows);
@@ -119,8 +118,8 @@ describe("OEE aggregation", () => {
 
   it("summarizes all rows into a single totals object", () => {
     const rows = [
-      flatRow({ machineKey: "machine:a", reject: 5, rework: 1 }),
-      flatRow({ machineKey: "machine:b", reject: 2, rework: 1 }),
+      flatRow({ machineKey: "machine:a", reject: 5, rework: 1, stMargin: 0.2 }),
+      flatRow({ machineKey: "machine:b", reject: 2, rework: 1, stMargin: 0.2 }),
     ];
 
     const summary = summarizeOee(rows);
@@ -128,5 +127,24 @@ describe("OEE aggregation", () => {
     expect(summary.rework).toBe(2);
     expect(summary.totalScrap).toBe(9);
     expect("machineKey" in summary).toBe(false);
+  });
+
+  it("excludes rows without a resolved machine from OEE rows and summary", () => {
+    const rows = [
+      flatRow({ machineKey: "machine:a", machineName: "MESIN A", stMargin: 0.2 }),
+      flatRow({ machineKey: "machine:unknown", machineName: null, stMargin: null, totalStop: 900 }),
+    ];
+
+    rows[0].stMargin = 0.2;
+    expect(aggregateOee(rows).map((row) => row.machine)).toEqual(["MESIN A"]);
+    const summary = summarizeOee(rows);
+    expect(summary.totalStop).toBe(0);
+    expect(summary.qtyProceed).toBe(100);
+  });
+
+  it("excludes a named machine with no standard cycle time", () => {
+    const row = flatRow({ machineName: "MESIN TANPA ST", stMargin: null, totalStop: 900 });
+    expect(aggregateOee([row])).toEqual([]);
+    expect(summarizeOee([row]).totalStop).toBe(0);
   });
 });
