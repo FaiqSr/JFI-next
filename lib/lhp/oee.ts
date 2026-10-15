@@ -10,13 +10,11 @@ import type { FlatRow } from "./efficiency";
  *
  * Units are MINUTES throughout (matching the legacy factory template):
  * - Operating Time  = production minutes (start–stop minus A–F)
- * - Loading Time    = 455 mnt per shift − preventive minutes (kolom E)
+ * - Loading Time    = 455 mnt per recorded shift − preventive minutes (kolom E)
  * - Standard Cycle Time = `st`, the master capacity in minutes per unit
  *
  * All divisions are guarded: a zero denominator yields 0 (never NaN/Infinity).
  */
-
-const SHIFT_MINUTES = 455;
 
 export interface OeeTotals {
   a: number;
@@ -29,7 +27,7 @@ export interface OeeTotals {
   totalStop: number;
   /** Waktu kerja yang tercatat (start–stop), in minutes. */
   workMinutes: number;
-  /** Waktu tersedia = 455 × (jumlah shift unik per hari) − preventive. */
+  /** Waktu tersedia = menit per shift × shift unik − preventive (E). */
   loadingTime: number;
   /** Jam produksi (operating time), in minutes. */
   operatingTime: number;
@@ -113,9 +111,7 @@ export function addToGroup(group: OeeGroup, row: FlatRow): void {
     group.stWeighted += cycle * row.quantity;
     group.stQty += row.quantity;
   }
-  // A shift key needs both a date and a shift; "tanpa data" rows contribute
-  // loading time through the shift count only, so loading time scales with the
-  // number of recorded shift-days in the period.
+  // Retained for reporting; planned time uses recorded duration.
   const date = row.date ?? "";
   const shift = row.shift;
   if (date && shift !== null && shift !== undefined) group.shiftKeys.add(`${date}#${shift}`);
@@ -134,10 +130,7 @@ export function emptyGroup(): OeeGroup {
 /**
  * Finalises one group into an OEE aggregate.
  *
- * `loadingTime` uses the recorded shift count times the per-shift loading
- * minutes, less the preventive minutes (kolom E). When no shift was recorded
- * the row falls back to a single shift, so a period with data never reports a
- * zero loading time and therefore never a meaningless 0% availability.
+ * Planned time uses configured available minutes per shift less preventive (E).
  */
 export function finalizeRow(base: {
   machineKey: string;
@@ -145,16 +138,16 @@ export function finalizeRow(base: {
   sourceCount: number;
 }, group: OeeGroup): OeeRow {
   const shiftCount = Math.max(group.shiftKeys.size, base.sourceCount > 0 ? 1 : 0);
-  const loadingTime = Math.max(SHIFT_MINUTES * shiftCount - group.e, 0);
+  const loadingTime = Math.max(OEE_LOADING_MINUTES * shiftCount - group.e, 0);
   const operatingTime = group.operatingTime;
   const standardCycleTime = weightedCycle(group.stWeighted, group.stQty);
   const totalScrap = group.reject + group.rework;
   const qtyProceed = group.qtyProceed;
 
-  const availability = ratio(loadingTime - group.totalStop, loadingTime);
-  const performance =
-    standardCycleTime === null ? ratio(qtyProceed, loadingTime) : ratio(standardCycleTime * qtyProceed, operatingTime);
-  const quality = ratio(qtyProceed - totalScrap, qtyProceed);
+  const availability = ratio(operatingTime, loadingTime);
+  const totalCount = qtyProceed + totalScrap;
+  const performance = standardCycleTime === null ? 0 : ratio(standardCycleTime * totalCount, operatingTime);
+  const quality = ratio(qtyProceed, totalCount);
   const productivity = ratio(standardCycleTime === null ? 0 : standardCycleTime * qtyProceed, operatingTime);
 
   const oee = (availability * performance * quality) / 10_000;
@@ -191,7 +184,9 @@ export function finalizeRow(base: {
 /** Groups flat rows by machine and finalises one OEE row per machine. */
 export function aggregateOee(rows: FlatRow[]): OeeRow[] {
   const groups = new Map<string, { machine: string; group: OeeGroup; count: number }>();
+  // Rows without a resolved machine cannot represent equipment OEE.
   for (const row of rows) {
+    if (row.machineName === null || row.stMargin === null || row.stMargin <= 0) continue;
     const key = row.machineKey || "machine:unknown";
     const entry = groups.get(key);
     if (entry) {
@@ -215,8 +210,11 @@ export function aggregateOee(rows: FlatRow[]): OeeRow[] {
 /** Aggregate `summary` over the same rows (shift counts summed across machines). */
 export function summarizeOee(rows: FlatRow[]): OeeTotals {
   const group = emptyGroup();
-  for (const row of rows) addToGroup(group, row);
-  const total = finalizeRow({ machineKey: "machine:all", machine: "Total", sourceCount: rows.length }, group);
+  const measurableRows = rows.filter(
+    (row) => row.machineName !== null && row.stMargin !== null && row.stMargin > 0,
+  );
+  for (const row of measurableRows) addToGroup(group, row);
+  const total = finalizeRow({ machineKey: "machine:all", machine: "Total", sourceCount: measurableRows.length }, group);
   const {
     machineKey: _machineKey,
     machine: _machine,
