@@ -23,8 +23,8 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: jfi
-      POSTGRES_USER: jfi
-      POSTGRES_PASSWORD: jfi
+      POSTGRES_USER: jfiUser
+      POSTGRES_PASSWORD: jfiProduksiPass
     ports:
       - "5432:5432"
     volumes:
