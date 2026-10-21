@@ -1,0 +1,39 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jfi-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://jfi:jfi@postgres:5432/jfi
+      DIRECT_URL: postgresql://jfi:jfi@postgres:5432/jfi
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change-me-access-secret}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret}
+    ports:
+      - "3000:3000"
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: jfi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jfi
+      POSTGRES_USER: jfi
+      POSTGRES_PASSWORD: jfi
+    ports:
+      - "5432:5432"
+    volumes:
+      - jfi-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jfi -d jfi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  jfi-postgres-data:
