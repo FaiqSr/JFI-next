@@ -98,6 +98,27 @@ Generate strong secrets with:
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
+For a fully containerized local environment, start the application and
+PostgreSQL services from [`compose.yml`](./compose.yml):
+
+```bash
+docker compose up -d --build
+```
+
+The Compose file uses these local connection values internally:
+
+```dotenv
+DATABASE_URL=postgresql://jfi:jfi@localhost:5432/jfi
+DIRECT_URL=postgresql://jfi:jfi@localhost:5432/jfi
+```
+
+Set `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` in `.env` before starting the
+containerized app. To run only PostgreSQL while developing Next.js on the
+host, use `docker compose up -d postgres`.
+
+Stop the services with `docker compose down`; add `-v` only when the local
+database volume should also be removed.
+
 ### 3. Run
 
 ```bash
