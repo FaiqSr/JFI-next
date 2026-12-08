@@ -8,15 +8,15 @@ import { buildJobDescOptions, DJG_FILLER, DJG_JOB_DESC_FALLBACK, DJG_MATERIAL_ME
 import { activeNotedRules, djgNotedHints, requiredNoteFields } from "@/lib/client/config/noted-hints";
 import { useDraft } from "@/lib/client/hooks/use-draft";
 import { isValidTime, toHHMM } from "@/lib/client/format/time";
-import { FormCard } from "@/components/entry/FormCard";
-import { Field } from "@/components/entry/Field";
-import { NumberField } from "@/components/entry/NumberField";
-import { SelectField } from "@/components/entry/SelectField";
-import { TextAreaField } from "@/components/entry/TextAreaField";
-import { TimeTracker } from "@/components/entry/TimeTracker";
-import { ActionBar } from "@/components/entry/ActionBar";
-import { ErrorBanner, SuccessBanner } from "@/components/entry/Banners";
-import { PageHeader } from "@/components/entry/PageHeader";
+import { FormCard } from "@/components/entry/layout/FormCard";
+import { Field } from "@/components/entry/fields/Field";
+import { NumberField } from "@/components/entry/fields/NumberField";
+import { SelectField } from "@/components/entry/fields/SelectField";
+import { TextAreaField } from "@/components/entry/fields/TextAreaField";
+import { TimeTracker } from "@/components/entry/fields/TimeTracker";
+import { ActionBar } from "@/components/entry/layout/ActionBar";
+import { ErrorBanner, SuccessBanner } from "@/components/entry/layout/Banners";
+import { PageHeader } from "@/components/entry/layout/PageHeader";
 import { confirmDialog } from "@/components/dashboard/ui/Dialog";
 
 interface DjgState extends Record<string, unknown> {

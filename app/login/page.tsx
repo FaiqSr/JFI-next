@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/client/auth/session";
 import { hasPermission, PERM } from "@/lib/client/auth/permission";
-import { EntryLogo } from "@/components/entry/PageHeader";
+import { EntryLogo } from "@/components/entry/layout/PageHeader";
 
 const DASHBOARD_DENIED = "Akun ini tidak memiliki izin akses ke dashboard.";
 const ENTRY_DENIED = "Akun ini tidak memiliki izin akses ke aplikasi pencatatan produksi.";

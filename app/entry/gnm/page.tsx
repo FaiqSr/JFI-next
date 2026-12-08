@@ -1,4 +1,4 @@
-import { GnmFormPage } from "@/components/entry/GnmFormPage";
+import { GnmFormPage } from "@/components/entry/forms/GnmFormPage";
 
 export default function Page() {
   return <GnmFormPage />;

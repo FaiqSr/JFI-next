@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSession } from "@/lib/client/auth/session";
-import { EntryLogo } from "@/components/entry/PageHeader";
+import { EntryLogo } from "@/components/entry/layout/PageHeader";
 
 export interface WorksheetDef {
   variant: "ring-1" | "ring-2" | "ring-3" | "se" | "djg" | "gnm";

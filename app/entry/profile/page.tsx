@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/lib/client/auth/session";
 import { updateProfile } from "@/lib/client/api/auth";
-import { PageHeader } from "@/components/entry/PageHeader";
-import { FormCard } from "@/components/entry/FormCard";
-import { SuccessBanner, ErrorBanner } from "@/components/entry/Banners";
+import { PageHeader } from "@/components/entry/layout/PageHeader";
+import { FormCard } from "@/components/entry/layout/FormCard";
+import { SuccessBanner, ErrorBanner } from "@/components/entry/layout/Banners";
 
 /** Profile: read-only account info, change name, change password (>= 8). */
 export default function ProfilePage() {
