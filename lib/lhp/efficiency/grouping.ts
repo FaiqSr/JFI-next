@@ -78,7 +78,7 @@ function buildEntityRows(flat: FlatRow[], query: EfficiencyQuery): EfficiencyMet
         toMetricsRow(
           {
             entityKey: key,
-            name: rows[0].machineName ?? "Tanpa Mesin",
+            name: rows[0].machineName ?? "Lain-lain",
             identity: "machine",
             operatorId: null,
             date: null,
@@ -121,7 +121,7 @@ function buildDailyRows(flat: FlatRow[], query: EfficiencyQuery): EfficiencyMetr
       toMetricsRow(
         {
           entityKey,
-          name: query.entity === "operator" ? rows[0].operatorName : (rows[0].machineName ?? "Tanpa Mesin"),
+          name: query.entity === "operator" ? rows[0].operatorName : (rows[0].machineName ?? "Lain-lain"),
           identity: query.entity,
           operatorId: query.entity === "operator" ? rows[0].operatorId : null,
           date,
@@ -170,7 +170,7 @@ function buildRecapRows(flat: FlatRow[], query: EfficiencyQuery): EfficiencyMetr
         toMetricsRow(
           {
             entityKey: key,
-            name: rows[0].machineName ?? "Tanpa Mesin",
+            name: rows[0].machineName ?? "Lain-lain",
             identity: "machine",
             operatorId: null,
             date: null,

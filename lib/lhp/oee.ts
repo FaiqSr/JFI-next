@@ -171,7 +171,7 @@ export function aggregateOee(rows: FlatRow[]): OeeRow[] {
     } else {
       const group = emptyGroup();
       addToGroup(group, row);
-      groups.set(key, { machine: row.machineName ?? "Tanpa Mesin", group, count: 1 });
+      groups.set(key, { machine: row.machineName ?? "Lain-lain", group, count: 1 });
     }
   }
 
