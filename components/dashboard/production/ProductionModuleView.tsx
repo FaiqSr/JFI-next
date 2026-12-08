@@ -8,12 +8,13 @@ import { deleteRecord, getJobdescOptions, listModule, putData } from "@/lib/clie
 import { jobDescOptionsFor } from "@/lib/client/config/options";
 import { formatNumber } from "@/lib/client/format/number";
 import type { LhpArea, ProductionModule, ProductionRecord } from "@/lib/client/types";
-import { DataTable, type DataTableColumn } from "@/components/dashboard/table/DataTable";
+import { DataTable } from "@/components/dashboard/table/DataTable";
 import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
 import { DetailModal } from "@/components/dashboard/modals/DetailModal";
 import { EditRecordModal } from "@/components/dashboard/modals/EditRecordModal";
 import { ConfirmDialog } from "@/components/dashboard/ui/Dialog";
 import { exportProductionExcel } from "./export-excel";
+import { PRODUCTION_MODULE_CONFIGS } from "./module-configs";
 
 export { rowMinutes, stopColumn, timeColumn } from "./columns";
 
@@ -24,24 +25,8 @@ const LHP_MODULE_AREA: Partial<Record<ProductionModule, LhpArea>> = {
   se: "SE",
 };
 
-/** Shell modul produksi: header halaman, ringkasan KPI halaman aktif, tabel server, dan modal CRUD. */
-export function ProductionModuleView({
-  module,
-  icon,
-  label,
-  title,
-  description,
-  columns,
-  searchPlaceholder,
-}: {
-  module: ProductionModule;
-  icon?: LucideIcon;
-  label: string;
-  title: string;
-  description?: string;
-  columns: DataTableColumn<ProductionRecord>[];
-  searchPlaceholder?: string;
-}) {
+export function ProductionModuleView({ module }: { module: ProductionModule }) {
+  const config = PRODUCTION_MODULE_CONFIGS[module];
   const { user } = useSession();
   const areaCode = DASHBOARD_MODULES.find((m) => m.slug === module)?.code;
   const canEdit = areaCode ? hasAreaRule(user, areaCode, "update") : false;
@@ -92,7 +77,7 @@ export function ProductionModuleView({
     let finishGood = 0;
     let reject = 0;
     for (const row of rows) {
-      finishGood += Number(row.finishGoodFG ?? 0) || 0;
+      finishGood += Number(row.finishGoodFG ?? row.fg ?? 0) || 0;
       reject += Number(row.reject ?? 0) || 0;
     }
     return { finishGood, reject, count: rows.length };
@@ -149,12 +134,16 @@ export function ProductionModuleView({
         <div className="min-w-0">
           <p className="eyebrow">Produksi · Lembar Kerja</p>
           <div className="mt-2">
-            <ModuleHeader icon={icon} title={title} description={description} />
+            <ModuleHeader
+              icon={config.icon}
+              title={config.title}
+              description={config.description}
+            />
           </div>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-700">
           <Package size={12} className="text-slate-400" />
-          {label}
+          {config.label}
         </span>
       </header>
 
@@ -177,11 +166,11 @@ export function ProductionModuleView({
       </dl>
 
       <DataTable
-        columns={columns}
+        columns={config.columns}
         server={serverConfig}
-        title={title}
+        title={config.title}
         hideHeader
-        searchPlaceholder={searchPlaceholder}
+        searchPlaceholder={config.searchPlaceholder}
         jobDescOptions={jobDescOptions}
         withQuickFilter
         onDetail={(row) => setDetailTarget(row)}
@@ -195,7 +184,7 @@ export function ProductionModuleView({
         reloadToken={reloadToken}
         onTotalChange={setTotal}
         onRowsChange={setRows}
-        onExport={(params) => exportProductionExcel(module, label, params)}
+        onExport={(params) => exportProductionExcel(module, config.label, params)}
       />
 
       <DetailModal

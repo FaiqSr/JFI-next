@@ -17,7 +17,6 @@ const FONT = "Plus Jakarta Sans";
 const AXIS = "#64748B";
 const LABEL = "#475569";
 
-/** Doughnut of record counts per module (reference slate ramp, 12px legend). */
 export function ModuleDistributionChart({
   title,
   labels,
@@ -67,7 +66,6 @@ export function ModuleDistributionChart({
   );
 }
 
-/** Horizontal bar chart for the non-productive breakdown (A–F). */
 export function NonProductiveBreakdownChart({
   title,
   labels,
@@ -123,7 +121,6 @@ export function NonProductiveBreakdownChart({
   );
 }
 
-/** Grouped bar chart comparing jobs vs finish-good per operator. */
 export function TopOperatorsChart({
   title,
   operators,
@@ -186,10 +183,6 @@ export function TopOperatorsChart({
   );
 }
 
-/**
- * Horizontal bar chart of operator efficiency (%), sorted best-first. The value
- * is the leaderboard's efficiency score — the same figure the LHP report shows.
- */
 export function TopEfficiencyChart({
   title,
   operators,

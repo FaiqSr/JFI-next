@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { isNone, NONE_OPTION } from "../constants";
 
-/**
- * Production entry DTOs — ported from csServices `lib/validation` + schemas.
- * Strict by default: undeclared keys are rejected.
- */
-
 const TIME_PATTERN = /^(?:[01]?\d|2[0-3])[.:][0-5]\d$/;
 
 export function toHHMM(value: string): string {
@@ -22,7 +17,7 @@ const timeField = z
 
 const optionalText = z.string().nullable().optional();
 const optionalInt = z.number().int().nullable().optional();
-/** Activity minutes accept any non-negative number (legacy behaviour). */
+
 const optionalNumber = z.number().nullable().optional();
 
 const shiftField = z
@@ -31,13 +26,6 @@ const shiftField = z
   .min(1, "Shift wajib dipilih (Shift 1 atau Shift 2)")
   .max(2, "Shift wajib dipilih (Shift 1 atau Shift 2)");
 
-/* ─────────────────────────────── Ring 1/2/3 ─────────────────────────────── */
-
-/**
- * Base object shape (no refinements). Kept separate so the update schema can be
- * derived with `.partial()` — zod refuses `.partial()` on schemas that already
- * carry a `.superRefine()`.
- */
 export const ringBaseShape = z.object({
   jobDescription: z.string(),
   notedJobdesc: optionalText,
@@ -86,8 +74,6 @@ export const ringCreateSchema = ringBaseShape.superRefine((data, ctx) => {
     });
   }
 });
-
-/* ─────────────────────────────── SE ─────────────────────────────── */
 
 export const seBaseShape = z.object({
   soNo: z.string().min(1, "SO Number wajib diisi"),
@@ -140,8 +126,6 @@ export const seCreateSchema = seBaseShape.superRefine((data, ctx) => {
   }
 });
 
-/* ─────────────────────────────── DJG (no shift/reject/stops) ─────────────────────────────── */
-
 export const djgBaseShape = z.object({
   productName: z.string().min(1, "Product Name wajib diisi"),
   soNo: z.string().min(1, "SO Number wajib diisi"),
@@ -185,8 +169,6 @@ export const djgCreateSchema = djgBaseShape.superRefine((data, ctx) => {
     });
   }
 });
-
-/* ─────────────────────────────── GNM ─────────────────────────────── */
 
 export const gnmBaseShape = z.object({
   soNo: z.string().min(1, "SO Number wajib diisi"),
@@ -242,17 +224,6 @@ export const MODULE_SCHEMAS = {
   gnm: gnmCreateSchema,
 } as const;
 
-/**
- * Update schemas: a partial of the base shape (NOT of the create schema).
- *
- * Two reasons the base shape is used:
- *  1. The edit form submits only the fields the user touched (see `toPayload`),
- *     so requiring every field would reject all partial edits.
- *  2. zod refuses `.partial()` on a schema that already has `.superRefine()`.
- *
- * The cross-field "note required when NONE is chosen" rules are re-applied to the
- * merged record in `produksi.service.updateEntry`, so they are not lost.
- */
 export const MODULE_UPDATE_SCHEMAS = {
   "ring-satu": ringBaseShape.partial(),
   "ring-dua": ringBaseShape.partial(),

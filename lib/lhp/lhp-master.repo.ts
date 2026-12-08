@@ -1,13 +1,6 @@
 import { prisma } from "../prisma";
 import type { KodeMasterRow, MesinAliasRow } from "./kode";
 
-/** LHP master repository: cs_kode_lhp + cs_mesin_alias. */
-
-/**
- * The master tables keep their snake_case shape because `kode.ts` (the fidelity
- * port) reads these fields by name. Prisma returns camelCase, so rows are
- * converted at this boundary.
- */
 function toSnakeRow(row: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(row)) {
@@ -17,7 +10,6 @@ function toSnakeRow(row: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
-/** All KODE rows for one area. */
 export async function kodeByArea(area: string): Promise<KodeMasterRow[]> {
   const rows = await prisma.csKodeLhp.findMany({ where: { area } });
   return rows.map((r) => toSnakeRow(r as Record<string, unknown>)) as unknown as KodeMasterRow[];
@@ -88,10 +80,6 @@ export async function insertKode(values: Record<string, unknown>): Promise<void>
   });
 }
 
-/**
- * Updates a KODE row. The composite primary key includes `kode`, `size_norm` and
- * `proses`, so changing any of them is a delete+insert inside a transaction.
- */
 export async function updateKode(
   key: { area: string; kode: string; sizeNorm: string; proses: string },
   values: Record<string, unknown>,
@@ -148,7 +136,7 @@ export async function deleteKode(key: {
   sizeNorm: string;
   proses: string;
 }): Promise<number> {
-  // The seed-marker guard is gone: no hidden marker rows exist anymore.
+
   const res = await prisma.csKodeLhp.deleteMany({
     where: {
       area: key.area,
@@ -169,8 +157,6 @@ export async function distinctNamaMc(area: string): Promise<string[]> {
   });
   return rows.map((r) => r.namaMc);
 }
-
-/* ─────────────────────────────── mesin alias ─────────────────────────────── */
 
 export async function aliasByArea(area: string): Promise<MesinAliasRow[]> {
   const rows = await prisma.csMesinAlias.findMany({
@@ -235,10 +221,6 @@ export async function insertAlias(values: {
   });
 }
 
-/**
- * Updates an alias. The primary key includes `jobdesc_norm`, so renaming it is a
- * delete+insert inside a transaction.
- */
 export async function updateAlias(
   key: { area: string; jobdescNorm: string },
   values: { jobdescNorm: string; namaMc: string },
@@ -286,7 +268,6 @@ export async function distinctJobdesc(area: string): Promise<string[]> {
   return rows.map((r) => r.jobdescNorm);
 }
 
-/** Machine + size catalog used for the entry Size autocomplete. */
 export async function masterCatalog(
   area: string,
 ): Promise<{ namaMc: string; sizes: string[] }[]> {
@@ -314,7 +295,6 @@ export async function masterCatalog(
     .map(([namaMc, sizes]) => ({ namaMc, sizes: sortSizes([...sizes]) }));
 }
 
-/** Sort sizes numerically (falls back to lexical for non-numeric). */
 function sortSizes(sizes: string[]): string[] {
   return sizes.sort((a, b) => {
     const na = Number.parseFloat(a);

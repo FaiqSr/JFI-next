@@ -2,7 +2,6 @@ import type { Pagination } from "./auth";
 
 export type LhpArea = "RING_1" | "RING_2" | "RING_3" | "SE";
 
-/** Filter area laporan LHP: satu area tertentu atau `"ALL"` (seluruh area yang dapat diakses). */
 export type LhpAreaSelection = LhpArea | "ALL";
 
 export interface LhpRow {

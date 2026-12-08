@@ -22,7 +22,6 @@ function toAliasDto(row: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-/** GET /api/cs/produksi/lhp/master/mesin-alias  (lhp:master:read + area) */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);
@@ -46,7 +45,6 @@ export const GET = withApi(
   { envelope: "cs" },
 );
 
-/** POST /api/cs/produksi/lhp/master/mesin-alias  (lhp:master:manage + area) */
 export const POST = withApi(
   async ({ req, body }) => {
     const user = authenticate(req);
@@ -76,7 +74,6 @@ export const POST = withApi(
   { envelope: "cs" },
 );
 
-/** PUT /api/cs/produksi/lhp/master/mesin-alias  (lhp:master:manage + area) */
 export const PUT = withApi(
   async ({ req, body }) => {
     const user = authenticate(req);
@@ -120,7 +117,6 @@ export const PUT = withApi(
   { envelope: "cs" },
 );
 
-/** DELETE /api/cs/produksi/lhp/master/mesin-alias  (lhp:master:manage + area) — key in body */
 export const DELETE = withApi(
   async ({ req, body }) => {
     const user = authenticate(req);

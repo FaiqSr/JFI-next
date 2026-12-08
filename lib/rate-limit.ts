@@ -1,16 +1,5 @@
 import { getEnv } from "./env";
 
-/**
- * In-memory fixed-window rate limiter (per IP), replacing `express-rate-limit`.
- *
- * Two limiters coexist, matching the legacy services:
- *  - global: RATE_LIMIT_MAX (default 300) per window
- *  - heavy:  RATE_LIMIT_HEAVY_MAX (default 30) per window
- *
- * NOTE: in-memory state is per-process. Behind multiple instances this degrades
- * to per-instance limiting — acceptable for the single-process deployment plan.
- */
-
 interface Bucket {
   count: number;
   resetAt: number;
@@ -31,7 +20,6 @@ function consume(map: Map<string, Bucket>, key: string, max: number, windowMs: n
   return true;
 }
 
-/** Periodically drop expired buckets so the maps don't grow unbounded. */
 function sweep(map: Map<string, Bucket>, now: number): void {
   if (map.size < 5_000) return;
   for (const [key, bucket] of map) {
@@ -61,14 +49,13 @@ export function checkRateLimit(ip: string, heavy: boolean): RateLimitResult {
   return { allowed, retryAfterSeconds };
 }
 
-/** Extracts the client IP, honouring the configured number of trusted proxy hops. */
 export function clientIp(req: Request): string {
   const env = getEnv();
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded && env.TRUST_PROXY !== "false") {
     const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean);
     const hops = Math.max(1, env.TRUST_PROXY_HOPS);
-    // Take the right-most non-trusted hop.
+
     const index = Math.max(0, parts.length - hops);
     if (parts[index]) return parts[index];
   }

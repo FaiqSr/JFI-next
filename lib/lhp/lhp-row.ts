@@ -6,7 +6,7 @@ import { computeLhpMetrics } from "./calc";
 import { resolveShift } from "./shift";
 import { resolveJoinedName } from "../operator-name";
 import * as masterRepo from "./lhp-master.repo";
-/** Builds a KODE index from a module's master rows (camelCase Prisma shape). */
+
 export async function kodeIndexForArea(area: LhpArea): Promise<KodeIndex> {
   const [master, alias] = await Promise.all([
     masterRepo.kodeByArea(area),
@@ -14,14 +14,7 @@ export async function kodeIndexForArea(area: LhpArea): Promise<KodeIndex> {
   ]);
   return buildKodeIndex(master, alias);
 }
-/**
- * Pure LHP row derivation + KODE-index memoisation.
- *
- * These are utilities (no orchestration): the route handlers drive the query
- * flow and call these helpers to turn a raw source row into the wire `LhpRow`.
- */
 
-/** OR/IR/SOLID fallback derived from the product name. */
 export function fallbackOrIr(productName: string | null): string | null {
   const proses = prosesFromProductName(productName);
   if (proses) return proses;
@@ -80,7 +73,6 @@ export interface LhpRow {
   createdAt: string | null;
 }
 
-/** Turns one raw source row into the wire `LhpRow`. */
 export function buildLhpRow(
   area: LhpArea,
   source: Record<string, unknown>,
@@ -128,7 +120,7 @@ export function buildLhpRow(
     stop: timeToHHMM(source.time_end as string),
     soNo: (source.so_no as string) ?? null,
     operatorId,
-    // Name comes solely from the `users` relation.
+
     namaOperator: resolveJoinedName(source.operator_full_name),
     jobDescription: (source.job_description as string) ?? null,
     productName: (source.product_name as string | undefined) ?? null,
@@ -189,7 +181,6 @@ interface IndexCacheEntry {
 const indexCache = new Map<string, IndexCacheEntry>();
 const INDEX_TTL_MS = 60_000;
 
-/** Memoised KODE index for an area (60s TTL), built from the master tables. */
 export async function kodeIndex(area: LhpArea): Promise<KodeIndex> {
   const now = Date.now();
   const cached = indexCache.get(area);
@@ -204,7 +195,6 @@ export async function kodeIndex(area: LhpArea): Promise<KodeIndex> {
   return index;
 }
 
-/** Invalidates the memoised KODE index (called after master writes). */
 export function invalidateKodeIndex(area?: string): void {
   if (area) indexCache.delete(area);
   else indexCache.clear();

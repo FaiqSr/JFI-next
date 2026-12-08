@@ -1,5 +1,10 @@
-﻿import { RolesView } from "@/components/dashboard/roles/RolesView";
+import type { Metadata } from "next";
+import { RolesView } from "@/components/dashboard/roles/RolesView";
 
-export default function RolesPage() {
+export const metadata: Metadata = {
+  title: "Role & Hak Akses",
+};
+
+export default function Page() {
   return <RolesView />;
 }

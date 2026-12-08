@@ -12,7 +12,6 @@ import {
 import * as repo from "@/lib/auth/auth.repo";
 import type { RoleDto } from "@/lib/auth/auth-dto";
 
-/** GET /api/auth/role  (Bearer) */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     authenticate(req);
@@ -44,7 +43,6 @@ export const GET = withApi(
   { envelope: "auth" },
 );
 
-/** POST /api/auth/role  (roles:manage) */
 export const POST = withApi(
   async ({ req, body }) => {
     const user = authenticate(req);
@@ -69,7 +67,6 @@ export const POST = withApi(
   { envelope: "auth" },
 );
 
-/** PATCH /api/auth/role?id=  (roles:manage) */
 export const PATCH = withApi(
   async ({ req, searchParams, body }) => {
     const user = authenticate(req);
@@ -108,7 +105,6 @@ export const PATCH = withApi(
   { envelope: "auth" },
 );
 
-/** DELETE /api/auth/role?id=  (roles:manage) */
 export const DELETE = withApi(
   async ({ req, searchParams, body }) => {
     const user = authenticate(req);

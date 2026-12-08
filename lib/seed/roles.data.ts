@@ -1,4 +1,3 @@
-/** Default roles — one role per access tier (rule-based, not area-based). */
 export interface RoleSeed {
   name: string;
   description: string;

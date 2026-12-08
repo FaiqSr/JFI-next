@@ -1,9 +1,3 @@
-/**
- * Area permission descriptors shared by server seeds and the admin UI.
- *
- * Each of the six production areas exposes rules in the shape
- * `production:<areaSlug>:<action>`: access, read, create, update, delete, manage.
- */
 import {
   AREA_SLUGS,
   MODULE_CODES,
@@ -39,7 +33,6 @@ function codeOf(area: ModuleCode, action: AreaAction): string {
   return `production:${AREA_SLUGS[area]}:${action}`;
 }
 
-/** All area rule seeds, ordered area-major then action. */
 export function areaPermissionCodes(): PermissionSeedLike[] {
   const rows: PermissionSeedLike[] = [];
   for (const area of MODULE_CODES) {
@@ -53,10 +46,8 @@ export function areaPermissionCodes(): PermissionSeedLike[] {
   return rows;
 }
 
-/** The six rules that define full access to one area. */
 export function areaAccessRuleCodes(area: ModuleCode): string[] {
   return (Object.keys(ACTION_LABELS) as AreaAction[]).map((action) => codeOf(area, action));
 }
 
-/** Re-export for callers that only need the dashboard gate. */
 export const DASHBOARD_ACCESS = PERMISSIONS.DASHBOARD_ACCESS;

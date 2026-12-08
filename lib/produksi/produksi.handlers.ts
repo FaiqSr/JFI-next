@@ -8,11 +8,6 @@ import { MODULE_SCHEMAS, MODULE_UPDATE_SCHEMAS } from "@/lib/validation/produksi
 import { applyOperatorName } from "@/lib/operator-name";
 import * as repo from "./produksi.repo";
 
-/**
- * Mengecek apakah error database menandakan referensi `operator_id` tidak valid
- * (mis. akun dihapus setelah token diterbitkan). Mendukung error Postgres/Prisma
- * serta kode legacy MySQL demi kompatibilitas tes lama.
- */
 function isDanglingOperatorError(err: unknown): boolean {
   if (isForeignKeyError(err)) return true;
   const code = (err as { code?: string } | null)?.code;
@@ -24,9 +19,6 @@ function parsePositiveId(rawId: string | undefined): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-/**
- * Membangun handler `POST` dan `GET` (daftar berpaginasi) untuk satu modul produksi.
- */
 export function createModuleCollectionHandlers(mod: ModuleConfig) {
   const POST = withApi(
     async ({ req, body }) => {
@@ -73,7 +65,6 @@ export function createModuleCollectionHandlers(mod: ModuleConfig) {
         pageSize,
       });
 
-      // Nama operator diambil dari LEFT JOIN tabel `users` berdasarkan `operator_id`.
       const data = rows.map((row) => applyOperatorName(repo.toWire(row)));
 
       return jsonResponse({ data, pagination: buildPagination(page, pageSize, total) }, 200);
@@ -84,10 +75,6 @@ export function createModuleCollectionHandlers(mod: ModuleConfig) {
   return { POST, GET };
 }
 
-/**
- * Membangun handler `PUT` dan `DELETE` per-item untuk satu modul produksi.
- * `GET` per-item memang tidak disediakan (405 by design).
- */
 export function createModuleItemHandlers(mod: ModuleConfig) {
   const PUT = withApi(
     async ({ req, body, params }) => {
@@ -102,12 +89,9 @@ export function createModuleItemHandlers(mod: ModuleConfig) {
       const existing = await repo.findEntryById(mod, id);
       if (!existing) throw new AppError(`${mod.label} record not found`, 404);
 
-      // Identitas pembuat entri tidak pernah diubah saat edit.
       const values = repo.payloadToColumns(parsed, { operatorId: 0 });
       delete values.operator_id;
 
-      // Terapkan ulang aturan lintas-field schema create pada data hasil gabungan
-      // (mis. kolom catatan wajib terisi saat memilih "Tidak Ada Pilihan").
       const merged: Record<string, unknown> = { ...repo.toWire(existing) };
       for (const [column, value] of Object.entries(values)) {
         merged[column.replace(/_([a-z])/g, (_, char: string) => char.toUpperCase())] = value;
@@ -148,10 +132,6 @@ export function createModuleItemHandlers(mod: ModuleConfig) {
   return { PUT, DELETE };
 }
 
-/**
- * Membangun handler `GET` ekspor penuh (tanpa paginasi, dibatasi `AREA_EXPORT_CAP`)
- * untuk tombol ekspor Excel di dashboard.
- */
 export function createModuleExportHandler(mod: ModuleConfig) {
   return withApi(
     async ({ req, searchParams }) => {

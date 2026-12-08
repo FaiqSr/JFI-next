@@ -5,7 +5,6 @@ import { PERMISSIONS } from "@/lib/constants";
 import { setRolePermissionsSchema, extractIdFromRequest } from "@/lib/validation/auth.schema";
 import * as repo from "@/lib/auth/auth.repo";
 
-/** PUT /api/auth/permission/role?id=  (roles:manage) — full replace */
 export const PUT = withApi(
   async ({ req, searchParams, body }) => {
     const user = authenticate(req);

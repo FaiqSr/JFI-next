@@ -25,7 +25,6 @@ async function getUserById(id: number): Promise<PublicUser> {
   return toPublicUser(user, permissions);
 }
 
-/** POST /api/auth/user  (users:manage) */
 export const POST = withApi(
   async ({ req, body }) => {
     const user = authenticate(req);
@@ -47,7 +46,6 @@ export const POST = withApi(
   { envelope: "auth" },
 );
 
-/** GET /api/auth/user  (users:manage) — single when ?user_id=, else paginated list */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);
@@ -78,7 +76,6 @@ export const GET = withApi(
       offset: (page - 1) * pageSize,
     });
 
-    // Preload the per-user override map, then apply per user.
     const overrideMap = new Map<number, { code: string; effect: string }[]>();
     for (const r of rows) overrideMap.set(Number(r.id), await repo.userOverrides(Number(r.id)));
 
@@ -95,7 +92,6 @@ export const GET = withApi(
   { envelope: "auth" },
 );
 
-/** PATCH /api/auth/user?id=  (users:manage) */
 export const PATCH = withApi(
   async ({ req, searchParams, body }) => {
     const user = authenticate(req);
@@ -129,7 +125,6 @@ export const PATCH = withApi(
   { envelope: "auth" },
 );
 
-/** DELETE /api/auth/user?id=  (users:manage) */
 export const DELETE = withApi(
   async ({ req, searchParams, body }) => {
     const user = authenticate(req);

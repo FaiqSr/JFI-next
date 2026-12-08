@@ -128,14 +128,15 @@ Satu role `FOREMAN`; hak akses per area disimpan sebagai **rule** `production:<a
 - Dua bahasa desain terpisah: **dashboard** (slate, `card-panel`, `btn btn-*`, `control`, `field`, `table-*`, `bg-slate-50`)
   dan **entry** (zinc/near-black, `card`, `input-field`, `entry-btn-*`, `bg-[#F9F9F9]`, `max-w-2xl`, judul `font-serif`).
   Jangan mencampur keduanya dalam satu layar.
-- `components/dashboard/Dialog.tsx` menyediakan API **imperatif** (`confirmDialog`/`alertDialog`/`promptDialog`)
+- `components/dashboard/ui/Dialog.tsx` menyediakan API **imperatif** (`confirmDialog`/`alertDialog`/`promptDialog`)
   **dan** deklaratif (`Modal`, `ConfirmDialog`).
 - `DataTable` butuh prop `server.fetcher({search,dateFrom,dateTo,page,pageSize})` yang mengembalikan `{data,pagination}`.
 - Entry form primitives memakai prop seragam `{label, value, onChange, required?, error?, hint?, fullWidth?}`;
   `TimeTracker` memakai `timeStart/timeEnd/onChangeStart/onChangeEnd` (bukan `start/end/onChange`).
 - Ikon dashboard menerima **komponen Lucide**, bukan node (`icon={Disc}`).
-- Client fetch terpusat di `lib/client/http.ts` (`authedFetch` + single-flight refresh 401). Token di `localStorage`
-  (`jfi.access_token`). Semua file `lib/client/**` adalah `"use client"`.
+- Client fetch terpusat di `lib/client/api/http.ts` (`authedFetch` + single-flight refresh 401 via HTTP-only cookie).
+  Auth browser memakai HTTP-only cookies (`jfi_access_token`, `jfi_refresh_token`) dengan `proxy.ts` + Server Layouts;
+  API route tetap backward-compatible dengan header `Authorization: Bearer`. Semua file `lib/client/**` adalah `"use client"`.
 
 ## Jebakan yang berulang
 

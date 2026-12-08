@@ -1,7 +1,5 @@
 "use client";
 
-/** Time utilities — ported from entry `utils/time.ts`. */
-
 export function nowHHMM(): string {
   const now = new Date();
   return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -11,7 +9,6 @@ export function isValidTime(value: string): boolean {
   return /^(?:[01]?\d|2[0-3])[.:][0-5]\d$/.test(value.trim());
 }
 
-/** Normalises `HH.MM` / `HHMM` / `H:MM` to `HH:MM`. */
 export function toHHMM(value: string): string {
   const v = value.trim();
   const digits = v.replace(/[^\d]/g, "");
@@ -26,7 +23,6 @@ export function toHHMM(value: string): string {
   return `${h.padStart(2, "0")}:${m.padStart(2, "0").slice(0, 2)}`;
 }
 
-/** Live normalisation as the user types (`0700` -> `07:00`). */
 export function normalizeTimeInput(value: string): string {
   const digits = value.replace(/[^\d]/g, "");
   if (digits.length === 4) return `${digits.slice(0, 2)}:${digits.slice(2)}`;
@@ -34,7 +30,6 @@ export function normalizeTimeInput(value: string): string {
   return value;
 }
 
-/** Formats minutes as `Xh Ym` for dashboard displays. */
 export function minutesToHours(minutes: number): string {
   if (!Number.isFinite(minutes)) return "-";
   const h = Math.floor(minutes / 60);

@@ -1,12 +1,5 @@
 import * as repo from "./auth.repo";
 
-/**
- * Auth wire-shape utilities.
- *
- * Pure mappers + permission algebra shared by the auth route handlers. The
- * routes own the orchestration (repo calls, validation, error mapping).
- */
-
 export interface PublicUser {
   id: number;
   username: string;
@@ -56,7 +49,6 @@ export function toPublicUser(user: repo.UserRow, permissions: string[]): PublicU
   };
 }
 
-/** Applies DENY-then-ALLOW override order over a set of role permission codes. */
 export function applyOverrides(
   roleCodes: string[],
   overrides: { code: string; effect: string }[],
@@ -67,7 +59,6 @@ export function applyOverrides(
   return [...result];
 }
 
-/** Resolves the effective permission set for a user (role codes + overrides). */
 export async function computeEffectivePermissions(
   userId: number,
   roleId: number,

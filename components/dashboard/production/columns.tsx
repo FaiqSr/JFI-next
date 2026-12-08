@@ -14,7 +14,6 @@ function TimeCell({ value }: { value: unknown }) {
   );
 }
 
-/** Mengambil tanggal `YYYY-MM-DD` dari timestamp `createdAt` atau `tanggal`. */
 function extractDate(row: ProductionRecord): string {
   const raw = (row.createdAt ?? row.created_at ?? row.tanggal) as string | undefined;
   if (!raw) return "-";
@@ -23,7 +22,6 @@ function extractDate(row: ProductionRecord): string {
   return match ? match[1] : value;
 }
 
-/** Kolom tanggal utama beserta rentang jam mulai–selesai entri. */
 export function timeColumn(): DataTableColumn<ProductionRecord> {
   return {
     key: "createdAt",
@@ -39,7 +37,6 @@ export function timeColumn(): DataTableColumn<ProductionRecord> {
   };
 }
 
-/** Kolom ringkasan total menit non-produktif (A–F). */
 export function stopColumn(): DataTableColumn<ProductionRecord> {
   return {
     key: "totalStop",
@@ -59,7 +56,6 @@ export function totalStopMinutes(row: ProductionRecord): number {
   );
 }
 
-/** Pembangun teks jam total stop untuk tabel produksi Ring/SE/GNM. */
 export function rowMinutes(row: ProductionRecord): string {
   return minutesToHours(totalStopMinutes(row));
 }

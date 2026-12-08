@@ -10,11 +10,6 @@ interface JobDescFilterProps {
   onChange: (next: string[]) => void;
 }
 
-/**
- * Multi-select Job Description popover filter for dashboard production tables.
- * Displays a compact trigger button ("Job Desc" or "Job Desc (N)") with an
- * inline clear button and a searchable checkbox list inside the popover.
- */
 export function JobDescFilter({ options, selected, onChange }: JobDescFilterProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");

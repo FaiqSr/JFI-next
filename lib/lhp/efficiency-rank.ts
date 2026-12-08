@@ -1,15 +1,3 @@
-/**
- * Lightweight operator-efficiency ranking for the dashboard leaderboard.
- *
- * Reuses the SAME primitives as the LHP efficiency report so the numbers here
- * and on the LHP "Efisiensi" screen agree. The dashboard can span every module
- * (including DJG/GNM), so it cannot call the area-scoped efficiency endpoint;
- * it composes `buildFlat` per module instead. DJG/GNM are not LHP areas, so the
- * machine kode index is empty for them and `st` is unavailable — their rows fall
- * back to time efficiency (see `rankRows`), identical to the LHP screen's
- * fallback when a machine cannot be mapped.
- */
-
 import { MODULES, MODULE_ORDER, type ModuleConfig } from "../constants";
 import { buildKodeIndex, type KodeIndex } from "./kode";
 import * as repo from "./lhp.repo";
@@ -17,14 +5,13 @@ import * as masterRepo from "./lhp-master.repo";
 import { buildFlat, type BuildFlatOptions } from "./efficiency-report";
 import type { EfficiencyQuery, FlatRow } from "./efficiency";
 
-/** One row of the dashboard leaderboard: an operator ranked by efficiency. */
 export interface TopEfficiencyOperator {
   name: string;
   operatorId: number | null;
-  /** Mean daily efficiency in % (`mean` of daily efficiency, like the report). */
+
   efficiency: number | null;
   productivity: number | null;
-  /** productionMinutes / workMinutes × 100. */
+
   timeEfficiency: number | null;
   workMinutes: number;
   productionMinutes: number;
@@ -43,12 +30,10 @@ function mean(values: number[]): number | null {
   return round3(values.reduce((a, b) => a + b, 0) / values.length);
 }
 
-/** Partitions the selected modules by the kode index they resolve against. */
 function groupModulesByContext(mods: ModuleConfig[]): { sig: string; mods: ModuleConfig[] }[] {
   const bySig = new Map<string, ModuleConfig[]>();
   for (const mod of mods) {
-    // RING_1/RING_2/RING_3/SE each have their own master; DJG/GNM share the
-    // (empty) non-LHP context so the kode index is only built for real areas.
+
     const sig = mod.isLhp ? mod.code : "__non_lhp__";
     const list = bySig.get(sig);
     if (list) list.push(mod);
@@ -57,7 +42,6 @@ function groupModulesByContext(mods: ModuleConfig[]): { sig: string; mods: Modul
   return [...bySig.entries()].map(([sig, group]) => ({ sig, mods: group }));
 }
 
-/** Builds one kode index per distinct LHP area; non-LHP areas get an empty one. */
 async function buildContexts(
   contexts: { sig: string; mods: ModuleConfig[] }[],
 ): Promise<Map<string, KodeIndex>> {
@@ -79,16 +63,12 @@ async function buildContexts(
 export interface RankOptions {
   dateFrom?: string;
   dateTo?: string;
-  /** Null/undefined = not given (all modules); a value = one module code. */
+
   module?: string | null;
   search?: string;
   topN?: number;
 }
 
-/**
- * Ranks operators by efficiency. `search` is matched after ranking, using the
- * same rule as the LHP screen (`applySearch`): a term matches the operator name.
- */
 export async function rankOperators(options: RankOptions): Promise<TopEfficiencyOperator[]> {
   const period = { from: options.dateFrom, to: options.dateTo };
 
@@ -132,12 +112,6 @@ export async function rankOperators(options: RankOptions): Promise<TopEfficiency
   return filtered.slice(0, options.topN ?? 10);
 }
 
-/* ────────────────────────── pure (unit-testable) ────────────────────────── */
-
-/**
- * Mean of the daily Produktivitas / Efisiensi, matching the LHP report
- * (`periodMetrics`): each column is averaged per day first, then across days.
- */
 function dailyMeanProductivity(rows: FlatRow[]): number | null {
   const byDate = new Map<string, FlatRow[]>();
   for (const row of rows) {
@@ -155,17 +129,6 @@ function dailyMeanProductivity(rows: FlatRow[]): number | null {
   return mean(dailyProductivity);
 }
 
-/**
- * Reduces flat rows to one ranked row per operator, using the period totals for
- * the count columns and the daily-mean for the percentage columns (same as the
- * LHP report's `periodMetrics`).
- *
- * `Efisiensi` is exactly the LHP figure — **EFF Production Ratio ×
- * Produktivitas** (see `computeLhpMetrics` in `calc.ts`): `effProductionRatio`
- * is 100 % when an output exists, otherwise 0 %, so this equals the report's
- * `eff` column. No time-efficiency substitution is applied: a synthetic 0 %
- * must stay 0 %, otherwise the ranking would disagree with the LHP screen.
- */
 export function rankRows(flat: FlatRow[]): TopEfficiencyOperator[] {
   const groups = new Map<string, { id: number | null; rows: FlatRow[] }>();
   for (const row of flat) {
@@ -190,12 +153,8 @@ export function rankRows(flat: FlatRow[]): TopEfficiencyOperator[] {
       totals.totalStop += row.totalStop;
     }
 
-    // Produktivitas = mean of the daily Produktivitas (LHP `periodMetrics`).
     const productivity = dailyMeanProductivity(group.rows);
 
-    // Efisiensi = EFF Production Ratio × Produktivitas. The ratio is 100 % when
-    // the operator produced output on the period, else 0 % (calc.ts), so the
-    // product is the report's `eff` — kept explicit here.
     const effProductionRatio = totals.quantity > 0 ? 100 : 0;
     const eff = productivity === null ? null : round3((productivity * effProductionRatio) / 100);
 
@@ -217,7 +176,6 @@ export function rankRows(flat: FlatRow[]): TopEfficiencyOperator[] {
   return out;
 }
 
-/** Sorts by adjusted efficiency (desc); tied/zero rows fall back to output. */
 export function sortRanked(rows: TopEfficiencyOperator[]): TopEfficiencyOperator[] {
   return [...rows].sort((a, b) => {
     const ae = a.efficiency ?? 0;

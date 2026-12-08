@@ -31,7 +31,6 @@ function extractNonProductiveValues(stats: DashboardStats | null): number[] {
   ];
 }
 
-/** Halaman ringkasan produksi: filter periode, KPI utama, grafik analisis, dan aktivitas terbaru. */
 export function OverviewDashboard() {
   const { user } = useSession();
   const { setFilter, setModuleCounts, setLoading: setBadgeLoading } = useDashboardFilter() ?? {
@@ -82,7 +81,6 @@ export function OverviewDashboard() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  // Refresh otomatis setiap 30 detik khusus statistik ringkasan.
   useEffect(() => {
     const timer = window.setInterval(() => void load(), 30_000);
     return () => window.clearInterval(timer);

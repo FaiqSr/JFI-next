@@ -5,27 +5,15 @@ import { ERROR_MESSAGES } from "./constants";
 import { isDuplicateError, isForeignKeyError } from "./db-errors";
 import { checkRateLimit, clientIp } from "./rate-limit";
 
-/**
- * Route handler wrapper.
- *
- * Responsibilities:
- *  - lazy bootstrap (migrate + seed) on first request
- *  - global / heavy rate limiting (429 with the legacy message)
- *  - error mapping to the correct envelope, per group
- *
- * `envelope: 'auth'` -> `{ status, message, errors? }`
- * `envelope: 'cs'`   -> `{ status, message }` (global handler) or `{ message, errors? }`
- */
-
 export interface ApiContext {
   req: Request;
   searchParams: URLSearchParams;
   ip: string;
   method: string;
   path: string;
-  /** Route segment params (e.g. `{ module, id }`). */
+
   params: Record<string, string>;
-  /** Parsed JSON body (lazily read once). */
+
   body: () => Promise<unknown>;
 }
 
@@ -78,8 +66,7 @@ export function withApi(
       return await handler(ctx);
     } catch (err) {
       const mapped = mapError(err, envelope);
-      // Emit the mapped body verbatim — for CS controllers that is
-      // `{ message, errors? }` (no `status` key), matching the legacy contract.
+
       return envelope === "cs" ? emitCsError(mapped) : emitAuthError(mapped);
     }
   };
@@ -113,8 +100,7 @@ interface MappedError {
 }
 
 function mapError(err: unknown, envelope: "auth" | "cs"): MappedError {
-  // Zod validation. CS controllers emit `[{ field, message }]`; auth uses the
-  // flattened `{ fieldErrors, formErrors }` shape.
+
   if (err instanceof ZodError) {
     const errors =
       envelope === "cs" ? zodIssuesToErrors(err.issues) : err.flatten();
@@ -155,7 +141,6 @@ function mapError(err: unknown, envelope: "auth" | "cs"): MappedError {
   };
 }
 
-/** Builds a JSON Response with the given status. */
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -163,20 +148,12 @@ export function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-/**
- * Auth error envelope: `{ status, message, errors? }`.
- * `status` is guaranteed by `mapError`, so we can emit the body as-is.
- */
 function emitAuthError(mapped: MappedError): Response {
   const body: Record<string, unknown> = { status: mapped.status, message: mapped.body.message };
   if (mapped.body.errors !== undefined) body.errors = mapped.body.errors;
   return jsonResponse(body, mapped.status);
 }
 
-/**
- * CS controller error envelope: `{ message, errors? }` — deliberately FLAT,
- * with no `status` key (the legacy clients branch on the HTTP status instead).
- */
 function emitCsError(mapped: MappedError): Response {
   const body: Record<string, unknown> = { message: mapped.body.message };
   if (mapped.body.errors !== undefined) body.errors = mapped.body.errors;

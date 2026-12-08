@@ -27,7 +27,6 @@ function validateFilters(filters: {
   }
 }
 
-/** GET /api/cs/produksi/lhp/export  (lhp:read + area scope, heavy) */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);

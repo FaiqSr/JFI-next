@@ -12,7 +12,6 @@ export const OVERVIEW_MODULE_LABELS: Record<string, string> = {
   gnm: "GNM",
 };
 
-/** Menampilkan distribusi jumlah lembar kerja per modul secara berperingkat. */
 export function ModuleShareCard({
   stats,
   onlyKeys,

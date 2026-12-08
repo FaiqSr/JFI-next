@@ -48,7 +48,6 @@ function toKodeDto(row: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-/** GET /api/cs/produksi/lhp/master/kode  (lhp:master:read + area) */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);
@@ -72,7 +71,6 @@ export const GET = withApi(
   { envelope: "cs" },
 );
 
-/** POST /api/cs/produksi/lhp/master/kode  (lhp:master:manage + area) */
 export const POST = withApi(
   async ({ req, body }) => {
     const user = authenticate(req);
@@ -109,7 +107,6 @@ export const POST = withApi(
   { envelope: "cs" },
 );
 
-/** PUT /api/cs/produksi/lhp/master/kode  (lhp:master:manage + area) */
 export const PUT = withApi(
   async ({ req, body }) => {
     const user = authenticate(req);
@@ -130,8 +127,6 @@ export const PUT = withApi(
       proses: data.proses,
     });
 
-    // A collision only matters when the composite key actually changes; updating
-    // other columns of the same row must not be reported as a duplicate.
     const keyChanged =
       newKey.kode !== key.kode || newKey.sizeNorm !== key.sizeNorm || newKey.proses !== key.proses;
     if (keyChanged) {
@@ -158,7 +153,6 @@ export const PUT = withApi(
   { envelope: "cs" },
 );
 
-/** DELETE /api/cs/produksi/lhp/master/kode  (lhp:master:manage + area) — key in body */
 export const DELETE = withApi(
   async ({ req, body }) => {
     const user = authenticate(req);

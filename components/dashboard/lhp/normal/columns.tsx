@@ -11,7 +11,6 @@ export interface LhpNormalColumn {
   minWidthClass?: string;
 }
 
-/** Urutan kolom standar lembar kerja LHP Normal pabrik. */
 export const LHP_NORMAL_COLUMNS: LhpNormalColumn[] = [
   { header: "NO.", minWidthClass: "min-w-14" },
   { header: "SO", minWidthClass: "min-w-28" },
@@ -53,7 +52,6 @@ function formatFixed(value: number | null | undefined, digits = 2): string {
   return value.toFixed(digits);
 }
 
-/** Merender seluruh sel baris LHP Normal sesuai urutan kolom pabrik. */
 export function renderLhpNormalRowCells(row: LhpRow, rowNumber: number): ReactNode {
   const cell = (index: number, content: ReactNode, extraClass = "") => (
     <td

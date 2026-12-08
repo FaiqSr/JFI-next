@@ -1,16 +1,25 @@
+import { z } from "zod";
 import { withApi } from "@/lib/api-wrapper";
 import { AppError, authOk } from "@/lib/http";
 import { refreshTokenSchema } from "@/lib/validation/auth.schema";
+import { attachAuthCookies, getCookieValue, REFRESH_COOKIE_NAME } from "@/lib/auth/cookies";
 import { signAccessToken, verifyRefreshToken } from "@/lib/auth/jwt";
 import { computeEffectivePermissions } from "@/lib/auth/auth-dto";
 import * as repo from "@/lib/auth/auth.repo";
 
-/** POST /api/auth/user/now/refresh */
-export const POST = withApi(
-  async ({ body }) => {
-    const { refreshToken } = refreshTokenSchema.parse(await body());
+const optionalRefreshSchema = z.object({
+  refreshToken: z.string().min(1).optional(),
+});
 
-    const payload = verifyRefreshToken(refreshToken);
+export const POST = withApi(
+  async ({ req, body }) => {
+    const parsed = optionalRefreshSchema.parse(await body());
+    const refreshToken = parsed.refreshToken ?? getCookieValue(req, REFRESH_COOKIE_NAME);
+    if (!refreshToken) {
+      refreshTokenSchema.parse({});
+    }
+
+    const payload = verifyRefreshToken(refreshToken!);
     if (!payload) throw new AppError("Invalid or expired refresh token", 401);
 
     const userId = Number(payload.sub);
@@ -31,7 +40,7 @@ export const POST = withApi(
       permissions,
     });
 
-    return authOk({ accessToken }, 200);
+    return attachAuthCookies(authOk({ accessToken }, 200), req, { accessToken });
   },
   { envelope: "auth" },
 );

@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
-/** Module page header: dark icon chip + extrabold title + description. */
 export function ModuleHeader({
   icon: Icon,
   title,
@@ -11,9 +10,9 @@ export function ModuleHeader({
   eyebrow,
   actions,
 }: {
-  /** Lucide icon component (reference API). */
+
   icon?: LucideIcon;
-  /** Pre-rendered icon node — alternative to `icon`. */
+
   iconNode?: ReactNode;
   title: string;
   description?: string;

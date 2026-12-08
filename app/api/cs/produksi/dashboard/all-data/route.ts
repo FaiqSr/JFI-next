@@ -16,7 +16,6 @@ import { moduleDelegate } from "@/lib/prisma-delegates";
 import { applyOperatorName } from "@/lib/operator-name";
 import { toWire } from "@/lib/produksi/produksi.repo";
 
-/** Legacy alias map: `ring1`..`gnm` are also accepted for the `module` param. */
 const MODULE_ALIASES: Record<string, ModuleCode> = {
   ring1: "RING_1",
   ring2: "RING_2",
@@ -31,12 +30,6 @@ interface EntryList {
   total: number;
 }
 
-/**
- * GET /api/cs/produksi/dashboard/all-data  (dashboard:access, heavy)
- *
- * Returns the first page of every module (or the pinned/selected one) plus the
- * total record count per module.
- */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);
@@ -55,9 +48,6 @@ export const GET = withApi(
       }
     }
 
-    // Callers holding area rules are scoped to the areas they may read; a
-    // single-area caller is pinned, a multi-area caller may choose but must hold
-    // a rule for the requested area.
     const pinned = scopedArea(user);
     if (pinned) {
       if (moduleCode !== undefined) enforceModuleArea(user, moduleCode);

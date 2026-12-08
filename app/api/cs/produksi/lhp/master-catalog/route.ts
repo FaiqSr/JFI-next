@@ -5,7 +5,6 @@ import { PERMISSIONS } from "@/lib/constants";
 import { MASTER_CATALOG_SCHEMA } from "@/lib/validation/lhp.schema";
 import * as repo from "@/lib/lhp/lhp-master.repo";
 
-/** GET /api/cs/produksi/lhp/master-catalog  (production:entry:create, no area scope) */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);

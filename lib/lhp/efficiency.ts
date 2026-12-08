@@ -1,7 +1,3 @@
-/**
- * Barrel ekspor ulang primitif efisiensi LHP agar seluruh impor dan mock test tetap kompatibel.
- * Seluruh waktu pada lapisan server bersatuan MENIT (konversi ke jam dilakukan di dashboard).
- */
 export type {
   EntityKind,
   EfficiencyView,

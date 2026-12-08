@@ -9,18 +9,6 @@ import { buildFlat, resolvePeriod } from "@/lib/lhp/efficiency-report";
 import { kodeIndexForArea } from "@/lib/lhp/lhp-row";
 import { aggregateOee, summarizeOee } from "@/lib/lhp/oee";
 
-/**
- * GET /api/cs/produksi/lhp/oee  (lhp:read + area scope, heavy)
- *
- * Rekap OEE per mesin untuk satu area pada satu periode, atau `area=ALL` untuk
- * menggabungkan seluruh area LHP yang boleh dibaca pemanggil. Periode memakai
- * `month=YYYY-MM` (bulanan) atau pasangan `dateFrom`/`dateTo` (rentang/tahunan).
- *
- * Semua angka diturunkan dari `FlatRow` yang sama dengan laporan efisiensi,
- * sehingga OEE dan efisiensi tidak pernah berbeda soal menit A–F, jam produksi,
- * atau hasil produksi.
- */
-
 function validatePeriod(period: { from?: string; to?: string }): void {
   if (period.from && !isValidDate(period.from)) {
     throw new AppError("dateFrom must be a valid date in YYYY-MM-DD format", 400);
@@ -33,7 +21,6 @@ function validatePeriod(period: { from?: string; to?: string }): void {
   }
 }
 
-/** Areas to aggregate: a single area, or every LHP area the caller may read. */
 function resolveAreas(user: Parameters<typeof userAreas>[0], selected: string): LhpArea[] {
   const lhpAreas = [...LHP_AREAS] as LhpArea[];
   if (selected !== "ALL") return [selected as LhpArea];
@@ -60,8 +47,6 @@ export const GET = withApi(
       throw new AppError("Provide month or both dateFrom and dateTo", 400);
     }
 
-    // `buildFlat` reuses the efficiency query shape; OEE ignores entity/page.
-    // The area is filled per pass below (`area=ALL` merges several areas).
     const period = resolvePeriod({
       area: "RING_1",
       entity: "machine",
@@ -73,7 +58,6 @@ export const GET = withApi(
     });
     validatePeriod(period);
 
-    // `area=ALL` merges the areas the caller may read; a single area is one pass.
     const areas = resolveAreas(user, query.area);
     const flat: FlatRow[] = [];
     const warnings: string[] = [];

@@ -4,8 +4,6 @@ import { prisma } from "../prisma";
 import { jakartaDayRange } from "../timezone";
 import { moduleDelegate, type ModuleDelegateInfo } from "../prisma-delegates";
 
-/** LHP data repository: reads production rows for LHP areas. */
-
 export interface SourceRow extends Record<string, unknown> {
   id: number;
   area: string;
@@ -18,12 +16,11 @@ export interface LhpQuery {
   search?: string;
   limit?: number;
   offset?: number;
-  /** When true, returns the full filtered set (search path) up to the scan cap. */
+
   scanAll?: boolean;
   cap?: number;
 }
 
-/** Converts a `YYYY-MM-DD` bound to an inclusive [gte, lt) range on `createdAt`. */
 function createdAtRange(
   dateFrom?: string,
   dateTo?: string,
@@ -31,14 +28,6 @@ function createdAtRange(
   return jakartaDayRange(dateFrom, dateTo);
 }
 
-/**
- * Builds the Prisma `where` for one area's table.
- *
- * `searchFields` comes from the module config, so a field that only exists on
- * some tables (e.g. `productName` on the rings but not on `tbl_se`/`tbl_gnm`)
- * is never referenced where it would raise a Prisma validation error.
- * The operator name is searched through the relation.
- */
 function buildWhere(
   info: ModuleDelegateInfo,
   dateFrom?: string,
@@ -60,12 +49,6 @@ function buildWhere(
   return where;
 }
 
-/**
- * Converts a Prisma row (camelCase model fields) to the snake_case shape the
- * legacy LHP consumers expect (`source.job_description`, `source.time_start`,
- * ...). Keeping this at the repository boundary means the LHP fidelity logic in
- * `lhp.service.ts` / `efficiency.service.ts` needs no changes.
- */
 function toSnakeRow(row: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(row)) {
@@ -75,7 +58,6 @@ function toSnakeRow(row: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
-/** Flattens the included `operator` relation into `operator_full_name`. */
 function withOperatorName(row: Record<string, unknown>): Record<string, unknown> {
   const source = row as Record<string, unknown> & { operator?: { fullName?: string } | null };
   const rest: Record<string, unknown> = { ...source };
@@ -92,7 +74,6 @@ export async function countRows(module: ModuleConfig, query_: LhpQuery): Promise
   });
 }
 
-/** Windowed page of source rows ordered oldest-first. */
 export async function pageRows(
   module: ModuleConfig,
   query_: LhpQuery,
@@ -108,7 +89,6 @@ export async function pageRows(
   return rows.map((r) => withOperatorName(r as Record<string, unknown>));
 }
 
-/** Full filtered set (search path) capped by the scan limit. */
 export async function scanRows(
   module: ModuleConfig,
   query_: LhpQuery,
@@ -126,7 +106,6 @@ export async function scanRows(
   return { rows: sliced.map((r) => withOperatorName(r as Record<string, unknown>)), truncated };
 }
 
-/** Bulk fetch by id batches (used by the efficiency snapshot). */
 export async function batchedRows(
   module: ModuleConfig,
   query_: LhpQuery,
@@ -150,7 +129,6 @@ export async function batchedRows(
   return out;
 }
 
-/** Module that owns a given LHP area. */
 export function moduleForArea(area: LhpArea, modules: Record<string, ModuleConfig>): ModuleConfig {
   switch (area) {
     case "RING_1":

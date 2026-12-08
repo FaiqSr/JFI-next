@@ -5,7 +5,6 @@ import { getModuleExport } from "@/lib/client/api";
 import { buildExportRows } from "@/lib/client/config/export-columns";
 import type { ProductionModule } from "@/lib/client/types";
 
-/** Mengambil seluruh data sesuai filter lalu mengunduh file Excel berformat tetap pabrik. */
 export async function exportProductionExcel(
   module: ProductionModule,
   label: string,

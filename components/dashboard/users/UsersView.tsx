@@ -19,7 +19,6 @@ import { UserFormModal, UserOverridesModal, type UserFormState } from "./UserMod
 
 const PAGE_SIZE = 20;
 
-/** Manajemen pengguna: CRUD akun dan override izin (`ALLOW`/`DENY`) per pengguna. */
 export function UsersView() {
   const [rows, setRows] = useState<AuthUser[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);

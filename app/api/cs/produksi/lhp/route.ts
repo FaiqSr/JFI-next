@@ -34,7 +34,6 @@ function validateFilters(filters: {
   }
 }
 
-/** GET /api/cs/produksi/lhp  (lhp:read + area scope) */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);
@@ -62,7 +61,6 @@ export const GET = withApi(
       search: filters.search,
     });
 
-    // Search path loads the whole filtered set (capped) so search matches computed fields.
     if (filters.search) {
       const { rows, truncated } = await repo.scanRows(mod, {
         area: filters.area,
@@ -86,7 +84,6 @@ export const GET = withApi(
       );
     }
 
-    // Summary is computed over the capped filtered set; pagination.total stays exact.
     const summaryRows = await repo.scanRows(mod, {
       area: filters.area,
       dateFrom: filters.dateFrom,

@@ -3,7 +3,6 @@
 import { getFlat, mutateJson, buildQuery, type PostOutcome } from "./http";
 import type { Paginated, ProductionModule, ProductionRecord } from "../types";
 
-/** Mengirim entri produksi baru dari form `/entry`. */
 export async function postData(
   endpoint: ProductionModule | string,
   payload: unknown,
@@ -15,7 +14,6 @@ export async function postData(
   });
 }
 
-/** Memperbarui satu entri produksi dari modal edit dashboard. */
 export async function putData(
   module: ProductionModule,
   id: number,
@@ -27,7 +25,6 @@ export async function putData(
   });
 }
 
-/** Menghapus satu entri produksi dari tabel dashboard. */
 export async function deleteRecord(module: ProductionModule, id: number): Promise<PostOutcome> {
   return mutateJson(`/api/cs/produksi/${module}/${id}`, "DELETE", undefined, {
     defaultSuccess: "Data berhasil dihapus",
@@ -74,10 +71,6 @@ export async function getRecentHistory(params: {
   );
 }
 
-/**
- * Mengambil seluruh baris sesuai filter aktif untuk ekspor Excel (dibatasi `AREA_EXPORT_CAP`),
- * beserta flag `truncated` bila hasil terpotong batas server.
- */
 export async function getModuleExport(
   module: ProductionModule,
   params: { search?: string; dateFrom?: string; dateTo?: string; jobDesc?: string[] },

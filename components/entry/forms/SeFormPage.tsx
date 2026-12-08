@@ -58,7 +58,6 @@ function initialState(): SeState {
   };
 }
 
-/** Sealing Element form” material noted field is `notedMaterial`. */
 export function SeFormPage() {
   const router = useRouter();
   const { user } = useSession();

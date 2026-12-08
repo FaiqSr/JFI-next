@@ -8,7 +8,6 @@ import type { EfficiencyResponse, EfficiencyView, LhpArea } from "@/lib/client/t
 import { getEfficiencyColumns } from "./columns";
 import { exportEfficiencyExcel } from "./export-efficiency";
 
-/** Mengelola state filter, drill-down harian, pengambilan laporan efisiensi, dan ekspor Excel. */
 export function useEfficiencyReport({
   entity,
   recap,

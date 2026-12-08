@@ -8,10 +8,6 @@ import { TablePagination } from "./TablePagination";
 
 export type { DataTableColumn, DataTableServerConfig } from "./types";
 
-/**
- * Panel tabel sisi server: kontrol filter/pencarian, ekspor Excel,
- * kolom dapat diurutkan, aksi baris, dan paginasi terintegrasi.
- */
 export function DataTable<T extends Record<string, unknown>>({
   columns,
   server,

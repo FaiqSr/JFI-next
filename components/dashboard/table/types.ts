@@ -8,7 +8,7 @@ export interface DataTableColumn<T> {
   header: string;
   render?: (row: T) => React.ReactNode;
   className?: string;
-  /** Setel ke false untuk menonaktifkan pengurutan pada kolom ini. */
+
   sortable?: boolean;
 }
 
@@ -36,7 +36,7 @@ export interface DataTableProps<T> {
   emptyText?: string;
   withDateFilter?: boolean;
   withSearch?: boolean;
-  /** Menampilkan tombol preset tanggal cepat ("Hari Ini / 7 Hari / 30 Hari"). */
+
   withQuickFilter?: boolean;
   title?: string;
   subtitle?: string;
@@ -46,10 +46,7 @@ export interface DataTableProps<T> {
   jobDescOptions?: Option[];
   onTotalChange?: (total: number) => void;
   onRowsChange?: (rows: T[]) => void;
-  /**
-   * Menggantikan ekspor kolom bawaan sehingga pemanggil dapat mengambil seluruh
-   * dataset terformat tetap dari server.
-   */
+
   onExport?: (params: {
     search: string;
     dateFrom: string;

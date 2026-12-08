@@ -4,7 +4,6 @@ import { authenticate, enforceLhpArea, requirePermission } from "@/lib/auth/guar
 import { PERMISSIONS, LHP_AREAS, type LhpArea } from "@/lib/constants";
 import * as repo from "@/lib/lhp/lhp-master.repo";
 
-/** GET /api/cs/produksi/lhp/master/nama-mc  (lhp:master:read + area) */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);

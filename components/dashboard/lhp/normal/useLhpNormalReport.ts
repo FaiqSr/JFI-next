@@ -8,7 +8,6 @@ import { useLhpAreaScope } from "@/lib/client/hooks/use-lhp-area-scope";
 import type { LhpArea, LhpResponse } from "@/lib/client/types";
 import { exportLhpNormalExcel } from "./export-lhp-normal";
 
-/** Mengelola state filter, fetch paginasi, dan ekspor Excel untuk laporan LHP Normal. */
 export function useLhpNormalReport() {
   const { user } = useSession();
   const scope = useLhpAreaScope();

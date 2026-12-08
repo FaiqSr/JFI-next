@@ -2,11 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/**
- * Draft autosave to localStorage — ported from entry `hooks/useDraft.ts`.
- * Persists only after the first interaction (`dirty` guard) and merges with the
- * initial state on mount so new fields added later are never undefined.
- */
 export function useDraft<T extends Record<string, unknown>>(
   key: string,
   initial: T,

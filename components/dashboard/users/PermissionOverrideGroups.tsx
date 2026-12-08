@@ -60,7 +60,6 @@ function OverrideRow({
   );
 }
 
-/** Mengelompokkan rule akses area produksi di atas daftar izin lainnya. */
 export function PermissionOverrideGroups({
   overrides,
   setOverrides,

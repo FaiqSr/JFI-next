@@ -17,7 +17,6 @@ function getColumns(canManage: boolean): string[] {
   return ["Kode", "Nama MC", "Size", "Proses Produksi", "ST", ...(canManage ? ["Aksi"] : [])];
 }
 
-/** Master KODE LHP (Tabel Effisien) CRUD. */
 export function KodeLhpView() {
   const { user } = useSession();
   const allowedLhpAreas = useMemo<LhpArea[]>(() => {

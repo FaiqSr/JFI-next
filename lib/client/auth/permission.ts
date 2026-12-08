@@ -1,9 +1,5 @@
 import type { AuthUser } from "../types";
 
-/**
- * Helper otorisasi tunggal untuk dashboard & entry.
- * Bypass aktif bila `role_name === "ADMIN"` atau `permissions` mengandung `"*"`.
- */
 export function hasPermission(user: AuthUser | null | undefined, code: string): boolean {
   if (!user) return false;
   return (
@@ -27,7 +23,6 @@ export const PERM = {
   USERS_READ: "users:read",
 } as const;
 
-/** Menentukan rute tujuan setelah login; default ke `/dashboard` jika keduanya diizinkan. */
 export function roleHome(user: AuthUser): string {
   if (hasPermission(user, PERM.DASHBOARD_ACCESS)) return "/dashboard";
   if (hasPermission(user, PERM.PRODUCTION_ENTRY_ACCESS)) return "/entry";

@@ -10,13 +10,9 @@ import { round3 } from "./metrics";
 import { machineIdentity, operatorIdentity } from "./query";
 import type { EfficiencyQuery, FlatRow } from "./types";
 
-/**
- * Opsi sumber data yang sudah dimuat sebelumnya untuk `buildFlat`, agar pemanggil
- * lintas-area cukup mengambil baris dan membangun indeks kode sekali per modul.
- */
 export interface BuildFlatOptions {
   rows?: Record<string, unknown>[];
-  /** Indeks kode yang sudah dibangun sebelumnya (dipakai bersama `rows`). */
+
   index?: KodeIndex;
 }
 
@@ -25,7 +21,6 @@ function toNumber(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-/** Mengubah baris mentah database menjadi daftar `FlatRow` terhitung untuk laporan LHP/OEE. */
 export async function buildFlat(
   query: EfficiencyQuery,
   period: { from?: string; to?: string },
@@ -98,7 +93,6 @@ export async function buildFlat(
       warnings.add("Terdapat nilai negatif pada data sumber.");
     }
 
-    // ST+Margin dibulatkan ke 3 desimal agar konsisten dengan nilai yang tampil di tabel.
     const stMargin = resolved.st === null ? null : round3(resolved.st);
     const productivity =
       stMargin !== null && productionMinutes > 0

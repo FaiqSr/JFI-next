@@ -55,7 +55,6 @@ function initialState(): GnmState {
   };
 }
 
-/** Gasket Non Metal form” Type 1 / Type 2 / Thickness. */
 export function GnmFormPage() {
   const router = useRouter();
   const { user } = useSession();

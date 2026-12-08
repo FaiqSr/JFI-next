@@ -35,7 +35,6 @@ function compareEntityRows(a: EfficiencyMetricsRow, b: EfficiencyMetricsRow): nu
   );
 }
 
-/** Mengelompokkan `FlatRow` dan menghasilkan baris metrik sesuai view (`entities`, `daily`, atau `recap`). */
 export function groupRows(
   flat: FlatRow[],
   query: EfficiencyQuery,
@@ -199,7 +198,6 @@ function matchesDate(date: string | null, needle: string): boolean {
   return false;
 }
 
-/** Menyaring baris berdasarkan nama entitas/mesin (entities/recap) atau tanggal (daily). */
 export function applySearch(
   rows: EfficiencyMetricsRow[],
   query: EfficiencyQuery,
@@ -217,7 +215,6 @@ export function applySearch(
   );
 }
 
-/** Ringkasan footer recap: capacity dijumlahkan per baris, persentase dirata-rata per baris. */
 export function recapFooter(flat: FlatRow[], query: EfficiencyQuery): Totals {
   const rows = buildRecapRows(flat, query);
   const totals = periodMetrics(flat);

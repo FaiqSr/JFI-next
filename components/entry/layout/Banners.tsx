@@ -1,6 +1,5 @@
 "use client";
 
-/** Success / error banners (entry area). */
 export function SuccessBanner({ message }: { message: string }) {
   return (
     <div

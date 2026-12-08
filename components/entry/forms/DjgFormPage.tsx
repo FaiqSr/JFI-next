@@ -49,7 +49,6 @@ function initialState(): DjgState {
   };
 }
 
-/** Double Jacket Gasket form — NO shift, no class/size, no stop A–F. */
 export function DjgFormPage() {
   const router = useRouter();
   const { user } = useSession();

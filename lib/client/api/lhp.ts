@@ -75,7 +75,6 @@ export async function getEfficiency(params: {
   );
 }
 
-/** Mengambil rekap OEE per mesin untuk satu area atau semua area (bulanan / rentang tanggal). */
 export async function getOee(params: {
   area: LhpAreaSelection;
   month?: string;

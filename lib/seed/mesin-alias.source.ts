@@ -1,20 +1,3 @@
-/**
- * Plant master JOB DESC rows (`cs_mesin_alias`).
- *
- * Hand-curated by the plant: maps a shop-floor job description to a machine
- * group in `cs_kode_lhp`. This file is the SOURCE OF TRUTH for the alias seed —
- * `scripts/gen-lhp-masters.mts` normalises it into `lib/seed/mesin-alias.data.ts`.
- *
- * `jobdesc` is written as the plant spells it (pre-normalisation); the generator
- * applies `normalizeJobdesc` (trim + collapse + UPPERCASE).
- *
- * Rows with an empty `namaMc` are placeholders whose machine has not been decided
- * yet; the resolver ignores them, so those entries fall through to UNMATCHED.
- *
- * A row may share the same normalised `jobdesc` twice within an area when the
- * plant recorded two spellings (e.g. `P PRESS 1` and `P. PRESS 1`); both are kept
- * because they normalise to different keys.
- */
 import type { LhpArea } from "../constants";
 
 export interface MesinAliasSourceRow {
@@ -24,7 +7,7 @@ export interface MesinAliasSourceRow {
 }
 
 export const MESIN_ALIAS_SOURCE: MesinAliasSourceRow[] = [
-  // ── RING_1 ───────────────────────────────────────────────────────────────
+
   { area: "RING_1", jobdesc: "DEBURING", namaMc: "GERINDA AMPLAS" },
   { area: "RING_1", jobdesc: "LASER CUTTING", namaMc: "PLASMA" },
   { area: "RING_1", jobdesc: "P PRESS 1", namaMc: "PRESS1" },
@@ -34,7 +17,6 @@ export const MESIN_ALIAS_SOURCE: MesinAliasSourceRow[] = [
   { area: "RING_1", jobdesc: "P. PRESS 2", namaMc: "PRESS2" },
   { area: "RING_1", jobdesc: "P. PRESS 3", namaMc: "PRESS3" },
 
-  // ── RING_2 ───────────────────────────────────────────────────────────────
   { area: "RING_2", jobdesc: "BUBUT 01", namaMc: "TURNING1" },
   { area: "RING_2", jobdesc: "BUBUT 02", namaMc: "TURNING2" },
   { area: "RING_2", jobdesc: "BUBUT 03", namaMc: "TURNING3" },
@@ -68,7 +50,6 @@ export const MESIN_ALIAS_SOURCE: MesinAliasSourceRow[] = [
   { area: "RING_2", jobdesc: "TURET 4", namaMc: "TURET4" },
   { area: "RING_2", jobdesc: "TURET 5", namaMc: "TURET5" },
 
-  // ── RING_3 ───────────────────────────────────────────────────────────────
   { area: "RING_3", jobdesc: "ANGLING IR", namaMc: "ANGLING VERTICAL" },
   { area: "RING_3", jobdesc: "BENDING (AUTOMATIC)", namaMc: "AUTOMATIC BENDING" },
   { area: "RING_3", jobdesc: "BENDING AUTO", namaMc: "AUTOMATIC BENDING" },
@@ -90,7 +71,6 @@ export const MESIN_ALIAS_SOURCE: MesinAliasSourceRow[] = [
   { area: "RING_3", jobdesc: "STRAIGHTENING", namaMc: "PELURUSAN" },
   { area: "RING_3", jobdesc: "WELDING", namaMc: "WELDING" },
 
-  // ── SE ───────────────────────────────────────────────────────────────────
   { area: "SE", jobdesc: "ASSY MACHINE", namaMc: "ASSEMBLING" },
   { area: "SE", jobdesc: "ASSY MANUAL", namaMc: "ASSEMBLING" },
   { area: "SE", jobdesc: "CLEANING", namaMc: "CLEANING" },

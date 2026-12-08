@@ -10,7 +10,6 @@ import { prisma } from "@/lib/prisma";
 import { moduleDelegate } from "@/lib/prisma-delegates";
 import { rankOperators, type TopEfficiencyOperator } from "@/lib/lhp/efficiency-rank";
 
-/** Label tampilan modul pada daftar aktivitas terbaru. */
 const ACTIVITY_LABELS: Record<ModuleKey, string> = {
   ring1: "Ring 1",
   ring2: "Ring 2",
@@ -185,8 +184,6 @@ async function queryRecentActivities(
       const range = jakartaDayRange(params.dateFrom, params.dateTo);
       if (range) where.createdAt = range;
 
-      // Prisma melarang `select` dan `include` bersamaan, jadi relasi operator
-      // dimasukkan langsung ke dalam `select`.
       const select: Record<string, unknown> = {
         id: true,
         soNo: true,
@@ -233,12 +230,11 @@ async function queryRecentActivities(
     .slice(0, 15);
 }
 
-/** Menghimpun seluruh statistik, peringkat operator, dan aktivitas terbaru untuk dashboard. */
 export async function buildDashboardStats(params: {
   dateFrom?: string;
   dateTo?: string;
   module?: ModuleCode;
-  /** Apakah pemanggil berhak membaca metrik efisiensi LHP (Ring/SE). */
+
   canReadEfficiency: boolean;
 }): Promise<DashboardStats> {
   const selectedKeys: ModuleKey[] = params.module
@@ -278,8 +274,6 @@ export async function buildDashboardStats(params: {
     breakdown.maintenanceE +
     breakdown.checkingF;
 
-  // Untuk foreman yang di-scope ke satu modul, hanya hitung modul tersebut agar
-  // jumlah entri area lain tidak bocor.
   const moduleCounts: Record<string, number> = {};
   const countKeys: ModuleKey[] = params.module ? selectedKeys : MODULE_ORDER;
   const counts = await Promise.all(
@@ -298,8 +292,6 @@ export async function buildDashboardStats(params: {
     queryRecentActivities(params, selectedKeys),
   ]);
 
-  // Efisiensi hanya berlaku untuk area LHP (Ring/SE). Tanpa `lhp:read` atau jika
-  // master kode bermasalah, panel ini dibiarkan kosong agar dashboard tidak 500.
   let topEfficiencyData: TopEfficiencyOperator[] = [];
   if (params.canReadEfficiency) {
     try {

@@ -19,7 +19,6 @@ const pickNumber =
     return raw === null || raw === undefined ? null : Number(raw);
   };
 
-/** Urutan kolom standar laporan OEE pabrik: No., Machine, A–F, waktu, kuantitas, G/H, rasio. */
 export const OEE_COLUMNS: OeeColumn[] = [
   { header: "A", numeric: true, minWidthClass: "min-w-14", value: pickNumber("a") },
   { header: "B", numeric: true, minWidthClass: "min-w-14", value: pickNumber("b") },

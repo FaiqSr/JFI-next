@@ -1,8 +1,3 @@
-/**
- * Lazy boot sequence. Next.js has no single "listen" hook, so migrations are
- * triggered on the first API request (and reused thereafter via a shared promise).
- * Build-time evaluation (no DB env) is skipped so `next build` still succeeds.
- */
 import { runMigrations } from "./migrate";
 import { hasDatabaseEnv } from "./env";
 

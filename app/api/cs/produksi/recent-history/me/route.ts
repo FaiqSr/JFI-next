@@ -21,7 +21,6 @@ interface RecentHistoryItem {
   createdAt: string | null;
 }
 
-/** GET /api/cs/produksi/recent-history/me  (authenticate only) */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);
@@ -41,7 +40,7 @@ export const GET = withApi(
         dateFrom: filter.from,
         dateTo: filter.to,
         page: 1,
-        // A generous window per module; final pagination happens after the merge.
+
         pageSize: 1000,
       });
       for (const row of rows) {

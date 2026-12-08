@@ -6,18 +6,14 @@ interface FormCardProps {
   title: string;
   children: ReactNode;
   action?: ReactNode;
-  /** Optional 1-based step number rendered as a badge before the title. */
+
   step?: number;
-  /** Small uppercase label displayed above the title. */
+
   eyebrow?: string;
-  /** One-line explanation of what goes in this section. */
+
   hint?: string;
 }
 
-/**
- * Section card for the entry worksheet: an optional numbered step, an eyebrow,
- * the title and a short hint, over a responsive 2-column field grid.
- */
 export function FormCard({ title, children, action, step, eyebrow, hint }: FormCardProps) {
   return (
     <section className="card">

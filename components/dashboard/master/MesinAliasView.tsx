@@ -22,7 +22,6 @@ import {
 
 const PAGE_SIZE = 25;
 
-/** Master mesin alias (Tabel Job Desc) CRUD. */
 export function MesinAliasView() {
   const { user } = useSession();
   const allowedLhpAreas = useMemo<LhpArea[]>(() => {

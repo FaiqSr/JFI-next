@@ -15,7 +15,6 @@ interface SelectFieldProps {
   disabled?: boolean;
 }
 
-/** Dropdown; `NONE_OPTION` is expected as the first option. */
 export function SelectField({
   label,
   value,

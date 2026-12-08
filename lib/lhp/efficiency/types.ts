@@ -39,11 +39,11 @@ export interface FlatRow {
   productionMinutes: number;
   quantity: number;
   reject: number;
-  /** Kolom H — hanya dimiliki DJG (`rework`); seluruh area LHP bernilai 0. */
+
   rework: number;
-  /** Nomor shift (1/2/3), atau null jika tidak tercatat. */
+
   shift: number | null;
-  /** ST + margin (menit/unit) dari master KODE, null jika belum terpetakan. */
+
   stMargin: number | null;
   productivity: number;
   efficiency: number;
@@ -61,7 +61,7 @@ export interface Totals {
   productionMinutes: number;
   quantity: number;
   reject: number;
-  /** Kolom H — hanya ada pada schema DJG; bernilai 0 untuk area LHP. */
+
   rework: number;
   recondition: number;
   productivity: number | null;

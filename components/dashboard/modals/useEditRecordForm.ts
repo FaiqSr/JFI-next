@@ -34,17 +34,12 @@ function isBlank(value: unknown): boolean {
   return value === undefined || value === null || String(value).trim() === "";
 }
 
-/** Memotong waktu tersimpan ("HH:MM:SS" / "HH.MM" / "H:MM") menjadi "HH:MM". */
 function toTimeInput(value: unknown): string {
   if (value === undefined || value === null) return "";
   const match = /^(\d{1,2})[.:](\d{2})/.exec(String(value).trim());
   return match ? `${match[1].padStart(2, "0")}:${match[2]}` : String(value);
 }
 
-/**
- * Mengelola state, aturan catatan wajib (`NONE_OPTION`), dan normalisasi payload
- * untuk modal edit record produksi.
- */
 export function useEditRecordForm({
   open,
   module,
@@ -183,7 +178,7 @@ export function useEditRecordForm({
         const text = toHHMM(String(raw ?? ""));
         normalized[field.key] = text === "" ? null : text;
       } else if (field.key === "shift") {
-        // Shift divalidasi `z.number()` di server meskipun dirender sebagai select.
+
         normalized[field.key] = isBlank(raw) ? null : Number(raw);
       } else if (field.kind === "select" || field.kind === "note" || field.nullable) {
         const text = String(raw ?? "").trim();
@@ -193,8 +188,6 @@ export function useEditRecordForm({
       }
     }
 
-    // Kirim seluruh set field agar aturan lintas-field di server tetap tervalidasi
-    // meskipun pengguna menyimpan tanpa mengubah kolom tertentu.
     onSave(toPayload(module, normalized));
   }
 

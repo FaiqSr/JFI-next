@@ -11,7 +11,6 @@ interface TimeTrackerProps {
   endError?: string;
 }
 
-/** START/STOP capture: stage `start` -> START, `stop` -> STOP, `end` -> done. */
 export function TimeTracker({
   timeStart,
   timeEnd,

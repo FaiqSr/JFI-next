@@ -6,7 +6,6 @@ import { directoryQuerySchema } from "@/lib/validation/auth.schema";
 import type { DirectoryUser } from "@/lib/auth/auth-dto";
 import * as repo from "@/lib/auth/auth.repo";
 
-/** GET /api/auth/user/directory  (users:read) — pageSize default 100 */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);

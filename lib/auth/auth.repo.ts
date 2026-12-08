@@ -1,7 +1,3 @@
-/**
- * Barrel akses data Prisma untuk tabel auth (users, roles, permissions).
- * Mempertahankan nama ekspor tunggal agar seluruh route dan mock unit test tetap kompatibel.
- */
 export type {
   RoleRow,
   UserRow,

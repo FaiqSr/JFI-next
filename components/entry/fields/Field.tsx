@@ -11,14 +11,13 @@ interface FieldProps {
   hint?: string;
   placeholder?: string;
   fullWidth?: boolean;
-  /** Locks the input: the value comes from the session and cannot be edited. */
+
   readOnly?: boolean;
-  /** Small muted helper shown under a read-only field. */
+
   note?: string;
   suggestions?: string[];
 }
 
-/** Text input with an optional ARIA combobox autocomplete (used for Size). */
 export function Field({
   label,
   value,

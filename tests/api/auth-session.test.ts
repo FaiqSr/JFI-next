@@ -28,8 +28,10 @@ import * as repo from "@/lib/auth/auth.repo";
 import * as jwt from "@/lib/auth/jwt";
 import * as password from "@/lib/auth/password";
 import { POST as loginPost } from "@/app/api/auth/user/login/route";
+import { POST as logoutPost } from "@/app/api/auth/user/logout/route";
 import { GET as nowGet, PATCH as nowPatch, DELETE as nowDelete } from "@/app/api/auth/user/now/route";
 import { POST as refreshPost } from "@/app/api/auth/user/now/refresh/route";
+import { ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME } from "@/lib/auth/cookies";
 import { makeRequest } from "../helpers/request";
 import { makeUser, tokenFor } from "../helpers/auth";
 import { expectAuthError, expectAuthOk } from "../helpers/envelope";
@@ -177,5 +179,59 @@ describe("POST /api/auth/user/now/refresh", () => {
     const body = await expectAuthOk<{ accessToken: string }>(res, 200);
     expect(typeof body.data.accessToken).toBe("string");
     expect(body.data.accessToken.length).toBeGreaterThan(0);
+  });
+
+  it("200 using HTTP-only refresh cookie when body is empty", async () => {
+    vi.mocked(jwt.verifyRefreshToken).mockReturnValue({ sub: "7" } as never);
+    vi.mocked(repo.findUserById).mockResolvedValue(userRow({ id: 7 }) as never);
+
+    const res = await refreshPost(
+      makeRequest("/api/auth/user/now/refresh", {
+        method: "POST",
+        headers: { cookie: `${REFRESH_COOKIE_NAME}=cookie.refresh` },
+      }),
+    );
+
+    const body = await expectAuthOk<{ accessToken: string }>(res, 200);
+    expect(body.data.accessToken.length).toBeGreaterThan(0);
+    expect(res.headers.get("set-cookie")).toContain(`${ACCESS_COOKIE_NAME}=`);
+  });
+});
+
+describe("HTTP-only cookie session", () => {
+  it("login sets HttpOnly access and refresh cookies", async () => {
+    vi.mocked(repo.findUserByUsername).mockResolvedValue(userRow({ id: 7 }) as never);
+    vi.mocked(password.verifyPassword).mockResolvedValue(true);
+
+    const res = await loginPost(
+      makeRequest("/api/auth/user/login", { method: "POST", body: { username: "admin", password: "admin12345" } }),
+    );
+    await expectAuthOk(res, 200);
+    const setCookie = res.headers.get("set-cookie") ?? "";
+    expect(setCookie).toContain(`${ACCESS_COOKIE_NAME}=`);
+    expect(setCookie).toContain(`${REFRESH_COOKIE_NAME}=`);
+    expect(setCookie).toContain("HttpOnly");
+  });
+
+  it("GET /api/auth/user/now authenticates via access cookie", async () => {
+    vi.mocked(repo.findUserById).mockResolvedValue(userRow({ id: 7 }) as never);
+    const token = tokenFor(makeUser({ id: 7 }));
+
+    const res = await nowGet(
+      makeRequest("/api/auth/user/now", {
+        headers: { cookie: `${ACCESS_COOKIE_NAME}=${token}` },
+      }),
+    );
+    const body = await expectAuthOk<{ id: number }>(res, 200);
+    expect(body.data.id).toBe(7);
+  });
+
+  it("POST /api/auth/user/logout clears both cookies", async () => {
+    const res = await logoutPost(makeRequest("/api/auth/user/logout", { method: "POST" }));
+    await expectAuthOk(res, 200);
+    const setCookie = res.headers.get("set-cookie") ?? "";
+    expect(setCookie).toContain(`${ACCESS_COOKIE_NAME}=;`);
+    expect(setCookie).toContain(`${REFRESH_COOKIE_NAME}=;`);
+    expect(setCookie).toContain("Max-Age=0");
   });
 });

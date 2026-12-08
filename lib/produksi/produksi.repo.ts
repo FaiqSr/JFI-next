@@ -5,15 +5,6 @@ import { jakartaDayRange } from "../timezone";
 import { prisma } from "../prisma";
 import { moduleDelegate, toPrismaData } from "../prisma-delegates";
 
-/**
- * Production entry repository.
- *
- * Column names are always derived from the module config (literals), never from
- * user input. Each module maps its snake_case DB columns to the camelCase wire
- * shape the dashboards/entry clients expect.
- */
-
-/** camelCase field -> snake_case column for the *input* payload. */
 const FIELD_TO_COLUMN: Record<string, string> = {
   jobDescription: "job_description",
   notedJobdesc: "noted_jobdesc",
@@ -52,21 +43,10 @@ const FIELD_TO_COLUMN: Record<string, string> = {
   type2: "type_2",
 };
 
-/**
- * Prisma model field -> camelCase wire key used in responses.
- *
- * Prisma returns model field names (camelCase), not physical column names, so
- * this maps those to the wire contract. Note the acronym exceptions: Prisma's
- * `finishGoodFg` must surface as `finishGoodFG`, which the legacy clients expect.
- */
 const PRISMA_FIELD_TO_WIRE: Record<string, string> = {
   finishGoodFg: "finishGoodFG",
 };
 
-/**
- * Wire keys that must be rendered as `HH:MM` from a `TIME` column.
- * Prisma returns these as `Date` (epoch-anchored), mysql2 returned strings.
- */
 const TIME_WIRE_KEYS = new Set(["timeStart", "timeEnd"]);
 
 function fieldToWire(field: string): string {
@@ -76,18 +56,10 @@ function fieldToWire(field: string): string {
 export interface EntryRow extends Record<string, unknown> {
   id: number;
   operator_id?: number | null;
-  /** Present when the row was read through the operator relation. */
+
   operatorFullName?: string | null;
 }
 
-/**
- * Converts a validated payload into DB column values plus the operator id.
- * The name is NOT stored — it is read from `users.full_name` via the
- * `operator_id` relation.
- *
- * Keys stay snake_case here; `toPrismaData` converts them to model fields at the
- * write boundary.
- */
 export function payloadToColumns(
   payload: Record<string, unknown>,
   identity: { operatorId: number },
@@ -104,12 +76,6 @@ export function payloadToColumns(
   return out;
 }
 
-/**
- * Normalises a Prisma row into the camelCase wire shape.
- *
- * Prisma returns JS-native values (`Date`, `Decimal`, `boolean`) where mysql2
- * returned strings/numbers, so the conversions happen here.
- */
 export function toWire(row: Record<string, unknown>): EntryRow {
   const out: Record<string, unknown> = {};
   for (const [field, value] of Object.entries(row)) {
@@ -121,8 +87,7 @@ export function toWire(row: Record<string, unknown>): EntryRow {
     } else if (field === "operatorId") {
       out.operatorId = value === null || value === undefined ? null : Number(value);
     } else if (field === "operator_full_name") {
-      // From the `users` relation — surfaced as `operatorFullName`, never as a
-      // wire field of its own (the service folds it into `namaOperator`).
+
       out.operatorFullName = value ?? null;
     } else {
       out[wireKey] = value;
@@ -131,7 +96,6 @@ export function toWire(row: Record<string, unknown>): EntryRow {
   return out as EntryRow;
 }
 
-/** Flattens a Prisma row's included `operator` relation into `operator_full_name`. */
 function flattenOperator(row: Record<string, unknown>): Record<string, unknown> {
   const source = row as Record<string, unknown> & { operator?: { fullName?: string } | null };
   const rest: Record<string, unknown> = { ...source };
@@ -170,14 +134,6 @@ export interface ListParams {
   pageSize: number;
 }
 
-/**
- * Builds a Prisma `where` for the list/search endpoints.
- *
- * The operator name lives only on `users` (via the `operator_id` relation), so it
- * is searched through the relation rather than a stored snapshot column.
- * Date filters use a [start, next-day) range instead of SQL `DATE()` so the
- * `created_at` index stays usable.
- */
 function listWhere(
   module: ModuleConfig,
   params: ListParams,
@@ -253,7 +209,6 @@ export async function deleteEntry(module: ModuleConfig, id: number): Promise<num
   return res.count;
 }
 
-/** Section A–F + output columns, present on most modules. */
 export const STOP_COLUMNS = [
   "ganti_order_a",
   "repair_b",

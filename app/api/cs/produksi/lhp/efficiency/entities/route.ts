@@ -10,7 +10,6 @@ import {
   totalsToMetrics,
 } from "@/lib/lhp/efficiency-report";
 
-/** GET /api/cs/produksi/lhp/efficiency/entities  (lhp:read + area scope, heavy) */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);

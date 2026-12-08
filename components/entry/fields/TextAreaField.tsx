@@ -12,7 +12,6 @@ interface TextAreaFieldProps {
   rows?: number;
 }
 
-/** Note/textarea field (defaults to 2 rows). */
 export function TextAreaField({
   label,
   value,

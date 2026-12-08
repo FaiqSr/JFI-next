@@ -103,7 +103,6 @@ function initialRingState(): RingFormState {
   };
 }
 
-/** Mengelola draft, opsi master, validasi, dan pengiriman form produksi Ring 1–3. */
 export function useRingForm(variant: RingVariant) {
   const config = RING_VARIANT_CONFIG[variant];
   const router = useRouter();

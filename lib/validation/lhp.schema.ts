@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { LHP_AREAS } from "../constants";
 
-/** LHP queries — strict: unknown fields are rejected. */
-
 export const NORMAL_SCHEMA = z
   .object({
     area: z.enum(LHP_AREAS, { message: "area: Required" }),
@@ -31,7 +29,6 @@ export const MASTER_CATALOG_SCHEMA = z
   })
   .strict();
 
-/** OEE rekap: periode bulanan (`month`) atau rentang tanggal + area LHP (`area=ALL` = semua area). */
 export const OEE_SCHEMA = z
   .object({
     area: z.enum([...LHP_AREAS, "ALL"], { message: "area: Required" }),

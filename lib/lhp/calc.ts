@@ -1,14 +1,5 @@
 import { ST_MARGIN_DIVISOR } from "../constants";
 
-/**
- * LHP metrics — ported from csServices `lib/lhp/calc.ts`.
- *
- * IMPORTANT: `jamProduksi` stays in MINUTES (deliberate, matches the factory
- * template). `jamKerja` is in hours. Every division is guarded to return 0
- * instead of NaN/Infinity; `null` only when the input makes the metric
- * meaningless (e.g. `stMargin` without `st`).
- */
-
 export interface LhpMetricInput {
   timeStart: string | null | undefined;
   timeEnd: string | null | undefined;
@@ -33,7 +24,6 @@ export interface LhpMetrics {
   eff: number;
 }
 
-/** Minutes between two `HH:MM`/`HH:MM:SS` values; wraps past midnight. */
 export function workMinutes(
   start: string | null | undefined,
   end: string | null | undefined,
@@ -70,7 +60,6 @@ export function computeLhpMetrics(input: LhpMetricInput): LhpMetrics {
   const menit = workMinutes(input.timeStart, input.timeEnd);
   const jamKerja = menit / 60;
 
-  // Finish Good is deliberately NOT part of totalStop.
   const totalStop =
     num(input.gantiOrderA) +
     num(input.repairB) +
@@ -80,8 +69,7 @@ export function computeLhpMetrics(input: LhpMetricInput): LhpMetrics {
     num(input.checkingF);
 
   const jamProduksi = menit - totalStop;
-  // ST / ST+Margin is reported to 3 decimals, and productivity is derived from
-  // that same 3-decimal figure so the screen stays internally consistent.
+
   const stMargin =
     input.st === null || input.st === undefined ? null : round3(input.st / ST_MARGIN_DIVISOR);
 

@@ -7,10 +7,6 @@ export function b64url(value: string): string {
   return Buffer.from(value, "utf8").toString("base64url");
 }
 
-/**
- * Normalisasi identitas untuk kunci base64url: NFKC, rapikan spasi berulang,
- * trim, dan lowercase agar variasi penulisan nama tidak dihitung ganda.
- */
 export function identityNorm(value: string): string {
   return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 }
@@ -51,7 +47,6 @@ function clampInt(raw: string | null, min: number, max: number, fallback: number
   return Math.min(max, Math.max(min, parsed));
 }
 
-/** Memvalidasi query laporan efisiensi dan melempar `AppError(400)` jika tidak sesuai kontrak. */
 export function parseEfficiencyQuery(
   searchParams: URLSearchParams,
   view: EfficiencyView,
@@ -117,7 +112,6 @@ export function parseEfficiencyQuery(
   };
 }
 
-/** Mengubah parameter `month` menjadi rentang tanggal awal-akhir bulan, atau memakai tanggal eksplisit. */
 export function resolvePeriod(query: EfficiencyQuery): { from?: string; to?: string } {
   if (query.month) {
     const [year, month] = query.month.split("-").map(Number);

@@ -4,10 +4,6 @@ import { authenticate, requirePermission } from "@/lib/auth/guard";
 import { PERMISSIONS, LHP_AREAS, type LhpArea } from "@/lib/constants";
 import * as repo from "@/lib/lhp/lhp-master.repo";
 
-/**
- * GET /api/cs/produksi/lhp/master/jobdesc-options
- * (production:entry:access or dashboard:access, deliberately NO area scoping)
- */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);

@@ -17,10 +17,6 @@ const DEFAULT_OPTIONS: Option[] = [
   { label: "Shift 2", value: "2" },
 ];
 
-/**
- * Selectable shift chips (segmented buttons), matching the mobile app. Pressing
- * the active chip clears the selection.
- */
 export function ShiftSelector({
   label = "Shift",
   value,

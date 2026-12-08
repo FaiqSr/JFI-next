@@ -1,18 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 
 const DEFAULT_SUBTITLE =
   "Fill in the required information, product details, and production quantities.";
 
-/**
- * Worksheet page header.
- *
- * Establishes the top of the entry hierarchy: a small logo + `Work Sheet`
- * eyebrow, the worksheet title (serif), and an operator/account line. The
- * optional `action` slot renders on the right (e.g. a "back to menu" link).
- */
 export function PageHeader({
   title,
   subtitle = DEFAULT_SUBTITLE,
@@ -23,7 +17,6 @@ export function PageHeader({
   title: string;
   subtitle?: string;
   eyebrow?: string;
-  /** Operator identity line, e.g. `full_name · username`. */
   user?: string;
   action?: ReactNode;
 }) {
@@ -36,11 +29,13 @@ export function PageHeader({
             aria-label="Kembali ke menu worksheet"
             className="shrink-0 transition active:scale-95"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src="/assets/jfi-logo.png"
               alt="Logo JEIL FAJAR INDONESIA"
+              width={44}
+              height={44}
               className="size-11 object-contain"
+              priority
             />
           </Link>
           <div className="min-w-0">
@@ -66,12 +61,17 @@ export function PageHeader({
   );
 }
 
-/** JFI roundel used on the landing and login screens. */
 export function EntryLogo({ size = 200 }: { size?: number }) {
   return (
     <div className="flex items-center justify-center" style={{ height: size, width: size }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/assets/jfi-logo.png" alt="Logo JEIL FAJAR INDONESIA" className="h-full w-full object-contain" />
+      <Image
+        src="/assets/jfi-logo.png"
+        alt="Logo JEIL FAJAR INDONESIA"
+        width={size}
+        height={size}
+        className="h-full w-full object-contain"
+        priority
+      />
     </div>
   );
 }

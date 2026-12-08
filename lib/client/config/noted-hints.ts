@@ -2,17 +2,12 @@
 
 import { NONE_OPTION } from "@/lib/constants";
 
-/**
- * "Tidak Ada Pilihan" companion-note rules — ported from entry `lib/notedHints.ts`.
- * Each rule maps a select field to the note field it forces.
- */
-
 export interface NotedRule {
-  /** The select field whose NONE value forces the note. */
+
   field: string;
-  /** The note field that becomes required + hinted. */
+
   noteField: string;
-  /** Short hint text shown under the note field. */
+
   hint: string;
 }
 
@@ -63,7 +58,6 @@ export const NOTED_RULES = {
   gnm: gnmNotedHints,
 } as const;
 
-/** Returns the active note rules for the current form state. */
 export function activeNotedRules(
   rules: NotedRule[],
   state: Record<string, unknown>,
@@ -71,7 +65,6 @@ export function activeNotedRules(
   return rules.filter((r) => isNoneValue(state[r.field] as string | null | undefined));
 }
 
-/** The set of note fields currently required. */
 export function requiredNoteFields(
   rules: NotedRule[],
   state: Record<string, unknown>,

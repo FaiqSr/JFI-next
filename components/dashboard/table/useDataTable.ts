@@ -6,10 +6,6 @@ import { getQuickDateRange, type DateQuickPreset } from "@/lib/client/format/dat
 import type { Pagination } from "@/lib/client/types";
 import type { DataTableColumn, DataTableProps } from "./types";
 
-/**
- * Mengelola state filter, debounce pencarian, fetch server, pengurutan sisi client,
- * dan ekspor Excel untuk komponen `DataTable`.
- */
 export function useDataTable<T extends Record<string, unknown>>({
   columns,
   server,
@@ -43,7 +39,6 @@ export function useDataTable<T extends Record<string, unknown>>({
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
-  // Debounce input pencarian 300ms sebelum memicu fetch ulang.
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setSearch(searchInput);

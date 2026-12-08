@@ -1,21 +1,6 @@
 import { LHP_SUMMARY_CAP, OEE_LOADING_MINUTES, OEE_TARGET } from "../constants";
 import type { FlatRow } from "./efficiency";
 
-/**
- * OEE (Overall Equipment Effectiveness) derivation — pure utility.
- *
- * Every figure is derived from the same `FlatRow` set the efficiency report
- * uses, so the OEE screen and the efficiency screen can never disagree about
- * the underlying A–F minutes, production minutes, or quantity.
- *
- * Units are MINUTES throughout (matching the legacy factory template):
- * - Operating Time  = production minutes (start–stop minus A–F)
- * - Loading Time    = 455 mnt per recorded shift − preventive minutes (kolom E)
- * - Standard Cycle Time = `st`, the master capacity in minutes per unit
- *
- * All divisions are guarded: a zero denominator yields 0 (never NaN/Infinity).
- */
-
 export interface OeeTotals {
   a: number;
   b: number;
@@ -23,23 +8,23 @@ export interface OeeTotals {
   d: number;
   e: number;
   f: number;
-  /** Total Breakdown/Setup — A+B+C+D+E+F, in minutes. */
+
   totalStop: number;
-  /** Waktu kerja yang tercatat (start–stop), in minutes. */
+
   workMinutes: number;
-  /** Waktu tersedia = menit per shift × shift unik − preventive (E). */
+
   loadingTime: number;
-  /** Jam produksi (operating time), in minutes. */
+
   operatingTime: number;
-  /** Rata-rata standard cycle time (menit/unit), null bila seluruh baris tanpa ST. */
+
   standardCycleTime: number | null;
-  /** Hasil produksi. */
+
   qtyProceed: number;
-  /** G — reject. */
+
   reject: number;
-  /** H — rework (hanya tersedia pada modul DJG; 0 untuk area LHP). */
+
   rework: number;
-  /** Total scrap/rework/startup loss = G + H. */
+
   totalScrap: number;
   productivity: number;
   availability: number;
@@ -79,7 +64,6 @@ function num(value: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-/** Rata-rata proporsional: Σ(st × qty) / Σ(qty). */
 function weightedCycle(stWeighted: number, stQty: number): number | null {
   if (stQty <= 0) return null;
   const value = stWeighted / stQty;
@@ -92,7 +76,6 @@ function ratio(numerator: number, denominator: number): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-/** Accumulates one flat row into a group (in place). */
 export function addToGroup(group: OeeGroup, row: FlatRow): void {
   group.a += num(row.a);
   group.b += num(row.b);
@@ -111,13 +94,12 @@ export function addToGroup(group: OeeGroup, row: FlatRow): void {
     group.stWeighted += cycle * row.quantity;
     group.stQty += row.quantity;
   }
-  // Retained for reporting; planned time uses recorded duration.
+
   const date = row.date ?? "";
   const shift = row.shift;
   if (date && shift !== null && shift !== undefined) group.shiftKeys.add(`${date}#${shift}`);
 }
 
-/** Empty group accumulator. */
 export function emptyGroup(): OeeGroup {
   return {
     a: 0, b: 0, c: 0, d: 0, e: 0, f: 0,
@@ -127,11 +109,6 @@ export function emptyGroup(): OeeGroup {
   };
 }
 
-/**
- * Finalises one group into an OEE aggregate.
- *
- * Planned time uses configured available minutes per shift less preventive (E).
- */
 export function finalizeRow(base: {
   machineKey: string;
   machine: string;
@@ -181,10 +158,9 @@ export function finalizeRow(base: {
   };
 }
 
-/** Groups flat rows by machine and finalises one OEE row per machine. */
 export function aggregateOee(rows: FlatRow[]): OeeRow[] {
   const groups = new Map<string, { machine: string; group: OeeGroup; count: number }>();
-  // Rows without a resolved machine cannot represent equipment OEE.
+
   for (const row of rows) {
     if (row.machineName === null || row.stMargin === null || row.stMargin <= 0) continue;
     const key = row.machineKey || "machine:unknown";
@@ -207,7 +183,6 @@ export function aggregateOee(rows: FlatRow[]): OeeRow[] {
   return out;
 }
 
-/** Aggregate `summary` over the same rows (shift counts summed across machines). */
 export function summarizeOee(rows: FlatRow[]): OeeTotals {
   const group = emptyGroup();
   const measurableRows = rows.filter(
@@ -229,7 +204,6 @@ export function summarizeOee(rows: FlatRow[]): OeeTotals {
   return totals;
 }
 
-/** Number of rows read before the scan cap truncated the source. */
 export const OEE_SCAN_CAP = LHP_SUMMARY_CAP;
 
 export { OEE_LOADING_MINUTES, OEE_TARGET };

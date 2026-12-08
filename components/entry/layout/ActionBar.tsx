@@ -7,10 +7,6 @@ interface ActionBarProps {
   saving?: boolean;
 }
 
-/**
- * Sticky Back / Save / Clear action bar. Pinned to the bottom of the viewport
- * so the primary actions stay reachable on long worksheets.
- */
 export function ActionBar({ onBack, onSave, onClear, saving = false }: ActionBarProps) {
   return (
     <div className="entry-actionbar">

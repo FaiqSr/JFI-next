@@ -17,7 +17,6 @@ import { MetricCard } from "@/components/dashboard/ui/MetricCard";
 import { LhpNormalTable } from "./LhpNormalTable";
 import { useLhpNormalReport } from "./useLhpNormalReport";
 
-/** Laporan LHP Normal: filter area & periode, ringkasan KPI, tabel pabrik, dan ekspor Excel. */
 export function LhpNormalView() {
   const report = useLhpNormalReport();
 

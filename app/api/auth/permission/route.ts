@@ -3,7 +3,6 @@ import { authOk } from "@/lib/http";
 import { authenticate } from "@/lib/auth/guard";
 import * as repo from "@/lib/auth/auth.repo";
 
-/** GET /api/auth/permission  (Bearer) — full permission catalog */
 export const GET = withApi(
   async ({ req }) => {
     authenticate(req);

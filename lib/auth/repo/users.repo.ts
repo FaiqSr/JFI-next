@@ -96,7 +96,6 @@ export async function deleteUser(id: number): Promise<number> {
   return res.count;
 }
 
-/** Mengaktifkan atau menonaktifkan akun pengguna (alur deactivate/reactivate). */
 export async function setUserActive(id: number, isActive: boolean): Promise<void> {
   await prisma.user.update({ where: { id }, data: { isActive } });
 }
@@ -131,7 +130,6 @@ export async function listDirectory(params: {
   };
 }
 
-/** Mengambil pasangan `id -> full_name` seluruh user untuk resolusi nama operator. */
 export async function allUserNames(): Promise<{ id: number; full_name: string }[]> {
   const rows = await prisma.user.findMany({ select: { id: true, fullName: true } });
   return rows.map((r) => ({ id: r.id, full_name: r.fullName }));

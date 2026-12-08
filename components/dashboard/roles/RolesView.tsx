@@ -18,7 +18,6 @@ import { RoleFormModal, RolePermissionsModal, type RoleFormState } from "./RoleM
 const PAGE_SIZE = 20;
 const ADMIN_ROLE = "ADMIN";
 
-/** Manajemen role dan matriks permission. Role `ADMIN` dilindungi dari ubah nama & hapus. */
 export function RolesView() {
   const [rows, setRows] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);

@@ -14,7 +14,6 @@ function requireUserId(searchParams: URLSearchParams): number {
   return id;
 }
 
-/** GET /api/auth/user/permission-overrides?user_id=  (users:manage) */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);
@@ -30,7 +29,6 @@ export const GET = withApi(
   { envelope: "auth" },
 );
 
-/** PUT /api/auth/user/permission-overrides?user_id=  (users:manage) — full replace */
 export const PUT = withApi(
   async ({ req, searchParams, body }) => {
     const user = authenticate(req);
@@ -41,7 +39,6 @@ export const PUT = withApi(
     const target = await repo.findUserById(userId);
     if (!target) throw new AppError("User not found", 404);
 
-    // Deduplicate (last entry wins).
     const dedup = new Map<string, "ALLOW" | "DENY">();
     for (const o of overrides) dedup.set(o.code, o.effect);
 

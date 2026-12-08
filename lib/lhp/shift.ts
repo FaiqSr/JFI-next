@@ -1,10 +1,5 @@
 import { SHIFT_BOUNDARIES } from "../constants";
 
-/**
- * Shift resolution — ported from csServices `lib/lhp/shift.ts`.
- * Boundaries: 07:00–14:59 -> 1, 15:00–22:59 -> 2, 23:00–06:59 -> 3.
- */
-
 export function deriveShift(timeStart: string | null | undefined): number | null {
   if (!timeStart) return null;
   const m = /^(\d{1,2}):(\d{2})/.exec(String(timeStart));

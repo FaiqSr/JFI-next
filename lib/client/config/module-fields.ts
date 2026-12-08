@@ -23,8 +23,6 @@ import {
   SHIFT_SELECT_OPTIONS,
 } from "@/lib/client/config/module-options";
 
-/** Field metadata per module for the detail/edit modals (dashboard area). */
-
 export type FieldKind = "text" | "number" | "time" | "note" | "select";
 
 export interface ModuleField {
@@ -33,15 +31,15 @@ export interface ModuleField {
   kind: FieldKind;
   section: "identity" | "material" | "time" | "downtime" | "result" | "note";
   readOnly?: boolean;
-  /** Dropdown choices for `kind: "select"`. */
+
   options?: Option[];
-  /** Must not be blank before the record can be saved. */
+
   required?: boolean;
-  /** Prepend a blank choice; a blank value is submitted as `null`. */
+
   nullable?: boolean;
-  /** Unit suffix shown inside a numeric input (e.g. `menit`, `pcs`). */
+
   unit?: string;
-  /** Grid span hint for the edit form (defaults to a single column). */
+
   span?: 1 | 2;
 }
 
@@ -158,7 +156,6 @@ export const SECTION_LABELS: Record<ModuleField["section"], string> = {
   note: "Catatan",
 };
 
-/** Section hint shown in the edit modal header strip. */
 export const SECTION_HINTS: Record<ModuleField["section"], string> = {
   identity: "Nomor SO, job description, dan deskripsi pekerjaan.",
   material: "Tipe material, produk, ukuran, dan ketebalan.",
@@ -168,10 +165,8 @@ export const SECTION_HINTS: Record<ModuleField["section"], string> = {
   note: "Keterangan pendukung untuk lembar kerja ini.",
 };
 
-/** Server-owned/derived keys never sent in an update payload. */
 const DROPPED_KEYS = new Set(["id", "createdAt", "operatorId", "namaOperator"]);
 
-/** Builds an update payload from edited fields (identity fields are never sent). */
 export function toPayload(
   module: ProductionModule,
   edits: Record<string, unknown>,
@@ -186,17 +181,10 @@ export function toPayload(
   return payload;
 }
 
-/** Keeps only the fields rendered for a module (detail view). */
 export function moduleFields(module: ProductionModule): ModuleField[] {
   return MODULE_FIELDS[module];
 }
 
-/**
- * Returns a copy of the module's fields with the Job Description options
- * replaced by the live LHP master list for its area. Modules without a master
- * area (DJG/GNM) pass through unchanged. `Tidak Ada Pilihan` is kept first
- * because the modal's note rule depends on it.
- */
 export function moduleFieldsWithJobDesc(
   module: ProductionModule,
   jobDescByArea: Partial<Record<LhpArea, string[]>>,
@@ -214,11 +202,6 @@ export function moduleFieldsWithJobDesc(
   );
 }
 
-/**
- * The LHP master area that owns a module's job-description list.
- * DJG and GNM have no master area, so the job description uses the static list
- * from the shared fallback (same values the entry pages offer).
- */
 export const MODULE_AREA: Record<ProductionModule, LhpArea | null> = {
   "ring-satu": "RING_1",
   "ring-dua": "RING_2",

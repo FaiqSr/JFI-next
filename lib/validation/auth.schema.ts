@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-/** Auth DTOs — ported 1:1 from auth-backend `lib/validation`. */
-
 export const loginSchema = z.object({
   username: z.string().trim().min(1, "username is required"),
   password: z.string().min(1, "password is required"),
@@ -107,7 +105,6 @@ export const setRolePermissionsSchema = z.object({
   permissions: z.array(z.string().trim().min(1).max(100)),
 });
 
-/** Numeric id from query (`id`) with fallback to body. */
 export function extractIdFromRequest(
   searchParams: URLSearchParams,
   body: unknown,
@@ -124,7 +121,6 @@ export function extractIdFromRequest(
   return null;
 }
 
-/** Numeric `user_id` from query only (legacy behaviour). */
 export function extractUserIdFromRequest(searchParams: URLSearchParams): number | null {
   const raw = searchParams.get("user_id");
   if (!raw) return null;

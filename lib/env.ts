@@ -1,10 +1,5 @@
 import { z } from "zod";
 
-/**
- * Environment configuration, validated once with zod.
- * See spek/backend.md §3 for the full table of variables.
- */
-
 const boolish = z
   .union([z.string(), z.boolean(), z.number()])
   .transform((v) => {
@@ -33,8 +28,6 @@ const str = (fallback = "") =>
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 
-  // Neon/Postgres connection string. Required for any DB access; the app lazily
-  // validates env so `next build` (which may run without a DB) still succeeds.
   DATABASE_URL: z
     .string({ message: "DATABASE_URL is required" })
     .min(1, "DATABASE_URL is required"),
@@ -67,10 +60,6 @@ export type Env = z.infer<typeof envSchema>;
 
 let cached: Env | null = null;
 
-/**
- * Returns validated environment. Values are read from process.env at call time
- * (lazily) so that build-time evaluation without a database still succeeds.
- */
 export function getEnv(): Env {
   if (cached) return cached;
 
@@ -104,7 +93,6 @@ export function getEnv(): Env {
   return cached;
 }
 
-/** True when the app is configured enough to talk to Postgres (used to skip migrate during build). */
 export function hasDatabaseEnv(): boolean {
   return Boolean(process.env.DATABASE_URL) && Boolean(process.env.JWT_ACCESS_SECRET);
 }

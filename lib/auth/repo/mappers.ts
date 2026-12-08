@@ -47,10 +47,6 @@ export interface DirectoryRow {
   is_active: number;
 }
 
-/**
- * Memetakan record user Prisma (dengan relasi `role`) ke format wire snake_case.
- * `is_active` dipertahankan bertipe angka 0/1 sesuai kontrak API auth.
- */
 export function toUserRow(user: {
   id: number;
   username: string;

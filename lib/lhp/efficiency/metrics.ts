@@ -54,15 +54,10 @@ export function emptyTotals(): Totals {
 
 function sumInto(target: Totals, row: FlatRow): void {
   for (const key of AGG_KEYS) target[key] += row[key];
-  // `recondition` menjaga alias legacy untuk total reject pada ringkasan.
+
   target.recondition += row.rework;
 }
 
-/**
- * Mengelompokkan baris per tanggal, menghitung metrik harian, lalu menggabungkan totalnya.
- * `productivity` & `efficiency` adalah rata-rata harian, sedangkan `timeEfficiency`
- * dan `capacity` dihitung ulang dari angka total agregasi.
- */
 export function periodMetrics(rows: FlatRow[]): Totals {
   const byDate = new Map<string, FlatRow[]>();
   for (const row of rows) {

@@ -2,13 +2,6 @@ import jwt from "jsonwebtoken";
 import type { SignOptions } from "jsonwebtoken";
 import { getEnv } from "../env";
 
-/**
- * JWT HS256 access + refresh tokens.
- *
- * Access claims: `{ sub, username, role_id, role_name, permissions[] }` (15m).
- * Refresh claims: `{ sub }` (7d). Stateless — no rotation/revocation.
- */
-
 export interface AccessTokenPayload {
   sub: string;
   username: string;
@@ -53,10 +46,6 @@ export function signRefreshToken(userId: number): string {
   } as SignOptions);
 }
 
-/**
- * Verifies an access token. Returns null on any failure.
- * Tolerates legacy tokens (claim `role`, no `permissions`).
- */
 export function verifyAccessToken(token: string): AccessTokenPayload | null {
   try {
     const env = getEnv();

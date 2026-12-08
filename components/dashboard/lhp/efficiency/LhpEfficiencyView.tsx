@@ -9,7 +9,6 @@ import { EfficiencyFilters } from "./EfficiencyFilters";
 import { EfficiencyTable } from "./EfficiencyTable";
 import { useEfficiencyReport } from "./useEfficiencyReport";
 
-/** Laporan efisiensi / rekap LHP: filter periode, tabel metrik, drill-down harian, dan ekspor Excel. */
 export function LhpEfficiencyView({
   entity,
   recap = false,

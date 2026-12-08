@@ -1,4 +1,3 @@
-/** Tipe data wire sisi client (produksi = camelCase, auth = snake_case). */
 export type {
   AuthEnvelope,
   AuthUser,

@@ -11,7 +11,6 @@ import { MODULE_CODES, PERMISSIONS, type ModuleCode } from "@/lib/constants";
 import { parseDateFilter } from "@/lib/utils";
 import { buildDashboardStats } from "@/lib/produksi/dashboard-stats.repo";
 
-/** GET /api/cs/produksi/dashboard/stats  (dashboard:access) */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);
@@ -22,8 +21,6 @@ export const GET = withApi(
       return csError(`module must be one of: ${MODULE_CODES.join(", ")}`, 400);
     }
 
-    // Pemanggil dengan area rule di-scope ke area yang diizinkan:
-    // pemanggil 1 area dikunci ke area tersebut; multi-area boleh memilih asal punya rule.
     let moduleFilter: ModuleCode | undefined = moduleParam as ModuleCode | undefined;
     const pinned = scopedArea(user);
     if (pinned) {

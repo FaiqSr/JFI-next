@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, LayoutDashboard, LogOut, UserRound, X } from "lucide-react";
@@ -59,7 +60,6 @@ function SidebarItem({
   );
 }
 
-/** Navigasi samping dashboard dengan kategori collapsible dan izin berbasis rule. */
 export function Sidebar({
   onNavigate,
   mobileOpen = true,
@@ -76,7 +76,6 @@ export function Sidebar({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Tutup menu akun saat klik di luar area menu atau menekan Escape.
   useEffect(() => {
     if (!menuOpen) return;
     function onPointerDown(e: MouseEvent) {
@@ -111,11 +110,13 @@ export function Sidebar({
     >
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src="/assets/jfi-logo.png"
             alt="Logo JEIL FAJAR INDONESIA"
+            width={36}
+            height={36}
             className="size-9 shrink-0 object-contain"
+            priority
           />
           <div className="min-w-0">
             <p className="truncate text-sm font-extrabold leading-tight tracking-[-0.01em] text-slate-900">

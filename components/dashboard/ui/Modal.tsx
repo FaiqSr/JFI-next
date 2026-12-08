@@ -71,7 +71,6 @@ export function DialogBackdrop({
   );
 }
 
-/** Shell modal deklaratif untuk form maupun pratinjau detail record. */
 export function Modal({
   open,
   title,
@@ -90,9 +89,9 @@ export function Modal({
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
-  /** Menggantikan blok judul bawaan di header bila diisi. */
+
   header?: ReactNode;
-  /** Elemen tambahan di kanan header (mis. indikator progres kolom wajib). */
+
   headerExtra?: ReactNode;
 }) {
   useEscapeKey(onClose);
@@ -132,7 +131,6 @@ export function Modal({
   );
 }
 
-/** Dialog konfirmasi deklaratif berbasis props terkontrol. */
 export function ConfirmDialog({
   open,
   title,

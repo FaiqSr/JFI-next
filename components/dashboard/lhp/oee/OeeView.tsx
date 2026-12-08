@@ -9,7 +9,6 @@ import { OeeFilters } from "./OeeFilters";
 import { OeeTable } from "./OeeTable";
 import { useOeeReport } from "./useOeeReport";
 
-/** Laporan OEE per mesin: filter periode, KPI ringkas, tabel metrik, dan ekspor Excel. */
 export function OeeView() {
   const oee = useOeeReport();
 

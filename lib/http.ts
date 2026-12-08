@@ -1,14 +1,3 @@
-/**
- * HTTP envelope helpers.
- *
- * Two envelopes coexist (on purpose — do not unify):
- *  - Auth  (`/api/auth/*`)      -> `{ status, data, message? }`
- *  - CS    (`/api/cs/produksi/*`) -> FLAT (`{ data, pagination }`, `{ data }`, `{ message }`)
- *
- * Errors: auth `{ status, message, errors? }`; cs `{ message, errors? }` from
- * controllers, or `{ status, message }` from the global error handler.
- */
-
 export class AppError extends Error {
   status: number;
   errors?: unknown;
@@ -37,7 +26,6 @@ export function buildPagination(page: number, pageSize: number, total: number): 
   };
 }
 
-/** Auth success envelope. */
 export function authOk<T>(data: T, status = 200, message?: string, pagination?: Pagination): Response {
   const body: Record<string, unknown> = { status, data };
   if (message !== undefined) body.message = message;
@@ -45,26 +33,22 @@ export function authOk<T>(data: T, status = 200, message?: string, pagination?: 
   return json(body, status);
 }
 
-/** Auth error envelope. */
 export function authError(message: string, status: number, errors?: unknown): Response {
   const body: Record<string, unknown> = { status, message };
   if (errors !== undefined) body.errors = errors;
   return json(body, status);
 }
 
-/** CS flat success envelope — caller supplies the exact flat shape. */
 export function csOk(body: unknown, status = 200): Response {
   return json(body, status);
 }
 
-/** CS controller error: `{ message, errors? }` (no status key). */
 export function csError(message: string, status: number, errors?: unknown): Response {
   const body: Record<string, unknown> = { message };
   if (errors !== undefined) body.errors = errors;
   return json(body, status);
 }
 
-/** Global error handler shape: `{ status, message }`. */
 export function errorHandlerResponse(message: string, status: number): Response {
   return json({ status, message }, status);
 }
@@ -76,7 +60,6 @@ function json(body: unknown, status: number): Response {
   });
 }
 
-/** Parses a JSON request body, returning `{}` for empty bodies and throwing 400 for malformed JSON. */
 export async function readJsonBody(req: Request): Promise<unknown> {
   const text = await req.text();
   if (!text || text.trim() === "") return {};
@@ -87,12 +70,10 @@ export async function readJsonBody(req: Request): Promise<unknown> {
   }
 }
 
-/** Flattens a zod error into the legacy shape `{ fieldErrors, formErrors }`. */
 export function flattenZodError(error: { flatten: () => unknown }): unknown {
   return error.flatten();
 }
 
-/** Maps a zod error into the CS controller shape: `[{ field, message }]`. */
 export function zodIssuesToErrors(issues: { path: (string | number | symbol)[]; message: string }[]): {
   field: string;
   message: string;

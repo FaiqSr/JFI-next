@@ -10,7 +10,6 @@ import { exportOeeExcel } from "./export-oee";
 
 export type OeePeriodMode = "month" | "range";
 
-/** Mengelola state filter, fetch laporan OEE, pencarian mesin, paginasi, rata-rata, dan ekspor Excel. */
 export function useOeeReport() {
   const scope = useLhpAreaScope();
 

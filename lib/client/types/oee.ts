@@ -1,6 +1,5 @@
 import type { LhpArea } from "./lhp";
 
-/** Agregat OEE per mesin (satuan waktu menit; rasio dalam persen). */
 export interface OeeRow {
   machineKey: string;
   machine: string;
@@ -38,7 +37,7 @@ export interface OeeAverage extends OeeSummary {
 export interface OeeResponse {
   data: OeeRow[];
   summary: OeeSummary;
-  /** Rata-rata sederhana antar mesin; hanya tersedia bila ada mesin terukur. */
+
   average?: OeeAverage | null;
   area?: LhpArea | null;
   period: { dateFrom: string | null; dateTo: string | null; month: string | null; dateBasis: string };

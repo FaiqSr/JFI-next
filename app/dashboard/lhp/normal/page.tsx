@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import { LhpNormalView } from "@/components/dashboard/lhp/normal/LhpNormalView";
 
-export default function LhpNormalPage() {
+export const metadata: Metadata = {
+  title: "LHP Normal",
+};
+
+export default function Page() {
   return <LhpNormalView />;
 }

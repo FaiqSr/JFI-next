@@ -11,7 +11,6 @@ export async function findPermissionByCode(code: string): Promise<PermissionRow 
   return permission ? toPermissionRow(permission) : null;
 }
 
-/** Mengambil daftar kode permission bawaan suatu role. */
 export async function rolePermissionCodes(roleId: number): Promise<string[]> {
   const rows = await prisma.rolePermission.findMany({
     where: { roleId },
@@ -20,7 +19,6 @@ export async function rolePermissionCodes(roleId: number): Promise<string[]> {
   return rows.map((r) => r.permission.code);
 }
 
-/** Mengambil daftar override permission per-user dalam bentuk `{ code, effect }`. */
 export async function userOverrides(userId: number): Promise<{ code: string; effect: string }[]> {
   const rows = await prisma.userPermissionOverride.findMany({
     where: { userId },
@@ -29,7 +27,6 @@ export async function userOverrides(userId: number): Promise<{ code: string; eff
   return rows.map((r) => ({ code: r.permission.code, effect: r.effect }));
 }
 
-/** Mengambil peta seluruh `roleId -> kode permission[]` untuk respons daftar role. */
 export async function rolePermissionMap(): Promise<Map<number, string[]>> {
   const rows = await prisma.rolePermission.findMany({
     select: { roleId: true, permission: { select: { code: true } } },

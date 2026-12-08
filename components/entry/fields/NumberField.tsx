@@ -11,7 +11,6 @@ interface NumberFieldProps {
   fullWidth?: boolean;
 }
 
-/** Numeric input: empty -> null, otherwise `max(0, floor(value))`. */
 export function NumberField({
   label,
   value,

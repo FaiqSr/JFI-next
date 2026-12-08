@@ -1,8 +1,11 @@
-"use client";
-
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
+
+export const metadata: Metadata = {
+  title: "Laporan LHP",
+};
 
 const GROUPS = [
   {
@@ -28,7 +31,6 @@ const GROUPS = [
   },
 ];
 
-/** LHP reports menu. */
 export default function LhpReportsPage() {
   return (
     <div className="flex flex-col gap-5">

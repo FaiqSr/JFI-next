@@ -1,18 +1,17 @@
 import { withApi } from "@/lib/api-wrapper";
 import { AppError, authOk } from "@/lib/http";
 import { loginSchema } from "@/lib/validation/auth.schema";
+import { attachAuthCookies } from "@/lib/auth/cookies";
 import { signAccessToken, signRefreshToken } from "@/lib/auth/jwt";
 import { verifyPassword } from "@/lib/auth/password";
 import { computeEffectivePermissions } from "@/lib/auth/auth-dto";
 import * as repo from "@/lib/auth/auth.repo";
 
-/** POST /api/auth/user/login */
 export const POST = withApi(
-  async ({ body }) => {
+  async ({ req, body }) => {
     const { username, password } = loginSchema.parse(await body());
 
     const user = await repo.findUserByUsername(username);
-    // Generic 401 for missing user, wrong password, or inactive account.
     if (!user || !(await verifyPassword(password, user.password)) || !user.is_active) {
       throw new AppError("Invalid username or password", 401);
     }
@@ -30,7 +29,10 @@ export const POST = withApi(
     });
     const refreshToken = signRefreshToken(user.id);
 
-    return authOk({ accessToken, refreshToken }, 200);
+    return attachAuthCookies(authOk({ accessToken, refreshToken }, 200), req, {
+      accessToken,
+      refreshToken,
+    });
   },
   { envelope: "auth" },
 );

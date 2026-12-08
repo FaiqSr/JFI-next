@@ -22,7 +22,7 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   permission?: string;
-  /** Kunci modul untuk membaca badge jumlah data tersubmit. */
+
   countKey?: ModuleCountKey;
 }
 
@@ -50,7 +50,6 @@ const MODULE_HREF_BY_AREA: Record<ModuleCode, string> = {
   GNM: "/dashboard/gnm",
 };
 
-/** Menyusun daftar kategori menu sidebar berdasarkan permission dan area rule user. */
 export function buildSidebarCategories(user: AuthUser | null): NavCategory[] {
   const canLhp = hasPermission(user, PERM.LHP_READ);
   const canMaster = hasPermission(user, PERM.LHP_MASTER_READ);
@@ -100,7 +99,6 @@ export function buildSidebarCategories(user: AuthUser | null): NavCategory[] {
   return categories.filter((category) => category.items.length > 0);
 }
 
-/** Menghasilkan maksimal 2 huruf inisial dari nama lengkap atau username. */
 export function getUserInitials(user: AuthUser | null): string {
   return (user?.full_name || user?.username || "U")
     .trim()

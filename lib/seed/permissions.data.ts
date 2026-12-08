@@ -1,5 +1,3 @@
-/** Default permissions + role assignments — ported verbatim from auth-backend. */
-
 import { AREA_LABELS_PERMISSION, areaPermissionCodes } from "./areas.data";
 export { AREA_LABELS_PERMISSION };
 
@@ -29,12 +27,10 @@ export const DEFAULT_PERMISSIONS: PermissionSeed[] = [
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   ADMIN: DEFAULT_PERMISSIONS.map((p) => p.code),
   OPERATOR: ["production:entry:access", "production:entry:create"],
-  // Foreman: dashboard entry only. Per-area rules are granted per user via
-  // overrides, so the role itself carries no area access.
+
   FOREMAN: ["dashboard:access"],
 };
 
-/** Permission codes explicitly removed from legacy DBs (allow-list, never live codes). */
 export const ORPHANED_PERMISSION_CODES: string[] = [
   "cs:access",
   "cs:import:upload",

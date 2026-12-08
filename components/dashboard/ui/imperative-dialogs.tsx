@@ -40,7 +40,6 @@ function unmountDialog(root: ReturnType<typeof createRoot>, el: HTMLDivElement) 
   el.remove();
 }
 
-/** Pengganti imperatif `window.confirm` — resolve dengan pilihan pengguna. */
 export function confirmDialog(options: ConfirmDialogOptions): Promise<boolean> {
   return new Promise((resolve) => {
     const { root, el } = mountDialog();
@@ -100,7 +99,6 @@ function ConfirmDialogBody({
   );
 }
 
-/** Pengganti imperatif `window.alert` — resolve saat pengguna menutup dialog. */
 export function alertDialog(options: AlertDialogOptions): Promise<void> {
   return new Promise((resolve) => {
     const { root, el } = mountDialog();
@@ -144,7 +142,6 @@ function AlertDialogBody({
   );
 }
 
-/** Prompt teks imperatif — resolve dengan string input, atau null jika dibatalkan. */
 export function promptDialog(options: PromptDialogOptions): Promise<string | null> {
   return new Promise((resolve) => {
     const { root, el } = mountDialog();

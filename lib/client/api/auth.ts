@@ -1,7 +1,6 @@
 "use client";
 
 import { ApiError, authedFetch, buildQuery, publicFetch } from "./http";
-import { tokenStore } from "../auth/token";
 import type {
   AuthEnvelope,
   AuthUser,
@@ -10,11 +9,6 @@ import type {
   Permission,
   Role,
 } from "../types";
-
-/**
- * Klien API Auth. Membuka envelope `{ status, data, message?, pagination? }`.
- * Payload auth memakai penamaan `snake_case` (`full_name`, `role_name`, `created_at`).
- */
 
 async function parseEnvelope<T>(res: Response): Promise<T> {
   let body: (AuthEnvelope<T> & { message?: string }) | null = null;
@@ -61,6 +55,10 @@ export async function login(
     body: JSON.stringify({ username, password }),
   });
   return parseEnvelope<{ accessToken: string; refreshToken: string }>(res);
+}
+
+export async function logout(): Promise<void> {
+  await publicFetch("/api/auth/user/logout", { method: "POST" }).catch(() => null);
 }
 
 export async function getMe(): Promise<AuthUser> {
@@ -189,13 +187,4 @@ export async function setRolePermissions(
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ permissions }),
   });
-}
-
-/** Menyimpan token lalu memuat profil pengguna aktif saat alur login. */
-export async function bootstrapSession(tokens: {
-  accessToken: string;
-  refreshToken: string;
-}): Promise<AuthUser> {
-  tokenStore.setTokens(tokens.accessToken, tokens.refreshToken);
-  return getMe();
 }

@@ -1,41 +1,26 @@
 "use client";
 
-import { tokenStore } from "../auth/token";
-
-/**
- * Lapisan fetch tunggal untuk area dashboard maupun entry:
- * - Menyisipkan header `Authorization: Bearer <access>`
- * - Saat 401: melakukan refresh single-flight (satu Promise bersama) lalu mengulang sekali
- * - Jika masih 401: membersihkan token dan memanggil handler unauthorized
- */
-
-let inFlightRefresh: Promise<string | null> | null = null;
+let inFlightRefresh: Promise<boolean> | null = null;
 let onUnauthorized: (() => void) | null = null;
 
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler;
 }
 
-async function refreshOnce(): Promise<string | null> {
+async function refreshOnce(): Promise<boolean> {
   if (inFlightRefresh) return inFlightRefresh;
 
   inFlightRefresh = (async () => {
-    const refreshToken = tokenStore.getRefreshToken();
-    if (!refreshToken) return null;
     try {
       const res = await fetch("/api/auth/user/now/refresh", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ refreshToken }),
+        body: "{}",
       });
-      if (!res.ok) return null;
-      const body = (await res.json()) as { data?: { accessToken?: string } };
-      const access = body?.data?.accessToken;
-      if (!access) return null;
-      tokenStore.setAccessToken(access);
-      return access;
+      return res.ok;
     } catch {
-      return null;
+      return false;
     } finally {
       inFlightRefresh = null;
     }
@@ -45,44 +30,37 @@ async function refreshOnce(): Promise<string | null> {
 }
 
 function endSession(): void {
-  tokenStore.clear();
   onUnauthorized?.();
 }
 
-/**
- * Fetch terautentikasi. Mengembalikan `null` jika tidak ada token sama sekali
- * agar pemanggil bisa menampilkan pesan sesi berakhir.
- */
 export async function authedFetch(input: string, init: RequestInit = {}): Promise<Response | null> {
-  const token = tokenStore.getAccessToken();
-  if (!token) return null;
-
-  const send = (bearer: string) =>
+  const send = () =>
     fetch(input, {
       ...init,
-      headers: { ...(init.headers ?? {}), Authorization: `Bearer ${bearer}` },
+      credentials: "same-origin",
     });
 
-  let res = await send(token);
+  let res = await send();
   if (res.status !== 401) return res;
 
   const refreshed = await refreshOnce();
   if (!refreshed) {
     endSession();
-    return res;
+    return null;
   }
 
-  res = await send(refreshed);
+  res = await send();
   if (res.status === 401) {
     endSession();
+    return null;
   }
   return res;
 }
 
-/** Fetch tanpa autentikasi (login, refresh token). */
 export async function publicFetch(input: string, init: RequestInit = {}): Promise<Response> {
   return fetch(input, {
     ...init,
+    credentials: "same-origin",
     headers: { "content-type": "application/json", ...(init.headers ?? {}) },
   });
 }
@@ -98,7 +76,6 @@ export class ApiError extends Error {
 
 export type QueryValue = string | number | boolean | null | undefined;
 
-/** Menyusun query string sambil membuang nilai kosong (mendukung parameter array). */
 export function buildQuery(params: Record<string, QueryValue | QueryValue[]>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -130,7 +107,6 @@ export interface PostFailure {
 
 export type PostOutcome = PostResult | PostFailure;
 
-/** Helper GET untuk endpoint CS ber-envelope flat (tanpa wrapper `status`). */
 export async function getFlat<T>(path: string): Promise<T> {
   const res = await authedFetch(path);
   if (!res) throw new ApiError(401, "Sesi berakhir. Silakan masuk kembali.");
@@ -141,10 +117,6 @@ export async function getFlat<T>(path: string): Promise<T> {
   return body as T;
 }
 
-/**
- * Helper mutasi terpadu (`POST`, `PUT`, `DELETE`) untuk seluruh endpoint CS
- * sehingga penanganan koneksi, 401/403, dan validasi field Zod konsisten.
- */
 export async function mutateJson(
   path: string,
   method: "POST" | "PUT" | "DELETE",

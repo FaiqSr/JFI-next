@@ -13,7 +13,6 @@ async function getProfile(userId: number): Promise<PublicUser> {
   return toPublicUser(user, permissions);
 }
 
-/** GET /api/auth/user/now */
 export const GET = withApi(
   async ({ req }) => {
     const user = authenticate(req);
@@ -23,7 +22,6 @@ export const GET = withApi(
   { envelope: "auth" },
 );
 
-/** PATCH /api/auth/user/now */
 export const PATCH = withApi(
   async ({ req, body }) => {
     const user = authenticate(req);
@@ -43,7 +41,6 @@ export const PATCH = withApi(
   { envelope: "auth" },
 );
 
-/** DELETE /api/auth/user/now */
 export const DELETE = withApi(
   async ({ req }) => {
     const user = authenticate(req);

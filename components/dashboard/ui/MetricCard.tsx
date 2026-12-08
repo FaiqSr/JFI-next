@@ -2,10 +2,6 @@
 
 import type { ReactNode } from "react";
 
-/**
- * KPI card — eyebrow label + icon chip, big tabular value, optional subtitle,
- * unit and trend line. Values keep their original tone semantics via `tone`.
- */
 export function MetricCard({
   title,
   label,
@@ -17,9 +13,9 @@ export function MetricCard({
   tone = "default",
   trend,
 }: {
-  /** Preferred prop name (reference API). */
+
   title?: string;
-  /** Legacy alias for `title`, still supported by older call sites. */
+
   label?: string;
   value: string | number;
   subtitle?: string;

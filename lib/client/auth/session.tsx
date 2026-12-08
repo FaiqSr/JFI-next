@@ -2,14 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { tokenStore } from "./token";
 import { setUnauthorizedHandler } from "../api/http";
 import * as authApi from "../api/auth";
 import type { AuthUser } from "../types";
-
-/**
- * Context sesi tunggal untuk seluruh area aplikasi (`loading | loggedOut | loggedIn`).
- */
 
 export type AuthStatus = "loading" | "loggedOut" | "loggedIn";
 
@@ -26,23 +21,35 @@ export interface SessionValue {
 
 const SessionContext = createContext<SessionValue | null>(null);
 
-export function SessionProvider({ children }: { children: React.ReactNode }) {
+export function SessionProvider({
+  children,
+  initialUser,
+}: {
+  children: React.ReactNode;
+  initialUser?: AuthUser | null;
+}) {
   const router = useRouter();
-  const [status, setStatus] = useState<AuthStatus>("loading");
-  const [user, setUserState] = useState<AuthUser | null>(null);
+  const [status, setStatus] = useState<AuthStatus>(initialUser ? "loggedIn" : "loading");
+  const [user, setUserState] = useState<AuthUser | null>(initialUser ?? null);
   const [error, setError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
 
+  const setUser = useCallback((nextUser: AuthUser) => {
+    setUserState(nextUser);
+    setStatus("loggedIn");
+  }, []);
+
   const signOut = useCallback(() => {
-    tokenStore.clear();
     setUserState(null);
     setStatus("loggedOut");
-    router.replace("/login");
+    void authApi.logout().finally(() => {
+      router.replace("/login");
+      router.refresh();
+    });
   }, [router]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      tokenStore.clear();
       setUserState(null);
       setStatus("loggedOut");
     });
@@ -50,12 +57,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (initialUser !== undefined) return;
     let cancelled = false;
     (async () => {
-      if (!tokenStore.getAccessToken()) {
-        if (!cancelled) setStatus("loggedOut");
-        return;
-      }
       try {
         const me = await authApi.getMe();
         if (cancelled) return;
@@ -63,27 +67,25 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         setStatus("loggedIn");
       } catch {
         if (cancelled) return;
-        tokenStore.clear();
+        setUserState(null);
         setStatus("loggedOut");
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialUser]);
 
   const signIn = useCallback(async (username: string, password: string) => {
     setSigningIn(true);
     setError(null);
     try {
-      const tokens = await authApi.login(username, password);
-      tokenStore.setTokens(tokens.accessToken, tokens.refreshToken);
+      await authApi.login(username, password);
       const me = await authApi.getMe();
       setUserState(me);
       setStatus("loggedIn");
       return { ok: true, user: me };
     } catch (err) {
-      tokenStore.clear();
       const message = err instanceof Error ? err.message : "Gagal masuk. Coba lagi.";
       setError(message);
       setStatus("loggedOut");
@@ -97,8 +99,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     try {
       const me = await authApi.getMe();
       setUserState(me);
+      setStatus("loggedIn");
     } catch {
-      /* pertahankan data user sebelumnya bila jaringan bermasalah sementara */
+      return;
     }
   }, []);
 
@@ -111,9 +114,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       signIn,
       signOut,
       refreshUser,
-      setUser: setUserState,
+      setUser,
     }),
-    [status, user, error, signingIn, signIn, signOut, refreshUser],
+    [status, user, error, signingIn, signIn, signOut, refreshUser, setUser],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
