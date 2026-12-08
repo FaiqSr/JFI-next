@@ -6,12 +6,12 @@ import * as repo from "@/lib/lhp/lhp-master.repo";
 
 /**
  * GET /api/cs/produksi/lhp/master/jobdesc-options
- * (production:entry:access, deliberately NO area scoping — operators may read any area)
+ * (production:entry:access or dashboard:access, deliberately NO area scoping)
  */
 export const GET = withApi(
   async ({ req, searchParams }) => {
     const user = authenticate(req);
-    requirePermission(user, PERMISSIONS.PRODUCTION_ENTRY_ACCESS);
+    requirePermission(user, PERMISSIONS.PRODUCTION_ENTRY_ACCESS, PERMISSIONS.DASHBOARD_ACCESS);
 
     const area = (searchParams.get("area") ?? "").toUpperCase();
     if (!LHP_AREAS.includes(area as LhpArea)) {

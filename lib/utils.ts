@@ -79,6 +79,16 @@ export function parseDateFilter(
   return { filter: { from, to } };
 }
 
+/** Reads repeatable `jobDesc` query params, trimming blanks and deduplicating. */
+export function parseJobDescFilter(searchParams: URLSearchParams): string[] | undefined {
+  const values = searchParams
+    .getAll("jobDesc")
+    .map((v) => v.trim())
+    .filter((v) => v.length > 0);
+  if (values.length === 0) return undefined;
+  return Array.from(new Set(values));
+}
+
 /** LIKE-safe escape for user-supplied search text. */
 export function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (m) => `\\${m}`);

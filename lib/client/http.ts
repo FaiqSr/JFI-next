@@ -96,10 +96,19 @@ export class ApiError extends Error {
   }
 }
 
-/** Builds a query string, dropping empty values (legacy `buildQuery`). */
-export function buildQuery(params: Record<string, string | number | boolean | null | undefined>): string {
+export type QueryValue = string | number | boolean | null | undefined;
+
+/** Builds a query string, dropping empty values (supports repeatable array params). */
+export function buildQuery(params: Record<string, QueryValue | QueryValue[]>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item === null || item === undefined || item === "") continue;
+        search.append(key, String(item));
+      }
+      continue;
+    }
     if (value === null || value === undefined || value === "") continue;
     search.set(key, String(value));
   }

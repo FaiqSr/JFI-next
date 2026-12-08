@@ -106,6 +106,34 @@ describe.each(MODULE_SLUGS)("produksi module %s", (slug) => {
     await expectCsError(res, 400);
   });
 
+  it("GET list: forwards repeatable jobDesc filter to repo.listEntries", async () => {
+    const { list } = await routesFor(slug);
+    const res = await list.GET(
+      makeRequest(`/api/cs/produksi/${slug}?jobDesc=BUBUT%201&jobDesc=CNC&jobDesc=BUBUT%201`, {
+        token: tokenFor(admin),
+      }),
+    );
+    await expectCsOk(res, 200);
+    expect(vi.mocked(repo.listEntries)).toHaveBeenCalledWith(
+      expect.objectContaining({ slug }),
+      expect.objectContaining({ jobDesc: ["BUBUT 1", "CNC"] }),
+    );
+  });
+
+  it("GET export: forwards repeatable jobDesc filter to repo.listEntries", async () => {
+    const { exportRoute } = await routesFor(slug);
+    const res = await exportRoute.GET(
+      makeRequest(`/api/cs/produksi/${slug}/export?jobDesc=LASER%20CUTTING&jobDesc=DEBURING`, {
+        token: tokenFor(admin),
+      }),
+    );
+    await expectCsOk(res, 200);
+    expect(vi.mocked(repo.listEntries)).toHaveBeenCalledWith(
+      expect.objectContaining({ slug }),
+      expect.objectContaining({ jobDesc: ["LASER CUTTING", "DEBURING"] }),
+    );
+  });
+
   it("POST: 403 without the area create rule", async () => {
     const { list } = await routesFor(slug);
     const res = await list.POST(

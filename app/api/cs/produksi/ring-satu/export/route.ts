@@ -2,7 +2,7 @@ import { withApi, jsonResponse } from "@/lib/api-wrapper";
 import { csError } from "@/lib/http";
 import { authenticate, requireAreaRule, requirePermission } from "@/lib/auth/guard";
 import { AREA_EXPORT_CAP, MODULES, PERMISSIONS } from "@/lib/constants";
-import { parseDateFilter } from "@/lib/utils";
+import { parseDateFilter, parseJobDescFilter } from "@/lib/utils";
 import { applyOperatorName } from "@/lib/operator-name";
 import * as repo from "@/lib/produksi/produksi.repo";
 
@@ -29,6 +29,7 @@ export const GET = withApi(
       search: searchParams.get("search") ?? undefined,
       dateFrom: filter.from,
       dateTo: filter.to,
+      jobDesc: parseJobDescFilter(searchParams),
       page: 1,
       pageSize: AREA_EXPORT_CAP,
     });

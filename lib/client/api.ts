@@ -137,13 +137,21 @@ export async function deleteRecord(module: ProductionModule, id: number): Promis
 
 export async function listModule(
   module: ProductionModule,
-  params: { search?: string; dateFrom?: string; dateTo?: string; page?: number; pageSize?: number },
+  params: {
+    search?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    jobDesc?: string[];
+    page?: number;
+    pageSize?: number;
+  },
 ): Promise<Paginated<ProductionRecord>> {
   return getFlat<Paginated<ProductionRecord>>(
     `/api/cs/produksi/${module}${buildQuery({
       search: params.search,
       dateFrom: params.dateFrom,
       dateTo: params.dateTo,
+      jobDesc: params.jobDesc,
       page: params.page ?? 1,
       pageSize: params.pageSize ?? 15,
     })}`,
@@ -173,13 +181,14 @@ export async function getRecentHistory(params: {
  */
 export async function getModuleExport(
   module: ProductionModule,
-  params: { search?: string; dateFrom?: string; dateTo?: string },
+  params: { search?: string; dateFrom?: string; dateTo?: string; jobDesc?: string[] },
 ): Promise<{ data: ProductionRecord[]; truncated: boolean }> {
   return getFlat<{ data: ProductionRecord[]; truncated: boolean }>(
     `/api/cs/produksi/${module}/export${buildQuery({
       search: params.search,
       dateFrom: params.dateFrom,
       dateTo: params.dateTo,
+      jobDesc: params.jobDesc,
     })}`,
   );
 }

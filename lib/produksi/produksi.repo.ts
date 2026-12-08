@@ -165,6 +165,7 @@ export interface ListParams {
   search?: string;
   dateFrom?: string;
   dateTo?: string;
+  jobDesc?: string[];
   page: number;
   pageSize: number;
 }
@@ -183,13 +184,27 @@ function listWhere(
 ): Record<string, unknown> {
   const info = moduleDelegate(prisma, module);
   const where: Record<string, unknown> = {};
+  const and: Record<string, unknown>[] = [];
 
   if (params.search) {
-    const clauses = [
-      ...info.searchFields.map((field) => ({ [field]: { contains: params.search, mode: "insensitive" as const } })),
-      { operator: { fullName: { contains: params.search, mode: "insensitive" as const } } },
-    ];
-    where.OR = clauses;
+    and.push({
+      OR: [
+        ...info.searchFields.map((field) => ({ [field]: { contains: params.search, mode: "insensitive" as const } })),
+        { operator: { fullName: { contains: params.search, mode: "insensitive" as const } } },
+      ],
+    });
+  }
+
+  if (params.jobDesc && params.jobDesc.length > 0) {
+    and.push({
+      OR: params.jobDesc.map((value) => ({
+        jobDescription: { equals: value, mode: "insensitive" as const },
+      })),
+    });
+  }
+
+  if (and.length > 0) {
+    where.AND = and;
   }
 
   if (params.dateFrom || params.dateTo) {

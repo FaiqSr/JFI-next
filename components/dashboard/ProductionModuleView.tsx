@@ -1,15 +1,16 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Hash, Package, TrendingUp, XCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import * as XLSX from "xlsx";
 import { useSession } from "@/lib/client/session";
 import { DASHBOARD_MODULES, hasAreaRule } from "@/lib/client/areas";
-import { deleteRecord, getModuleExport, listModule, putData } from "@/lib/client/api";
+import { deleteRecord, getJobdescOptions, getModuleExport, listModule, putData } from "@/lib/client/api";
 import { buildExportRows } from "@/lib/client/export-columns";
+import { jobDescOptionsFor } from "@/lib/client/options";
 import { minutesToHours } from "@/lib/client/time";
-import type { ProductionModule, ProductionRecord } from "@/lib/client/types";
+import type { LhpArea, ProductionModule, ProductionRecord } from "@/lib/client/types";
 import { DataTable, type DataTableColumn } from "@/components/dashboard/DataTable";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
 import { DetailModal } from "@/components/dashboard/DetailModal";
@@ -83,6 +84,13 @@ export function stopColumn(): DataTableColumn<ProductionRecord> {
   };
 }
 
+const LHP_MODULE_AREA: Partial<Record<ProductionModule, LhpArea>> = {
+  "ring-satu": "RING_1",
+  "ring-dua": "RING_2",
+  "ring-tiga": "RING_3",
+  se: "SE",
+};
+
 /** Generic production module shell: header, KPI strip, data panel and modals. */
 export function ProductionModuleView({
   module,
@@ -114,12 +122,32 @@ export function ProductionModuleView({
   const [reloadToken, setReloadToken] = useState(0);
   const [total, setTotal] = useState(0);
   const [rows, setRows] = useState<ProductionRecord[]>([]);
+  const [liveJobDescs, setLiveJobDescs] = useState<string[] | null>(null);
+
+  const lhpArea = LHP_MODULE_AREA[module];
+  useEffect(() => {
+    if (!lhpArea) return;
+    let cancelled = false;
+    (async () => {
+      const list = await getJobdescOptions(lhpArea);
+      if (!cancelled) setLiveJobDescs(list);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [lhpArea]);
+
+  const jobDescOptions = useMemo(
+    () => jobDescOptionsFor(module, liveJobDescs),
+    [module, liveJobDescs],
+  );
 
   const fetcher = useCallback(
     async (params: {
       search: string;
       dateFrom: string;
       dateTo: string;
+      jobDesc: string[];
       page: number;
       pageSize: number;
     }) => listModule(module, params),
@@ -190,11 +218,12 @@ export function ProductionModuleView({
    * active filter (server cap), maps it into the area's factory sheet, and
    * downloads it. Warns when the server clipped the result.
    */
-  async function handleExport(params: { search: string; dateFrom: string; dateTo: string }) {
+  async function handleExport(params: { search: string; dateFrom: string; dateTo: string; jobDesc: string[] }) {
     const result = await getModuleExport(module, {
       search: params.search || undefined,
       dateFrom: params.dateFrom || undefined,
       dateTo: params.dateTo || undefined,
+      jobDesc: params.jobDesc.length > 0 ? params.jobDesc : undefined,
     });
     if (result.data.length === 0) {
       throw new Error("Tidak ada data untuk diekspor pada filter ini.");
@@ -256,6 +285,7 @@ export function ProductionModuleView({
         title={title}
         hideHeader
         searchPlaceholder={searchPlaceholder}
+        jobDescOptions={jobDescOptions}
         withQuickFilter
         onDetail={(row) => setDetail(row)}
         onEdit={(row) => {

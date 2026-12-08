@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import type { Pagination } from "@/lib/client/types";
+import type { Option } from "@/lib/client/options";
+import { JobDescFilter } from "@/components/dashboard/JobDescFilter";
 
 export interface DataTableColumn<T> {
   key: string;
@@ -30,6 +32,7 @@ export interface DataTableServerConfig<T> {
     search: string;
     dateFrom: string;
     dateTo: string;
+    jobDesc: string[];
     page: number;
     pageSize: number;
   }) => Promise<{ data: T[]; pagination: Pagination }>;
@@ -55,13 +58,14 @@ interface DataTableProps<T> {
   eyebrow?: string;
   hideHeader?: boolean;
   searchPlaceholder?: string;
+  jobDescOptions?: Option[];
   onTotalChange?: (total: number) => void;
   onRowsChange?: (rows: T[]) => void;
   /**
    * Replaces the built-in "export the visible columns" handler. Receives the
    * active filter so a caller can fetch the full, fixed-header sheet instead.
    */
-  onExport?: (params: { search: string; dateFrom: string; dateTo: string }) => Promise<void>;
+  onExport?: (params: { search: string; dateFrom: string; dateTo: string; jobDesc: string[] }) => Promise<void>;
 }
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
@@ -119,6 +123,7 @@ export function DataTable<T extends Record<string, unknown>>({
   eyebrow,
   hideHeader = false,
   searchPlaceholder = "Cari...",
+  jobDescOptions,
   onTotalChange,
   onRowsChange,
   onExport,
@@ -134,6 +139,7 @@ export function DataTable<T extends Record<string, unknown>>({
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [jobDesc, setJobDesc] = useState<string[]>([]);
   const [activePreset, setActivePreset] = useState<DateQuickPreset | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -158,7 +164,7 @@ export function DataTable<T extends Record<string, unknown>>({
     const id = ++requestId.current;
     setError(null);
     try {
-      const result = await server.fetcher({ search, dateFrom, dateTo, page, pageSize });
+      const result = await server.fetcher({ search, dateFrom, dateTo, jobDesc, page, pageSize });
       if (id !== requestId.current) return;
       setRows(result.data);
       setPagination(result.pagination);
@@ -169,7 +175,7 @@ export function DataTable<T extends Record<string, unknown>>({
     } finally {
       if (id === requestId.current) setLoading(false);
     }
-  }, [server, search, dateFrom, dateTo, page, pageSize]);
+  }, [server, search, dateFrom, dateTo, jobDesc, page, pageSize]);
 
   // Reload whenever the filters change. Loading state is flipped asynchronously
   // (after the request resolves) to avoid synchronous setState inside the effect.
@@ -177,7 +183,7 @@ export function DataTable<T extends Record<string, unknown>>({
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, dateFrom, dateTo, page, pageSize, reloadToken]);
+  }, [search, dateFrom, dateTo, jobDesc, page, pageSize, reloadToken]);
 
   const actionsColumn = Boolean(onDetail || onEdit || onDelete);
   const hasRangeFilter = Boolean(dateFrom || dateTo);
@@ -252,7 +258,7 @@ export function DataTable<T extends Record<string, unknown>>({
       setError(null);
       setExporting(true);
       try {
-        await onExport({ search, dateFrom, dateTo });
+        await onExport({ search, dateFrom, dateTo, jobDesc });
       } catch (err) {
         setError(err instanceof Error ? err.message : "Gagal mengekspor data.");
       } finally {
@@ -261,7 +267,7 @@ export function DataTable<T extends Record<string, unknown>>({
       return;
     }
     try {
-      const result = await server.fetcher({ search, dateFrom, dateTo, page: 1, pageSize: 1000 });
+      const result = await server.fetcher({ search, dateFrom, dateTo, jobDesc, page: 1, pageSize: 1000 });
       const sheetRows = result.data.map((row, index) => {
         const out: Record<string, string | number> = { "No.": index + 1 };
         for (const column of columns) {
@@ -283,7 +289,7 @@ export function DataTable<T extends Record<string, unknown>>({
   const colSpan = columns.length + 2;
 
   return (
-    <div className="card-panel animate-rise overflow-hidden">
+    <div className="card-panel animate-rise">
       {!hideHeader ? (
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
@@ -392,6 +398,17 @@ export function DataTable<T extends Record<string, unknown>>({
                   </button>
                 ) : null}
               </div>
+            ) : null}
+
+            {jobDescOptions && jobDescOptions.length > 0 ? (
+              <JobDescFilter
+                options={jobDescOptions}
+                selected={jobDesc}
+                onChange={(next) => {
+                  setJobDesc(next);
+                  setPage(1);
+                }}
+              />
             ) : null}
 
             <button

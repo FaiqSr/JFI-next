@@ -237,14 +237,14 @@ describe("GET /api/cs/produksi/lhp/master/nama-mc", () => {
 });
 
 describe("GET /api/cs/produksi/lhp/master/jobdesc-options", () => {
-  it("403 without production:entry:access", async () => {
+  it("403 without production:entry:access or dashboard:access", async () => {
     const res = await jobdescGet(
       makeRequest("/api/cs/produksi/lhp/master/jobdesc-options", { token: tokenFor(masterReader), query: { area: "SE" } }),
     );
     await expectCsError(res, 403);
   });
 
-  it("200 returns job descriptions (no area scoping)", async () => {
+  it("200 returns job descriptions for production:entry:access (no area scoping)", async () => {
     vi.mocked(repo.distinctJobdesc).mockResolvedValue(["WINDING 01"]);
     const reader = makeUser({ permissions: [PERMISSIONS.PRODUCTION_ENTRY_ACCESS] });
     const res = await jobdescGet(
@@ -252,6 +252,16 @@ describe("GET /api/cs/produksi/lhp/master/jobdesc-options", () => {
     );
     const body = await expectCsOk<{ data: string[] }>(res, 200);
     expect(body.data).toEqual(["WINDING 01"]);
+  });
+
+  it("200 returns job descriptions for dashboard:access", async () => {
+    vi.mocked(repo.distinctJobdesc).mockResolvedValue(["LASER CUTTING"]);
+    const viewer = makeUser({ permissions: [PERMISSIONS.DASHBOARD_ACCESS] });
+    const res = await jobdescGet(
+      makeRequest("/api/cs/produksi/lhp/master/jobdesc-options", { token: tokenFor(viewer), query: { area: "RING_1" } }),
+    );
+    const body = await expectCsOk<{ data: string[] }>(res, 200);
+    expect(body.data).toEqual(["LASER CUTTING"]);
   });
 
   it("400 on a missing area", async () => {
