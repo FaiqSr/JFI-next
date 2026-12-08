@@ -7,8 +7,8 @@ import { createKode, deleteKode, listKode, updateKode } from "@/lib/client/api";
 import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/config/areas";
 import type { KodeLhpRow, LhpArea, Pagination } from "@/lib/client/types";
 import { Search, Layers } from "lucide-react";
-import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
-import { Modal, ConfirmDialog } from "@/components/dashboard/Dialog";
+import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
+import { Modal, ConfirmDialog } from "@/components/dashboard/ui/Dialog";
 
 const EMPTY_FORM = {
   kode: "",

@@ -7,8 +7,8 @@ import { createMesinAlias, deleteMesinAlias, getNamaMc, listMesinAlias, updateMe
 import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/config/areas";
 import type { LhpArea, MesinAliasRow, Pagination } from "@/lib/client/types";
 import { Search, Cog } from "lucide-react";
-import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
-import { Modal } from "@/components/dashboard/Dialog";
+import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
+import { Modal } from "@/components/dashboard/ui/Dialog";
 
 const PAGE_SIZE = 25;
 

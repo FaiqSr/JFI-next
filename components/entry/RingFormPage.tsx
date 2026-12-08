@@ -20,7 +20,7 @@ import { TimeTracker } from "@/components/entry/TimeTracker";
 import { ActionBar } from "@/components/entry/ActionBar";
 import { SuccessBanner, ErrorBanner } from "@/components/entry/Banners";
 import { PageHeader } from "@/components/entry/PageHeader";
-import { confirmDialog } from "@/components/dashboard/Dialog";
+import { confirmDialog } from "@/components/dashboard/ui/Dialog";
 
 export type RingVariant = "ring-1" | "ring-2" | "ring-3";
 

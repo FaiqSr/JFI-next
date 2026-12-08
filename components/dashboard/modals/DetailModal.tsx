@@ -1,6 +1,6 @@
 "use client";
 
-import { Modal } from "./Dialog";
+import { Modal } from "@/components/dashboard/ui/Dialog";
 import { SECTION_LABELS, moduleFields } from "@/lib/client/config/module-fields";
 import type { ProductionModule, ProductionRecord } from "@/lib/client/types";
 

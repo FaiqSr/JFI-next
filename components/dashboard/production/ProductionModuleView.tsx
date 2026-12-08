@@ -1,88 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Hash, Package, TrendingUp, XCircle } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import * as XLSX from "xlsx";
+import { Hash, Package, TrendingUp, XCircle, type LucideIcon } from "lucide-react";
 import { useSession } from "@/lib/client/auth/session";
 import { DASHBOARD_MODULES, hasAreaRule } from "@/lib/client/config/areas";
-import { deleteRecord, getJobdescOptions, getModuleExport, listModule, putData } from "@/lib/client/api";
-import { buildExportRows } from "@/lib/client/config/export-columns";
+import { deleteRecord, getJobdescOptions, listModule, putData } from "@/lib/client/api";
 import { jobDescOptionsFor } from "@/lib/client/config/options";
-import { minutesToHours } from "@/lib/client/format/time";
+import { formatNumber } from "@/lib/client/format/number";
 import type { LhpArea, ProductionModule, ProductionRecord } from "@/lib/client/types";
-import { DataTable, type DataTableColumn } from "@/components/dashboard/DataTable";
-import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
-import { DetailModal } from "@/components/dashboard/DetailModal";
-import { EditRecordModal } from "@/components/dashboard/EditRecordModal";
-import { ConfirmDialog } from "@/components/dashboard/Dialog";
+import { DataTable, type DataTableColumn } from "@/components/dashboard/table/DataTable";
+import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
+import { DetailModal } from "@/components/dashboard/modals/DetailModal";
+import { EditRecordModal } from "@/components/dashboard/modals/EditRecordModal";
+import { ConfirmDialog } from "@/components/dashboard/ui/Dialog";
+import { exportProductionExcel } from "./export-excel";
 
-function fmtNumber(value: unknown): string {
-  const n = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(n)) return "-";
-  return n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
-}
-
-/** Default "waktu" column renderer shared by every production module table. */
-function TimeCell({ value }: { value: unknown }) {
-  const total = Number(value ?? 0) || 0;
-  return (
-    <span className="tabular-nums">
-      {total > 0 ? `${total} menit` : "-"}
-      {total > 0 ? <span className="text-slate-400"> · {minutesToHours(total)}</span> : null}
-    </span>
-  );
-}
-
-/**
- * ISO timestamp -> `YYYY-MM-DD` (the date part only). Production entry rows
- * carry `createdAt`; the LHP report is the only place that pre-slices a
- * `tanggal` field, so the tables must derive the date here.
- */
-function dateOf(row: ProductionRecord): string {
-  const raw = (row.createdAt ?? row.created_at ?? row.tanggal) as string | undefined;
-  if (!raw) return "-";
-  const value = String(raw);
-  // `2026-09-29T01:50:09.000Z` or `2026-09-29 01:50:09` -> `2026-09-29`.
-  const match = /^(\d{4}-\d{2}-\d{2})/.exec(value);
-  return match ? match[1] : value;
-}
-
-/** Leading timestamp column: the entry date plus the derived time window. */
-export function timeColumn(): DataTableColumn<ProductionRecord> {
-  return {
-    key: "createdAt",
-    header: "Tanggal",
-    render: (row) => (
-      <div className="flex flex-col">
-        <span className="font-semibold text-slate-800">{dateOf(row)}</span>
-        <span className="text-[11px] tabular-nums text-slate-400">
-          {row.timeStart ? `${String(row.timeStart)} – ${String(row.timeEnd ?? "")}` : "-"}
-        </span>
-      </div>
-    ),
-  };
-}
-
-/** Non-productive breakdown cell (total A–F minutes). */
-export function stopColumn(): DataTableColumn<ProductionRecord> {
-  return {
-    key: "totalStop",
-    header: "Total Stop",
-    render: (row) => (
-      <TimeCell
-        value={
-          (Number(row.gantiOrderA ?? 0) || 0) +
-          (Number(row.repairB ?? 0) || 0) +
-          (Number(row.materialTungguC ?? 0) || 0) +
-          (Number(row.operatorD ?? 0) || 0) +
-          (Number(row.maintenanceE ?? 0) || 0) +
-          (Number(row.checkingF ?? 0) || 0)
-        }
-      />
-    ),
-  };
-}
+export { rowMinutes, stopColumn, timeColumn } from "./columns";
 
 const LHP_MODULE_AREA: Partial<Record<ProductionModule, LhpArea>> = {
   "ring-satu": "RING_1",
@@ -91,7 +24,7 @@ const LHP_MODULE_AREA: Partial<Record<ProductionModule, LhpArea>> = {
   se: "SE",
 };
 
-/** Generic production module shell: header, KPI strip, data panel and modals. */
+/** Shell modul produksi: header halaman, ringkasan KPI halaman aktif, tabel server, dan modal CRUD. */
 export function ProductionModuleView({
   module,
   icon,
@@ -114,7 +47,7 @@ export function ProductionModuleView({
   const canEdit = areaCode ? hasAreaRule(user, areaCode, "update") : false;
   const canDelete = areaCode ? hasAreaRule(user, areaCode, "delete") : false;
 
-  const [detail, setDetail] = useState<ProductionRecord | null>(null);
+  const [detailTarget, setDetailTarget] = useState<ProductionRecord | null>(null);
   const [editTarget, setEditTarget] = useState<ProductionRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProductionRecord | null>(null);
   const [saving, setSaving] = useState(false);
@@ -153,19 +86,16 @@ export function ProductionModuleView({
     }) => listModule(module, params),
     [module],
   );
-
   const serverConfig = useMemo(() => ({ fetcher }), [fetcher]);
 
-  // KPI strip aggregates the rows the table currently holds (server mode: the
-  // active page), so numbers always match what the operator sees.
-  const sums = useMemo(() => {
-    let fg = 0;
+  const pageSummary = useMemo(() => {
+    let finishGood = 0;
     let reject = 0;
     for (const row of rows) {
-      fg += Number(row.finishGoodFG ?? 0) || 0;
+      finishGood += Number(row.finishGoodFG ?? 0) || 0;
       reject += Number(row.reject ?? 0) || 0;
     }
-    return { fg, reject, count: rows.length };
+    return { finishGood, reject, count: rows.length };
   }, [rows]);
 
   const kpis: { id: string; label: string; value: string; icon: LucideIcon; hint: string }[] = [
@@ -179,16 +109,16 @@ export function ProductionModuleView({
     {
       id: "fg",
       label: "Finish Good (halaman)",
-      value: fmtNumber(sums.fg),
+      value: formatNumber(pageSummary.finishGood),
       icon: TrendingUp,
-      hint: `Dari ${sums.count} baris di halaman ini`,
+      hint: `Dari ${pageSummary.count} baris di halaman ini`,
     },
     {
       id: "reject",
       label: "Reject (halaman)",
-      value: fmtNumber(sums.reject),
+      value: formatNumber(pageSummary.reject),
       icon: XCircle,
-      hint: `Dari ${sums.count} baris di halaman ini`,
+      hint: `Dari ${pageSummary.count} baris di halaman ini`,
     },
   ];
 
@@ -200,7 +130,7 @@ export function ProductionModuleView({
     setSaving(false);
     if (result.ok) {
       setEditTarget(null);
-      setReloadToken((t) => t + 1);
+      setReloadToken((token) => token + 1);
     } else {
       setEditError(result.details ? `${result.error}: ${result.details}` : result.error);
     }
@@ -210,42 +140,11 @@ export function ProductionModuleView({
     if (!deleteTarget) return;
     const result = await deleteRecord(module, deleteTarget.id);
     setDeleteTarget(null);
-    if (result.ok) setReloadToken((t) => t + 1);
-  }
-
-  /**
-   * Fixed-header Excel export for the whole area. Fetches every row for the
-   * active filter (server cap), maps it into the area's factory sheet, and
-   * downloads it. Warns when the server clipped the result.
-   */
-  async function handleExport(params: { search: string; dateFrom: string; dateTo: string; jobDesc: string[] }) {
-    const result = await getModuleExport(module, {
-      search: params.search || undefined,
-      dateFrom: params.dateFrom || undefined,
-      dateTo: params.dateTo || undefined,
-      jobDesc: params.jobDesc.length > 0 ? params.jobDesc : undefined,
-    });
-    if (result.data.length === 0) {
-      throw new Error("Tidak ada data untuk diekspor pada filter ini.");
-    }
-    const sheetRows = buildExportRows(module, result.data);
-    const sheet = XLSX.utils.json_to_sheet(sheetRows);
-    const book = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(book, sheet, label.slice(0, 31));
-    const stamp = new Date().toISOString().slice(0, 10);
-    const safeLabel = label.replace(/[^\w-]+/g, "_");
-    XLSX.writeFile(book, `${safeLabel}_produksi_${stamp}.xlsx`);
-    if (result.truncated) {
-      // Surface the cap so the operator knows the file is not the full set.
-      throw new Error(
-        `Data melebihi batas ekspor — hanya sebagian baris disertakan. Persempit rentang tanggal.`,
-      );
-    }
+    if (result.ok) setReloadToken((token) => token + 1);
   }
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Level 1 — Page header */}
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <p className="eyebrow">Produksi · Lembar Kerja</p>
@@ -259,7 +158,6 @@ export function ProductionModuleView({
         </span>
       </header>
 
-      {/* Level 2 — KPI strip */}
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
@@ -278,7 +176,6 @@ export function ProductionModuleView({
         })}
       </dl>
 
-      {/* Level 3 — Data panel */}
       <DataTable
         columns={columns}
         server={serverConfig}
@@ -287,7 +184,7 @@ export function ProductionModuleView({
         searchPlaceholder={searchPlaceholder}
         jobDescOptions={jobDescOptions}
         withQuickFilter
-        onDetail={(row) => setDetail(row)}
+        onDetail={(row) => setDetailTarget(row)}
         onEdit={(row) => {
           setEditError(null);
           setEditTarget(row);
@@ -298,10 +195,15 @@ export function ProductionModuleView({
         reloadToken={reloadToken}
         onTotalChange={setTotal}
         onRowsChange={setRows}
-        onExport={handleExport}
+        onExport={(params) => exportProductionExcel(module, label, params)}
       />
 
-      <DetailModal open={Boolean(detail)} module={module} record={detail} onClose={() => setDetail(null)} />
+      <DetailModal
+        open={Boolean(detailTarget)}
+        module={module}
+        record={detailTarget}
+        onClose={() => setDetailTarget(null)}
+      />
       <EditRecordModal
         open={Boolean(editTarget)}
         module={module}
@@ -320,16 +222,4 @@ export function ProductionModuleView({
       />
     </div>
   );
-}
-
-/** Shared column builders for the ring/SE/GNM tables. */
-export function rowMinutes(row: ProductionRecord): string {
-  const total =
-    Number(row.gantiOrderA ?? 0) +
-    Number(row.repairB ?? 0) +
-    Number(row.materialTungguC ?? 0) +
-    Number(row.operatorD ?? 0) +
-    Number(row.maintenanceE ?? 0) +
-    Number(row.checkingF ?? 0);
-  return minutesToHours(total);
 }

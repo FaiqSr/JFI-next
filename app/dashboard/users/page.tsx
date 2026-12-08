@@ -13,8 +13,8 @@ import {
 } from "@/lib/client/api/auth";
 import type { AuthUser, Pagination, Permission, Role } from "@/lib/client/types";
 import { ChevronLeft, ChevronRight, KeyRound, Pencil, Search, Trash2, Users } from "lucide-react";
-import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
-import { Modal, ConfirmDialog } from "@/components/dashboard/Dialog";
+import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
+import { Modal, ConfirmDialog } from "@/components/dashboard/ui/Dialog";
 
 const PAGE_SIZE = 20;
 

@@ -19,7 +19,7 @@ import { TimeTracker } from "@/components/entry/TimeTracker";
 import { ActionBar } from "@/components/entry/ActionBar";
 import { ErrorBanner, SuccessBanner } from "@/components/entry/Banners";
 import { PageHeader } from "@/components/entry/PageHeader";
-import { confirmDialog } from "@/components/dashboard/Dialog";
+import { confirmDialog } from "@/components/dashboard/ui/Dialog";
 
 interface SeState extends Record<string, unknown> {
   soNo: string;

@@ -22,13 +22,13 @@ import { useDashboardFilter } from "@/lib/client/hooks/dashboard-filter";
 import { AREA_LABELS, allowedAreas } from "@/lib/client/config/areas";
 import { formatDateTime } from "@/lib/client/format/time";
 import type { DashboardStats } from "@/lib/client/types";
-import { MetricCard } from "@/components/dashboard/MetricCard";
-import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
+import { MetricCard } from "@/components/dashboard/ui/MetricCard";
+import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
 import {
   ModuleDistributionChart,
   NonProductiveBreakdownChart,
   TopEfficiencyChart,
-} from "@/components/dashboard/Charts";
+} from "@/components/dashboard/ui/Charts";
 
 type Preset = "today" | "7d" | "30d" | "90d" | "month" | "all";
 

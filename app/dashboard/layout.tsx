@@ -6,8 +6,8 @@ import { useSession } from "@/lib/client/auth/session";
 import { canUseDashboard, hasPermission, PERM } from "@/lib/client/auth/permission";
 import { hasAreaRule } from "@/lib/client/config/areas";
 import type { AuthUser } from "@/lib/client/types";
-import { Sidebar } from "@/components/dashboard/Sidebar";
-import { Header } from "@/components/dashboard/Header";
+import { Sidebar } from "@/components/dashboard/layout/Sidebar";
+import { Header } from "@/components/dashboard/layout/Header";
 import { DashboardFilterProvider } from "@/lib/client/hooks/dashboard-filter";
 import type { ModuleCode } from "@/lib/client/config/areas";
 

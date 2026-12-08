@@ -4,7 +4,7 @@ import { useState } from "react";
 import { UserRound } from "lucide-react";
 import { useSession } from "@/lib/client/auth/session";
 import { updateProfile } from "@/lib/client/api/auth";
-import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
+import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
 
 /** Profile: read-only account info, change full name, change password (>= 8). */
 export default function DashboardProfilePage() {

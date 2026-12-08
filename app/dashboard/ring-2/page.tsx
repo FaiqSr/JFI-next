@@ -1,8 +1,8 @@
 "use client";
 
 import { CircleDot } from "lucide-react";
-import { ProductionModuleView, timeColumn } from "@/components/dashboard/ProductionModuleView";
-import type { DataTableColumn } from "@/components/dashboard/DataTable";
+import { ProductionModuleView, timeColumn } from "@/components/dashboard/production/ProductionModuleView";
+import type { DataTableColumn } from "@/components/dashboard/table/DataTable";
 import type { ProductionRecord } from "@/lib/client/types";
 
 const COLUMNS: DataTableColumn<ProductionRecord>[] = [

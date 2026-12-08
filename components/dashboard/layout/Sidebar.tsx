@@ -3,43 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Boxes,
-  ChevronDown,
-  CircleDot,
-  ClipboardList,
-  Cog,
-  Disc,
-  KeyRound,
-  Layers,
-  LayoutDashboard,
-  LogOut,
-  ShieldCheck,
-  UserRound,
-  Users,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, UserRound, X } from "lucide-react";
 import { useSession } from "@/lib/client/auth/session";
 import { hasPermission, PERM } from "@/lib/client/auth/permission";
-import { allowedAreas } from "@/lib/client/config/areas";
-import { useDashboardFilter, type ModuleCountKey } from "@/lib/client/hooks/dashboard-filter";
-import type { ModuleCode } from "@/lib/client/config/areas";
-
-interface NavItem {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  permission?: string;
-  /** Module key used to look up the submitted-record count badge. */
-  countKey?: ModuleCountKey;
-}
-
-interface NavCategory {
-  id: string;
-  label: string;
-  items: NavItem[];
-}
+import { useDashboardFilter } from "@/lib/client/hooks/dashboard-filter";
+import { buildSidebarCategories, getUserInitials, type NavItem } from "./sidebar-nav";
 
 function SidebarItem({
   item,
@@ -91,7 +59,7 @@ function SidebarItem({
   );
 }
 
-/** Dashboard sidebar: collapsible, permission-gated categories. */
+/** Navigasi samping dashboard dengan kategori collapsible dan izin berbasis rule. */
 export function Sidebar({
   onNavigate,
   mobileOpen = true,
@@ -108,11 +76,7 @@ export function Sidebar({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  function toggleCategory(id: string) {
-    setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
-  }
-
-  // Close the account menu on outside click or Escape.
+  // Tutup menu akun saat klik di luar area menu atau menekan Escape.
   useEffect(() => {
     if (!menuOpen) return;
     function onPointerDown(e: MouseEvent) {
@@ -132,80 +96,12 @@ export function Sidebar({
   }, [menuOpen]);
 
   const canDashboard = hasPermission(user, PERM.DASHBOARD_ACCESS);
-  const lhpAccess = hasPermission(user, PERM.LHP_READ);
-  const masterAccess = hasPermission(user, PERM.LHP_MASTER_READ);
-  const adminAccess = hasPermission(user, PERM.USERS_MANAGE);
-  const rolesAccess = hasPermission(user, PERM.ROLES_MANAGE);
+  const categories = buildSidebarCategories(user);
+  const initials = getUserInitials(user);
 
-  // Production links follow the user's per-area rules (admin sees them all).
-  const visibleAreas = new Set<ModuleCode>(allowedAreas(user));
-
-  const allProductionItems: NavItem[] = [
-    { href: "/dashboard/ring-1", label: "Ring 1", icon: Disc, countKey: "ring1" },
-    { href: "/dashboard/ring-2", label: "Ring 2", icon: CircleDot, countKey: "ring2" },
-    { href: "/dashboard/ring-3", label: "Ring 3", icon: Disc, countKey: "ring3" },
-    { href: "/dashboard/se", label: "Sealing Element", icon: ShieldCheck, countKey: "se" },
-    { href: "/dashboard/djg", label: "Double Jacket Gasket", icon: Boxes, countKey: "djg" },
-    { href: "/dashboard/gnm", label: "Gasket Non Metal", icon: Boxes, countKey: "gnm" },
-  ];
-
-  const MODULE_HREF_BY_AREA: Record<ModuleCode, string> = {
-    RING_1: "/dashboard/ring-1",
-    RING_2: "/dashboard/ring-2",
-    RING_3: "/dashboard/ring-3",
-    SE: "/dashboard/se",
-    DJG: "/dashboard/djg",
-    GNM: "/dashboard/gnm",
-  };
-
-  const allowedHrefs = new Set(
-    [...visibleAreas].map((area) => MODULE_HREF_BY_AREA[area]),
-  );
-  const productionItems: NavItem[] = allProductionItems.filter((item) =>
-    allowedHrefs.has(item.href),
-  );
-
-  const settingsItems: NavItem[] = [];
-  if (adminAccess) {
-    settingsItems.push({ href: "/dashboard/users", label: "User Management", icon: Users });
+  function toggleCategory(id: string) {
+    setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
   }
-  if (rolesAccess) {
-    settingsItems.push({ href: "/dashboard/roles", label: "Role & Hak Akses", icon: KeyRound });
-  }
-
-  const categories: NavCategory[] = [
-    { id: "production", label: "Dashboard Production", items: productionItems },
-    ...(lhpAccess
-      ? ([
-          {
-            id: "laporan",
-            label: "Laporan",
-            items: [{ href: "/dashboard/lhp", label: "LHP", icon: ClipboardList }],
-          },
-        ] as NavCategory[])
-      : []),
-    ...(masterAccess
-      ? ([
-          {
-            id: "master",
-            label: "Master Data",
-            items: [
-              { href: "/dashboard/master/kode-lhp", label: "Tabel Effisien", icon: Layers },
-              { href: "/dashboard/master/mesin-alias", label: "Tabel Job Desc", icon: Cog },
-            ],
-          },
-        ] as NavCategory[])
-      : []),
-    ...(settingsItems.length > 0 ? [{ id: "settings", label: "Settings", items: settingsItems }] : []),
-  ].filter((category) => category.items.length > 0);
-
-  const initials = (user?.full_name || user?.username || "U")
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
   return (
     <aside

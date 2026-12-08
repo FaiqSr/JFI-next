@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
-import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
+import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
 
 const GROUPS = [
   {

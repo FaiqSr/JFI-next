@@ -20,8 +20,8 @@ import { useSession } from "@/lib/client/auth/session";
 import { hasPermission, PERM } from "@/lib/client/auth/permission";
 import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/config/areas";
 import type { LhpArea, LhpResponse, LhpRow } from "@/lib/client/types";
-import { MetricCard } from "@/components/dashboard/MetricCard";
-import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
+import { MetricCard } from "@/components/dashboard/ui/MetricCard";
+import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100];
 
