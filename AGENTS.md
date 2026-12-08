@@ -41,11 +41,12 @@ lib/client/**                             — HANYA browser ("use client"); fetc
 components/{dashboard,entry}/**            — komponen presentasional
 ```
 
-**Business logic ada LANGSUNG di route handler** — termasuk 6 modul produksi: setiap
-`app/api/cs/produksi/{module}/route.ts`, `[id]/route.ts`, dan `export/route.ts` berdiri sendiri
-(tidak ada factory/module bersama). `lib/**` hanya berisi **util**: repo (query Prisma), validasi zod,
-auth primitif (jwt/password/guard), konstanta, dan fungsi murni (calc/kode/efficiency/normalisasi).
-TIDAK ADA lagi `*.service.ts` maupun factory route — jangan buat baru.
+**Business logic ada di route handler dan domain helper terarah** — 6 modul produksi
+(`app/api/cs/produksi/{module}/route.ts`, `[id]/route.ts`, dan `export/route.ts`)
+memakai shared handler builder di `lib/produksi/produksi.handlers.ts` dengan tetap menjaga
+file `route.ts` konkret per path. `lib/**` berisi repo (query Prisma), handler builder
+produksi, validasi zod, auth primitif (jwt/password/guard), konstanta, dan fungsi murni
+(calc/kode/efficiency/normalisasi). TIDAK ADA `*.service.ts` — jangan buat baru.
 
 Alur backend: `route handler → validasi zod → guard → repo → (util murni)`.
 
