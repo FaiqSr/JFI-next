@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "@/lib/client/session";
-import { hasPermission, PERM, roleHome } from "@/lib/client/permission";
+import { useSession } from "@/lib/client/auth/session";
+import { hasPermission, PERM, roleHome } from "@/lib/client/auth/permission";
 
 /** Root entry point: routes to the login page or the correct area. */
 export default function Home() {

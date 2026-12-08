@@ -15,9 +15,9 @@ import {
   Table2,
 } from "lucide-react";
 import * as XLSX from "xlsx";
-import { useSession } from "@/lib/client/session";
+import { useSession } from "@/lib/client/auth/session";
 import { getEfficiency } from "@/lib/client/api";
-import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/areas";
+import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/config/areas";
 import type { EfficiencyMetrics, EfficiencyResponse, LhpArea } from "@/lib/client/types";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
 

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "@/lib/client/session";
-import { hasPermission, PERM } from "@/lib/client/permission";
+import { useSession } from "@/lib/client/auth/session";
+import { hasPermission, PERM } from "@/lib/client/auth/permission";
 import { EntryLogo } from "@/components/entry/PageHeader";
 
 const DASHBOARD_DENIED = "Akun ini tidak memiliki izin akses ke dashboard.";

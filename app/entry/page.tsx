@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSession } from "@/lib/client/session";
+import { useSession } from "@/lib/client/auth/session";
 import { EntryLogo } from "@/components/entry/PageHeader";
 
 export interface WorksheetDef {

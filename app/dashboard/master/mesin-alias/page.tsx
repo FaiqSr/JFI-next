@@ -1,10 +1,10 @@
 ﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSession } from "@/lib/client/session";
-import { hasPermission, PERM } from "@/lib/client/permission";
+import { useSession } from "@/lib/client/auth/session";
+import { hasPermission, PERM } from "@/lib/client/auth/permission";
 import { createMesinAlias, deleteMesinAlias, getNamaMc, listMesinAlias, updateMesinAlias } from "@/lib/client/api";
-import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/areas";
+import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/config/areas";
 import type { LhpArea, MesinAliasRow, Pagination } from "@/lib/client/types";
 import { Search, Cog } from "lucide-react";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";

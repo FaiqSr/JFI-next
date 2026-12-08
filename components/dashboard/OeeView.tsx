@@ -16,9 +16,9 @@ import {
   Target,
 } from "lucide-react";
 import * as XLSX from "xlsx";
-import { useSession } from "@/lib/client/session";
+import { useSession } from "@/lib/client/auth/session";
 import { getOee } from "@/lib/client/api";
-import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/areas";
+import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/config/areas";
 import type { OeeAverage, LhpArea, LhpAreaSelection, OeeResponse, OeeRow, OeeSummary } from "@/lib/client/types";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";

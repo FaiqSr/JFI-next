@@ -8,7 +8,7 @@ import {
   listRoles,
   setRolePermissions,
   updateRole,
-} from "@/lib/client/auth";
+} from "@/lib/client/api/auth";
 import type { Pagination, Permission, Role } from "@/lib/client/types";
 import { Search, KeyRound } from "lucide-react";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";

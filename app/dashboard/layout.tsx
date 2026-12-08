@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useSession } from "@/lib/client/session";
-import { canUseDashboard, hasPermission, PERM } from "@/lib/client/permission";
-import { hasAreaRule } from "@/lib/client/areas";
+import { useSession } from "@/lib/client/auth/session";
+import { canUseDashboard, hasPermission, PERM } from "@/lib/client/auth/permission";
+import { hasAreaRule } from "@/lib/client/config/areas";
 import type { AuthUser } from "@/lib/client/types";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { Header } from "@/components/dashboard/Header";
-import { DashboardFilterProvider } from "@/lib/client/dashboard-filter";
-import type { ModuleCode } from "@/lib/client/areas";
+import { DashboardFilterProvider } from "@/lib/client/hooks/dashboard-filter";
+import type { ModuleCode } from "@/lib/client/config/areas";
 
 /** Route segment -> page title (sidebar sub-tabs share the parent title). */
 const TITLES: { match: (path: string) => boolean; title: string }[] = [

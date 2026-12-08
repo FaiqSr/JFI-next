@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "@/lib/client/session";
-import { canUseEntry } from "@/lib/client/permission";
+import { useSession } from "@/lib/client/auth/session";
+import { canUseEntry } from "@/lib/client/auth/permission";
 
 const ENTRY_DENIED = "Akun ini tidak memiliki izin akses ke aplikasi pencatatan produksi.";
 

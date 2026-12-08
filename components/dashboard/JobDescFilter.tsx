@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, ListFilter, Search, X } from "lucide-react";
-import type { Option } from "@/lib/client/options";
+import type { Option } from "@/lib/client/config/options";
 
 interface JobDescFilterProps {
   options: Option[];

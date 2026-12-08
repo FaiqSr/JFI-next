@@ -20,7 +20,7 @@ import {
   SHIFT_OPTIONS,
   THICKNESS_OPTIONS,
   type Option,
-} from "@/lib/client/options";
+} from "@/lib/client/config/options";
 
 /**
  * Option catalogues for the dashboard **edit** modal.

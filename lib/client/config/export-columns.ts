@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProductionModule, ProductionRecord } from "./types";
+import type { ProductionModule, ProductionRecord } from "../types";
 
 /**
  * Fixed Excel export layout per production area.

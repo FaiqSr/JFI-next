@@ -18,9 +18,9 @@ import {
   moduleFieldsWithJobDesc,
   toPayload,
   type ModuleField,
-} from "@/lib/client/module-fields";
-import { NOTED_RULES, activeNotedRules, requiredNoteFields } from "@/lib/client/noted-hints";
-import { toHHMM } from "@/lib/client/time";
+} from "@/lib/client/config/module-fields";
+import { NOTED_RULES, activeNotedRules, requiredNoteFields } from "@/lib/client/config/noted-hints";
+import { toHHMM } from "@/lib/client/format/time";
 import type { ProductionModule, ProductionRecord } from "@/lib/client/types";
 
 const MODULE_LABEL: Record<ProductionModule, string> = {

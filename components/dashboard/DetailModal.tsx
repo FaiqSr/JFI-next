@@ -1,7 +1,7 @@
 "use client";
 
 import { Modal } from "./Dialog";
-import { SECTION_LABELS, moduleFields } from "@/lib/client/module-fields";
+import { SECTION_LABELS, moduleFields } from "@/lib/client/config/module-fields";
 import type { ProductionModule, ProductionRecord } from "@/lib/client/types";
 
 /** Read-only record detail grouped into sections. */

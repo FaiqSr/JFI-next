@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useSession } from "@/lib/client/session";
-import { updateProfile } from "@/lib/client/auth";
+import { useSession } from "@/lib/client/auth/session";
+import { updateProfile } from "@/lib/client/api/auth";
 import { PageHeader } from "@/components/entry/PageHeader";
 import { FormCard } from "@/components/entry/FormCard";
 import { SuccessBanner, ErrorBanner } from "@/components/entry/Banners";

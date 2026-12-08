@@ -1,7 +1,7 @@
 "use client";
 
 import type { LhpArea, ProductionModule } from "@/lib/client/types";
-import type { Option } from "@/lib/client/options";
+import type { Option } from "@/lib/client/config/options";
 import {
   DJG_FILLER_OPTIONS,
   DJG_JOB_DESC_OPTIONS,
@@ -21,7 +21,7 @@ import {
   SE_OUTER_RING_OPTIONS,
   SE_THICKNESS_OPTIONS,
   SHIFT_SELECT_OPTIONS,
-} from "@/lib/client/module-options";
+} from "@/lib/client/config/module-options";
 
 /** Field metadata per module for the detail/edit modals (dashboard area). */
 

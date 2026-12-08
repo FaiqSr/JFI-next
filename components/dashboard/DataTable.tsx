@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import type { Pagination } from "@/lib/client/types";
-import type { Option } from "@/lib/client/options";
+import type { Option } from "@/lib/client/config/options";
 import { JobDescFilter } from "@/components/dashboard/JobDescFilter";
 
 export interface DataTableColumn<T> {

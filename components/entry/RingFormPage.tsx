@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "@/lib/client/session";
+import { useSession } from "@/lib/client/auth/session";
 import { getJobdescOptions, getMasterCatalog, postData } from "@/lib/client/api";
-import { buildJobDescOptions, jobDescFallback, MATERIAL_TYPE, PRODUCT_RING, THICKNESS_RING } from "@/lib/client/options";
-import type { Option } from "@/lib/client/options";
-import { ringNotedHints, requiredNoteFields, activeNotedRules } from "@/lib/client/noted-hints";
-import { useDraft } from "@/lib/client/use-draft";
-import { isValidTime, toHHMM } from "@/lib/client/time";
+import { buildJobDescOptions, jobDescFallback, MATERIAL_TYPE, PRODUCT_RING, THICKNESS_RING } from "@/lib/client/config/options";
+import type { Option } from "@/lib/client/config/options";
+import { ringNotedHints, requiredNoteFields, activeNotedRules } from "@/lib/client/config/noted-hints";
+import { useDraft } from "@/lib/client/hooks/use-draft";
+import { isValidTime, toHHMM } from "@/lib/client/format/time";
 import type { LhpArea, ProductionModule } from "@/lib/client/types";
 import { FormCard } from "@/components/entry/FormCard";
 import { Field } from "@/components/entry/Field";

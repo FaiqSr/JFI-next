@@ -16,11 +16,11 @@ import {
   SlidersHorizontal,
   Users,
 } from "lucide-react";
-import { useSession } from "@/lib/client/session";
+import { useSession } from "@/lib/client/auth/session";
 import { getStats } from "@/lib/client/api";
-import { useDashboardFilter } from "@/lib/client/dashboard-filter";
-import { AREA_LABELS, allowedAreas } from "@/lib/client/areas";
-import { formatDateTime } from "@/lib/client/time";
+import { useDashboardFilter } from "@/lib/client/hooks/dashboard-filter";
+import { AREA_LABELS, allowedAreas } from "@/lib/client/config/areas";
+import { formatDateTime } from "@/lib/client/format/time";
 import type { DashboardStats } from "@/lib/client/types";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";

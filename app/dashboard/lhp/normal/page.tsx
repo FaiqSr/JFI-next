@@ -16,9 +16,9 @@ import {
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { getLhp, getLhpExport } from "@/lib/client/api";
-import { useSession } from "@/lib/client/session";
-import { hasPermission, PERM } from "@/lib/client/permission";
-import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/areas";
+import { useSession } from "@/lib/client/auth/session";
+import { hasPermission, PERM } from "@/lib/client/auth/permission";
+import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/config/areas";
 import type { LhpArea, LhpResponse, LhpRow } from "@/lib/client/types";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";

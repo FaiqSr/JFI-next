@@ -10,7 +10,7 @@ import {
   listUsers,
   setPermissionOverrides,
   updateUser,
-} from "@/lib/client/auth";
+} from "@/lib/client/api/auth";
 import type { AuthUser, Pagination, Permission, Role } from "@/lib/client/types";
 import { ChevronLeft, ChevronRight, KeyRound, Pencil, Search, Trash2, Users } from "lucide-react";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";

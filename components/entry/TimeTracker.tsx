@@ -1,6 +1,6 @@
 "use client";
 
-import { nowHHMM, normalizeTimeInput } from "@/lib/client/time";
+import { nowHHMM, normalizeTimeInput } from "@/lib/client/format/time";
 
 interface TimeTrackerProps {
   timeStart: string;

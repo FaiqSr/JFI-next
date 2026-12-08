@@ -3,13 +3,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { tokenStore } from "./token";
-import { setUnauthorizedHandler } from "./http";
-import * as authApi from "./auth";
-import type { AuthUser } from "./types";
+import { setUnauthorizedHandler } from "../api/http";
+import * as authApi from "../api/auth";
+import type { AuthUser } from "../types";
 
 /**
- * Single session context used by BOTH areas (replaces two separate auth
- * implementations). States: loading | loggedOut | loggedIn.
+ * Context sesi tunggal untuk seluruh area aplikasi (`loading | loggedOut | loggedIn`).
  */
 
 export type AuthStatus = "loading" | "loggedOut" | "loggedIn";
@@ -41,7 +40,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     router.replace("/login");
   }, [router]);
 
-  // Any 401 that survives the refresh cycle forces a logout.
   useEffect(() => {
     setUnauthorizedHandler(() => {
       tokenStore.clear();
@@ -51,7 +49,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return () => setUnauthorizedHandler(null);
   }, []);
 
-  // Validate the session on mount (getMe already retries once on 401).
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -75,36 +72,33 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const signIn = useCallback(
-    async (username: string, password: string) => {
-      setSigningIn(true);
-      setError(null);
-      try {
-        const tokens = await authApi.login(username, password);
-        tokenStore.setTokens(tokens.accessToken, tokens.refreshToken);
-        const me = await authApi.getMe();
-        setUserState(me);
-        setStatus("loggedIn");
-        return { ok: true, user: me };
-      } catch (err) {
-        tokenStore.clear();
-        const message = err instanceof Error ? err.message : "Gagal masuk. Coba lagi.";
-        setError(message);
-        setStatus("loggedOut");
-        return { ok: false, error: message };
-      } finally {
-        setSigningIn(false);
-      }
-    },
-    [],
-  );
+  const signIn = useCallback(async (username: string, password: string) => {
+    setSigningIn(true);
+    setError(null);
+    try {
+      const tokens = await authApi.login(username, password);
+      tokenStore.setTokens(tokens.accessToken, tokens.refreshToken);
+      const me = await authApi.getMe();
+      setUserState(me);
+      setStatus("loggedIn");
+      return { ok: true, user: me };
+    } catch (err) {
+      tokenStore.clear();
+      const message = err instanceof Error ? err.message : "Gagal masuk. Coba lagi.";
+      setError(message);
+      setStatus("loggedOut");
+      return { ok: false, error: message };
+    } finally {
+      setSigningIn(false);
+    }
+  }, []);
 
   const refreshUser = useCallback(async () => {
     try {
       const me = await authApi.getMe();
       setUserState(me);
     } catch {
-      /* keep the previous user on transient failures */
+      /* pertahankan data user sebelumnya bila jaringan bermasalah sementara */
     }
   }, []);
 

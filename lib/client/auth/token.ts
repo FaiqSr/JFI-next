@@ -1,12 +1,7 @@
 "use client";
 
 /**
- * Single token store for both areas (replaces the dashboard's `jfi_access_token`
- * and entry's `jfi_entry_access_token`). Access + refresh in localStorage.
- *
- * Security note: HTTP-only cookies would be stronger, but the legacy clients and
- * the verified wire contract require Bearer tokens. This is the documented
- * single-set-key compromise from spek/frontend.md §4.
+ * Penyimpanan token tunggal untuk dashboard maupun entry (access + refresh di localStorage).
  */
 
 const ACCESS_KEY = "jfi.access_token";

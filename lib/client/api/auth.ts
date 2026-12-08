@@ -1,12 +1,19 @@
 "use client";
 
 import { ApiError, authedFetch, buildQuery, publicFetch } from "./http";
-import { tokenStore } from "./token";
-import type { AuthEnvelope, AuthUser, DirectoryUser, Paginated, Permission, Role } from "./types";
+import { tokenStore } from "../auth/token";
+import type {
+  AuthEnvelope,
+  AuthUser,
+  DirectoryUser,
+  Paginated,
+  Permission,
+  Role,
+} from "../types";
 
 /**
- * Auth API client. Unwraps the `{ status, data, message?, pagination? }` envelope.
- * Auth payloads use snake_case fields (`full_name`, `role_name`, `created_at`).
+ * Klien API Auth. Membuka envelope `{ status, data, message?, pagination? }`.
+ * Payload auth memakai penamaan `snake_case` (`full_name`, `role_name`, `created_at`).
  */
 
 async function parseEnvelope<T>(res: Response): Promise<T> {
@@ -45,8 +52,6 @@ async function authedPage<T>(path: string, init: RequestInit = {}): Promise<Pagi
   };
 }
 
-/* ─────────────────────────────── auth ─────────────────────────────── */
-
 export async function login(
   username: string,
   password: string,
@@ -72,8 +77,6 @@ export async function updateProfile(patch: {
     body: JSON.stringify(patch),
   });
 }
-
-/* ─────────────────────────── users / roles / permissions ─────────────────────────── */
 
 export async function listUsers(params: {
   page?: number;
@@ -188,7 +191,7 @@ export async function setRolePermissions(
   });
 }
 
-/** Applies tokens then returns the current user; used by the login flow. */
+/** Menyimpan token lalu memuat profil pengguna aktif saat alur login. */
 export async function bootstrapSession(tokens: {
   accessToken: string;
   refreshToken: string;

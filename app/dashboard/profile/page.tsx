@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { UserRound } from "lucide-react";
-import { useSession } from "@/lib/client/session";
-import { updateProfile } from "@/lib/client/auth";
+import { useSession } from "@/lib/client/auth/session";
+import { updateProfile } from "@/lib/client/api/auth";
 import { ModuleHeader } from "@/components/dashboard/ModuleHeader";
 
 /** Profile: read-only account info, change full name, change password (>= 8). */

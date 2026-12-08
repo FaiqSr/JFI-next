@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "@/lib/client/session";
+import { useSession } from "@/lib/client/auth/session";
 import { postData } from "@/lib/client/api";
-import { buildJobDescOptions, GNM_JOB_DESC_FALLBACK, GNM_THICKNESS, GNM_TYPE_1, GNM_TYPE_2 } from "@/lib/client/options";
-import { activeNotedRules, gnmNotedHints, requiredNoteFields } from "@/lib/client/noted-hints";
-import { useDraft } from "@/lib/client/use-draft";
-import { isValidTime, toHHMM } from "@/lib/client/time";
+import { buildJobDescOptions, GNM_JOB_DESC_FALLBACK, GNM_THICKNESS, GNM_TYPE_1, GNM_TYPE_2 } from "@/lib/client/config/options";
+import { activeNotedRules, gnmNotedHints, requiredNoteFields } from "@/lib/client/config/noted-hints";
+import { useDraft } from "@/lib/client/hooks/use-draft";
+import { isValidTime, toHHMM } from "@/lib/client/format/time";
 import { FormCard } from "@/components/entry/FormCard";
 import { Field } from "@/components/entry/Field";
 import { NumberField } from "@/components/entry/NumberField";

@@ -20,11 +20,11 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useSession } from "@/lib/client/session";
-import { hasPermission, PERM } from "@/lib/client/permission";
-import { allowedAreas } from "@/lib/client/areas";
-import { useDashboardFilter, type ModuleCountKey } from "@/lib/client/dashboard-filter";
-import type { ModuleCode } from "@/lib/client/areas";
+import { useSession } from "@/lib/client/auth/session";
+import { hasPermission, PERM } from "@/lib/client/auth/permission";
+import { allowedAreas } from "@/lib/client/config/areas";
+import { useDashboardFilter, type ModuleCountKey } from "@/lib/client/hooks/dashboard-filter";
+import type { ModuleCode } from "@/lib/client/config/areas";
 
 interface NavItem {
   href: string;

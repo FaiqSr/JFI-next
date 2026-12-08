@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProductionModule } from "./types";
+import type { ProductionModule } from "../types";
 
 /** Area / module metadata and the dashboard↔entry mapping (jaga konsistensi). */
 

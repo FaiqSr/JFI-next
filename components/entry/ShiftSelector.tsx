@@ -1,6 +1,6 @@
 "use client";
 
-import type { Option } from "@/lib/client/options";
+import type { Option } from "@/lib/client/config/options";
 
 interface ShiftSelectorProps {
   label?: string;
