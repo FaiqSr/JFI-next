@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, CircleDot, Hash, RefreshCw, Save } from "lucide-react";
+import { AlertCircle, CheckCircle2, CircleDot, RefreshCw, Save } from "lucide-react";
 import { Modal } from "@/components/dashboard/ui/Dialog";
 import { SECTION_HINTS, SECTION_LABELS } from "@/lib/client/config/module-fields";
 import type { ProductionModule, ProductionRecord } from "@/lib/client/types";
@@ -48,71 +48,72 @@ export function EditRecordModal({
       wide
       header={
         <div className="min-w-0">
-          <p className="eyebrow">Ubah Lembar Kerja</p>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-extrabold tracking-tight text-slate-900">
-              {MODULE_LABEL[module]}
-            </h3>
-            {soNo ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-bold text-slate-700">
-                <Hash size={11} className="text-slate-400" />
-                {soNo}
-              </span>
-            ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-medium text-neutral-900">Ubah lembar kerja</h3>
+            <span className="stamp-tag">{MODULE_LABEL[module]}</span>
+            {soNo ? <span className="stamp-tag">{soNo}</span> : null}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Nama operator tidak dapat diubah dari dashboard.
+          <p className="mt-0.5 text-xs text-neutral-500">
+            Nama operator tidak dapat diubah dari dashboard
           </p>
         </div>
       }
       headerExtra={
         form.requiredFields.length > 0 ? (
           <span
-            className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold sm:inline-flex ${
+            className={`hidden items-center gap-1.5 rounded border px-2 py-1 font-mono text-xs tabular-nums sm:inline-flex ${
               form.missingRequired.length === 0
-                ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200"
-                : "bg-slate-100 text-slate-600"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-neutral-200 bg-neutral-100 text-neutral-600"
             }`}
           >
-            {form.missingRequired.length === 0 ? <CheckCircle2 size={12} /> : <CircleDot size={12} />}
+            {form.missingRequired.length === 0 ? (
+              <CheckCircle2 size={13} strokeWidth={1.5} />
+            ) : (
+              <CircleDot size={13} strokeWidth={1.5} />
+            )}
             {form.requiredDone}/{form.requiredFields.length} wajib
           </span>
         ) : null
       }
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-neutral-500">
             {form.missingRequired.length > 0 ? (
               <>
-                <span className="font-bold text-slate-700">{form.missingRequired.length} kolom wajib</span>{" "}
-                belum diisi.
+                <span className="font-medium text-neutral-900">
+                  {form.missingRequired.length} kolom wajib
+                </span>{" "}
+                belum diisi
               </>
             ) : (
-              <>
-                <span className="font-bold text-emerald-700">Semua kolom wajib terisi.</span> Periksa
-                kembali sebelum menyimpan.
-              </>
+              <span className="font-medium text-emerald-700">Semua kolom wajib terisi</span>
             )}
           </p>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={onClose} disabled={saving} className="btn btn-secondary btn-default">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className="btn btn-secondary btn-default"
+            >
               Batal
             </button>
             <button
               type="button"
               onClick={form.submit}
               disabled={saving}
-              className="btn btn-primary btn-primary-size"
+              className="btn btn-primary btn-default"
             >
               {saving ? (
                 <>
-                  <RefreshCw size={14} className="animate-spin" />
+                  <RefreshCw size={14} strokeWidth={1.5} className="animate-spin" />
                   Menyimpan...
                 </>
               ) : (
                 <>
-                  <Save size={14} />
-                  Simpan Perubahan
+                  <Save size={14} strokeWidth={1.5} />
+                  Simpan perubahan
                 </>
               )}
             </button>
@@ -124,9 +125,9 @@ export function EditRecordModal({
         {shownError ? (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+            className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
           >
-            <AlertCircle size={15} className="mt-0.5 shrink-0" />
+            <AlertCircle size={15} strokeWidth={1.5} className="mt-0.5 shrink-0" />
             <span>{shownError}</span>
           </div>
         ) : null}
@@ -135,26 +136,29 @@ export function EditRecordModal({
           const isDowntime = section === "downtime";
           const missingInGroup = groupFields.filter((field) => form.missingKeys.has(field.key)).length;
           return (
-            <section key={section} className="rounded-xl border border-slate-200 bg-slate-50/60">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200 px-4 py-2.5">
+            <section
+              key={section}
+              className="overflow-hidden rounded-lg border border-neutral-200/80 bg-neutral-50/40"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-neutral-200/80 bg-neutral-50/80 px-4 py-2.5">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
+                  <h4 className="text-xs font-medium text-neutral-700">
                     {SECTION_LABELS[section]}
                   </h4>
                   {missingInGroup > 0 ? (
-                    <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 ring-1 ring-inset ring-red-200">
+                    <span className="rounded border border-red-200 bg-red-50 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-red-700">
                       {missingInGroup} wajib
                     </span>
                   ) : null}
                 </div>
-                <p className="text-[11px] text-slate-500">{SECTION_HINTS[section]}</p>
+                <p className="text-xs text-neutral-500">{SECTION_HINTS[section]}</p>
               </div>
 
               <div
                 className={
                   isDowntime
-                    ? "grid grid-cols-2 gap-x-4 gap-y-3 p-4 sm:grid-cols-3 lg:grid-cols-6"
-                    : "grid grid-cols-1 gap-x-4 gap-y-3 p-4 sm:grid-cols-2"
+                    ? "grid grid-cols-2 gap-x-3 gap-y-3 bg-white p-4 sm:grid-cols-3 lg:grid-cols-6"
+                    : "grid grid-cols-1 gap-x-4 gap-y-3.5 bg-white p-4 sm:grid-cols-2"
                 }
               >
                 {groupFields.map((field) => (
@@ -170,11 +174,9 @@ export function EditRecordModal({
               </div>
 
               {isDowntime ? (
-                <div className="flex items-center justify-between border-t border-slate-200 bg-white px-4 py-2.5">
-                  <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                    Total Stop
-                  </span>
-                  <span className="text-sm font-extrabold tabular-nums text-slate-900">
+                <div className="flex items-center justify-between border-t border-neutral-200/80 bg-neutral-50/70 px-4 py-2.5">
+                  <span className="text-xs font-medium text-neutral-500">Total stop</span>
+                  <span className="font-mono text-sm font-medium tabular-nums text-neutral-900">
                     {form.downtimeTotal.toLocaleString("id-ID")} menit
                   </span>
                 </div>

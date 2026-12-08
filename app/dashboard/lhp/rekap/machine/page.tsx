@@ -1,10 +1,5 @@
-import type { Metadata } from "next";
-import { LhpEfficiencyView } from "@/components/dashboard/lhp/efficiency/LhpEfficiencyView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Rekap Mesin",
-};
-
-export default function Page() {
-  return <LhpEfficiencyView entity="machine" recap />;
+export default function LhpRecapMachineRedirectPage() {
+  redirect("/dashboard/lhp?tab=efisiensi&entity=machine&mode=rekap");
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Layers, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useSession } from "@/lib/client/auth/session";
 import { hasPermission, PERM } from "@/lib/client/auth/permission";
 import { createKode, deleteKode, listKode, updateKode } from "@/lib/client/api";
@@ -14,10 +14,10 @@ import { EMPTY_KODE_FORM, KodeFormModal, type KodeFormState } from "./KodeFormMo
 const PAGE_SIZE = 25;
 
 function getColumns(canManage: boolean): string[] {
-  return ["Kode", "Nama MC", "Size", "Proses Produksi", "ST", ...(canManage ? ["Aksi"] : [])];
+  return ["Kode", "Nama MC", "Size", "Proses produksi", "ST", ...(canManage ? ["Aksi"] : [])];
 }
 
-export function KodeLhpView() {
+export function KodeLhpView({ embedded = false }: { embedded?: boolean }) {
   const { user } = useSession();
   const allowedLhpAreas = useMemo<LhpArea[]>(() => {
     const rules = allowedAreas(user).filter((code): code is LhpArea =>
@@ -66,7 +66,7 @@ export function KodeLhpView() {
       setRows(result.data);
       setPagination(result.pagination);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat master KODE.");
+      setError(err instanceof Error ? err.message : "Gagal memuat master KODE");
       setRows([]);
     } finally {
       setLoading(false);
@@ -101,10 +101,10 @@ export function KodeLhpView() {
   }
 
   async function handleSubmit() {
-    if (!form.kode.trim()) return setFormError("KODE wajib diisi.");
-    if (!form.namaMc.trim()) return setFormError("Nama MC wajib diisi.");
+    if (!form.kode.trim()) return setFormError("KODE wajib diisi");
+    if (!form.namaMc.trim()) return setFormError("Nama MC wajib diisi");
     const st = form.st === "" ? null : Number(form.st);
-    if (st !== null && !Number.isFinite(st)) return setFormError("ST harus berupa angka.");
+    if (st !== null && !Number.isFinite(st)) return setFormError("ST harus berupa angka");
 
     const data = {
       area,
@@ -145,23 +145,20 @@ export function KodeLhpView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="min-w-0">
-        <p className="eyebrow">Master Data · LHP</p>
-        <div className="mt-2">
-          <ModuleHeader
-            icon={Layers}
-            title="Tabel Effisien"
-            description="Master KODE LHP: padanan size, proses, dan mesin untuk perhitungan efisiensi."
-            actions={
-              canManage ? (
-                <button type="button" onClick={openCreate} className="btn btn-primary btn-primary-size">
-                  + Tambah KODE
-                </button>
-              ) : null
-            }
-          />
-        </div>
-      </div>
+      {!embedded ? (
+        <ModuleHeader
+          title="Tabel Effisien"
+          description="Master KODE LHP: padanan size, proses, dan mesin untuk perhitungan efisiensi"
+          actions={
+            canManage ? (
+              <button type="button" onClick={openCreate} className="btn btn-primary btn-default">
+                <Plus size={15} strokeWidth={1.5} />
+                Tambah kode
+              </button>
+            ) : null
+          }
+        />
+      ) : null}
 
       {error ? (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -170,50 +167,60 @@ export function KodeLhpView() {
       ) : null}
 
       <div className="card-panel overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-slate-200 bg-slate-50 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200/80 bg-neutral-50/70 px-4 py-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <label className="field">
-              <span className="field-label">Area</span>
-              <select
-                value={area}
-                onChange={(e) => {
-                  setArea(e.target.value as LhpArea);
-                  setPage(1);
-                }}
-                disabled={allowedLhpAreas.length === 1}
-                className="field-input cursor-pointer disabled:cursor-not-allowed"
-              >
-                {allowedLhpAreas.map((item) => (
-                  <option key={item} value={item}>
-                    {AREA_LABELS[item]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="control h-9 w-full min-w-45 self-end flex-1 sm:w-80 sm:flex-none">
-              <Search size={14} className="shrink-0 text-slate-500" />
+            <select
+              aria-label="Area"
+              value={area}
+              onChange={(e) => {
+                setArea(e.target.value as LhpArea);
+                setPage(1);
+              }}
+              disabled={allowedLhpAreas.length === 1}
+              className="field-input w-40"
+            >
+              {allowedLhpAreas.map((item) => (
+                <option key={item} value={item}>
+                  {AREA_LABELS[item]}
+                </option>
+              ))}
+            </select>
+            <div className="control w-full sm:w-72">
+              <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
               <input
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Cari kode / size / mesin..."
+                placeholder="Cari kode, size, atau mesin"
                 className="control-input"
               />
             </div>
           </div>
-          <span className="text-sm font-semibold tabular-nums text-slate-500">
-            {pagination.total.toLocaleString("id-ID")} baris
-          </span>
+
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-xs tabular-nums text-neutral-500">
+              {pagination.total.toLocaleString("id-ID")} baris
+            </span>
+            {embedded && canManage ? (
+              <button type="button" onClick={openCreate} className="btn btn-primary btn-default">
+                <Plus size={15} strokeWidth={1.5} />
+                Tambah kode
+              </button>
+            ) : null}
+          </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-160 border-collapse text-left text-sm">
-            <thead className="border-b border-zinc-200 bg-slate-50">
+            <thead className="border-b border-neutral-200/80 bg-neutral-50">
               <tr>
                 {columns.map((header) => (
-                  <th key={header} className="table-header whitespace-nowrap">
+                  <th
+                    key={header}
+                    className={`table-header whitespace-nowrap ${header === "ST" ? "text-right" : ""}`}
+                  >
                     {header}
                   </th>
                 ))}
@@ -222,27 +229,29 @@ export function KodeLhpView() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={columns.length} className="px-4 py-12 text-center text-sm text-slate-400">
+                  <td colSpan={columns.length} className="px-4 py-12 text-center text-sm text-neutral-400">
                     Memuat...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={columns.length} className="px-4 py-12 text-center text-sm text-slate-400">
-                    Tidak ada data.
+                  <td colSpan={columns.length} className="px-4 py-12 text-center text-sm text-neutral-400">
+                    Tidak ada data
                   </td>
                 </tr>
               ) : (
                 rows.map((row) => (
                   <tr
                     key={`${row.area}|${row.kode}|${row.sizeNorm}|${row.proses}`}
-                    className="border-b border-slate-100 transition-colors duration-100 hover:bg-slate-50"
+                    className="border-b border-neutral-100 transition-colors duration-100 hover:bg-neutral-50"
                   >
-                    <td className="px-3 py-2 font-mono text-zinc-800">{row.kode}</td>
-                    <td className="table-cell">{row.namaMc}</td>
+                    <td className="table-cell">
+                      <span className="stamp-tag">{row.kode}</span>
+                    </td>
+                    <td className="table-cell font-medium text-neutral-900">{row.namaMc}</td>
                     <td className="table-cell">{row.size}</td>
                     <td className="table-cell">{row.proses || "-"}</td>
-                    <td className="table-cell tabular-nums text-right">
+                    <td className="table-cell text-right font-mono tabular-nums">
                       {row.st == null ? "-" : row.st.toFixed(3)}
                     </td>
                     {canManage ? (
@@ -268,16 +277,16 @@ export function KodeLhpView() {
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-slate-200 bg-slate-50 px-5 py-3 text-sm">
-          <span>
-            {pagination.total} baris · halaman {pagination.page} dari {pagination.totalPages}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-neutral-200/80 bg-neutral-50/70 px-4 py-3 text-xs text-neutral-500">
+          <span className="font-mono tabular-nums">
+            {pagination.total.toLocaleString("id-ID")} baris · halaman {pagination.page} / {pagination.totalPages}
           </span>
           <div className="flex gap-2">
             <button
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              className="btn btn-secondary btn-default"
+              className="btn btn-secondary btn-compact"
             >
               Sebelumnya
             </button>
@@ -285,7 +294,7 @@ export function KodeLhpView() {
               type="button"
               disabled={page >= pagination.totalPages}
               onClick={() => setPage((p) => p + 1)}
-              className="btn btn-secondary btn-default"
+              className="btn btn-secondary btn-compact"
             >
               Berikutnya
             </button>

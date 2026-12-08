@@ -18,7 +18,7 @@ export function DataTable<T extends Record<string, unknown>>({
   canEdit = false,
   canDelete = false,
   reloadToken = 0,
-  emptyText = "Tidak ada data yang ditemukan.",
+  emptyText = "Tidak ada data yang ditemukan",
   withDateFilter = true,
   withSearch = true,
   withQuickFilter = false,
@@ -48,15 +48,15 @@ export function DataTable<T extends Record<string, unknown>>({
   const colSpan = columns.length + 2;
 
   return (
-    <div className="card-panel animate-rise">
+    <div className="card-panel overflow-hidden">
       {!hideHeader ? (
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-slate-200 px-5 py-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-neutral-200/80 px-5 py-4">
           <div className="min-w-0">
             {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-            <h2 className="mt-0.5 text-base font-extrabold tracking-tight text-slate-900">{title}</h2>
-            {subtitle ? <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p> : null}
+            <h2 className="text-base font-medium text-neutral-900">{title}</h2>
+            {subtitle ? <p className="mt-0.5 text-sm text-neutral-500">{subtitle}</p> : null}
           </div>
-          <span className="text-sm font-semibold tabular-nums text-slate-500">
+          <span className="font-mono text-xs tabular-nums text-neutral-500">
             {total.toLocaleString("id-ID")} data
           </span>
         </div>
@@ -90,8 +90,8 @@ export function DataTable<T extends Record<string, unknown>>({
       <div className="overflow-x-auto">
         <table className="w-full min-w-190 border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50">
-              <th className="table-header w-14">No</th>
+            <tr className="border-b border-neutral-200/80 bg-neutral-50">
+              <th className="table-header w-12">No</th>
               {columns.map((col) => {
                 const isSorted = table.sortKey === col.key;
                 const sortable = col.sortable !== false;
@@ -99,18 +99,19 @@ export function DataTable<T extends Record<string, unknown>>({
                   <th
                     key={col.key}
                     onClick={() => table.handleSort(col.key, col.sortable)}
-                    className={`table-header ${sortable ? "cursor-pointer select-none hover:text-slate-700" : ""}`}
+                    className={`table-header ${sortable ? "cursor-pointer select-none hover:text-neutral-900" : ""}`}
                   >
                     <div className="flex items-center gap-1.5">
                       <span className="whitespace-nowrap">{col.header}</span>
                       {sortable ? (
                         isSorted ? (
                           <ChevronUp
-                            size={12}
-                            className={`text-slate-900 transition-transform ${table.sortAsc ? "" : "rotate-180"}`}
+                            size={13}
+                            strokeWidth={1.5}
+                            className={`text-neutral-900 transition-transform ${table.sortAsc ? "" : "rotate-180"}`}
                           />
                         ) : (
-                          <ArrowUpDown size={12} className="text-slate-300" />
+                          <ArrowUpDown size={13} strokeWidth={1.5} className="text-neutral-300" />
                         )
                       ) : null}
                     </div>
@@ -123,15 +124,15 @@ export function DataTable<T extends Record<string, unknown>>({
           <tbody>
             {table.loading && table.rows.length === 0 ? (
               Array.from({ length: 6 }).map((_, index) => (
-                <tr key={`skeleton-${index}`} className="border-b border-slate-100">
+                <tr key={`skeleton-${index}`} className="border-b border-neutral-100">
                   <td colSpan={colSpan} className="px-4 py-3">
-                    <div className="h-3.5 animate-pulse rounded-md bg-slate-100" />
+                    <div className="h-3.5 rounded bg-neutral-100" />
                   </td>
                 </tr>
               ))
             ) : table.displayRows.length === 0 ? (
               <tr>
-                <td colSpan={colSpan} className="px-4 py-12 text-center text-sm text-slate-400">
+                <td colSpan={colSpan} className="px-4 py-12 text-center text-sm text-neutral-400">
                   {emptyText}
                 </td>
               </tr>
@@ -139,9 +140,9 @@ export function DataTable<T extends Record<string, unknown>>({
               table.displayRows.map((row, index) => (
                 <tr
                   key={rowKey(row)}
-                  className="border-b border-slate-100 transition-colors duration-100 hover:bg-slate-50"
+                  className="border-b border-neutral-100 transition-colors duration-100 hover:bg-neutral-50"
                 >
-                  <td className="table-cell font-semibold tabular-nums text-slate-400">
+                  <td className="table-cell font-mono text-xs tabular-nums text-neutral-400">
                     {(table.page - 1) * table.pageSize + index + 1}
                   </td>
                   {columns.map((col) => (
@@ -154,19 +155,19 @@ export function DataTable<T extends Record<string, unknown>>({
                       <div className="flex items-center justify-center gap-1.5">
                         {onDetail ? (
                           <button type="button" onClick={() => onDetail(row)} className="btn btn-soft btn-compact">
-                            <Eye size={12} />
+                            <Eye size={13} strokeWidth={1.5} />
                             Detail
                           </button>
                         ) : null}
                         {onEdit && canEdit ? (
                           <button type="button" onClick={() => onEdit(row)} className="btn btn-soft btn-compact">
-                            <Pencil size={12} />
+                            <Pencil size={13} strokeWidth={1.5} />
                             Edit
                           </button>
                         ) : null}
                         {onDelete && canDelete ? (
                           <button type="button" onClick={() => onDelete(row)} className="btn btn-danger btn-compact">
-                            <Trash2 size={12} />
+                            <Trash2 size={13} strokeWidth={1.5} />
                             Hapus
                           </button>
                         ) : null}

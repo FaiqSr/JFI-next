@@ -22,29 +22,27 @@ export function TablePagination({
   onPageSizeChange: (pageSize: number) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-slate-200 bg-slate-50 px-5 py-3 text-sm">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="tabular-nums text-slate-600">
-          <strong className="font-bold text-slate-800">{total > 0 ? (page - 1) * pageSize + 1 : 0}</strong>
-          {" – "}
-          <strong className="font-bold text-slate-800">{Math.min(page * pageSize, total)}</strong>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-neutral-200/80 bg-neutral-50/70 px-4 py-3 text-xs">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="font-mono tabular-nums text-neutral-500">
+          <span className="font-medium text-neutral-900">{total > 0 ? (page - 1) * pageSize + 1 : 0}</span>
+          {"–"}
+          <span className="font-medium text-neutral-900">{Math.min(page * pageSize, total)}</span>
           {" dari "}
-          <strong className="font-bold text-slate-800">{total.toLocaleString("id-ID")}</strong>
+          <span className="font-medium text-neutral-900">{total.toLocaleString("id-ID")}</span>
         </p>
-        <label className="flex items-center gap-2">
-          <select
-            value={pageSize}
-            onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            aria-label="Jumlah baris per halaman"
-            className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs font-bold text-slate-700 outline-none transition-colors focus:border-slate-500"
-          >
-            {PAGE_SIZE_OPTIONS.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-        </label>
+        <select
+          value={pageSize}
+          onChange={(e) => onPageSizeChange(Number(e.target.value))}
+          aria-label="Jumlah baris per halaman"
+          className="h-8 rounded-lg border border-neutral-200 bg-white px-2 font-mono text-xs font-medium text-neutral-700 outline-none transition-colors hover:border-neutral-300 focus:border-neutral-900"
+        >
+          {PAGE_SIZE_OPTIONS.map((size) => (
+            <option key={size} value={size}>
+              {size} / hal
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="flex items-center gap-2">
@@ -52,22 +50,22 @@ export function TablePagination({
           type="button"
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page === 1 || loading}
-          className="btn btn-secondary btn-default"
+          className="btn btn-secondary btn-compact"
         >
-          <ChevronLeft size={14} />
+          <ChevronLeft size={14} strokeWidth={1.5} />
           Sebelumnya
         </button>
-        <span className="px-1 font-bold tabular-nums text-slate-700">
+        <span className="px-1 font-mono text-xs tabular-nums text-neutral-600">
           {page} / {totalPages}
         </span>
         <button
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages || loading}
-          className="btn btn-secondary btn-default"
+          className="btn btn-secondary btn-compact"
         >
           Berikutnya
-          <ChevronRight size={14} />
+          <ChevronRight size={14} strokeWidth={1.5} />
         </button>
       </div>
     </div>

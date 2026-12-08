@@ -41,12 +41,12 @@ export function OeeTable({
 
   return (
     <div className="card-panel overflow-hidden" aria-busy={loading}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 bg-slate-50 px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-neutral-200/80 bg-neutral-50/70 px-5 py-3">
         <div className="flex items-center gap-2">
-          <Table2 size={14} className="text-slate-500" />
-          <h3 className="text-sm font-bold text-slate-900">Rekap OEE per Mesin</h3>
+          <Table2 size={14} strokeWidth={1.5} className="text-neutral-400" />
+          <h3 className="text-sm font-medium text-neutral-900">Rekap OEE per mesin</h3>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-neutral-500">
           Satuan waktu: menit · Loading Time = {formatNumber(loadingMinutesPerShift, 0)} × jumlah shift − preventive · OEE = Availability × Performance × Quality
         </p>
       </div>

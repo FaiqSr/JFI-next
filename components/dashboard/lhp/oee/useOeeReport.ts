@@ -1,11 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getOee } from "@/lib/client/api";
+import { getOee, getOeeHistory } from "@/lib/client/api";
 import { AREA_LABELS } from "@/lib/client/config/areas";
 import { getCurrentMonth, getCurrentYear, getMonthDateRange } from "@/lib/client/format/date";
 import { useLhpAreaScope } from "@/lib/client/hooks/use-lhp-area-scope";
-import type { LhpAreaSelection, OeeAverage, OeeResponse, OeeRow } from "@/lib/client/types";
+import type {
+  LhpAreaSelection,
+  OeeAverage,
+  OeeHistoryResponse,
+  OeeResponse,
+  OeeRow,
+} from "@/lib/client/types";
 import { exportOeeExcel } from "./export-oee";
 
 export type OeePeriodMode = "month" | "range";
@@ -29,6 +35,9 @@ export function useOeeReport() {
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
+  const [history, setHistory] = useState<OeeHistoryResponse | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(true);
+
   const areaLabel = area === "ALL" ? "Semua Area" : AREA_LABELS[area];
 
   const dateRange = useMemo(() => {
@@ -41,6 +50,14 @@ export function useOeeReport() {
     }
     return { from: "", to: "" };
   }, [mode, month, fromMonth, toMonth]);
+
+  const historyYear = useMemo(() => {
+    const source = mode === "month" ? month : toMonth || fromMonth;
+    const match = source?.match(/^(\d{4})-/);
+    return match ? match[1] : getCurrentYear();
+  }, [mode, month, fromMonth, toMonth]);
+
+  const activeMonth = mode === "month" ? month : null;
 
   const invalidRange = Boolean(dateRange.from && dateRange.to && dateRange.from > dateRange.to);
   const invalidForm = mode === "month" ? !month : invalidRange;
@@ -59,11 +76,46 @@ export function useOeeReport() {
     }
   }, [area, dateRange, scope.forbidden]);
 
+  const loadHistory = useCallback(async () => {
+    if (scope.forbidden || !historyYear) return;
+    setHistoryLoading(true);
+    try {
+      setHistory(
+        await getOeeHistory({
+          area,
+          year: historyYear,
+          search: search.trim() || undefined,
+        }),
+      );
+    } catch {
+      setHistory(null);
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [area, historyYear, search, scope.forbidden]);
+
   useEffect(() => {
     if (scope.forbidden) return;
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
   }, [load, scope.forbidden]);
+
+  useEffect(() => {
+    if (scope.forbidden) return;
+    const delay = search.trim() ? 250 : 0;
+    const timer = window.setTimeout(() => void loadHistory(), delay);
+    return () => window.clearTimeout(timer);
+  }, [loadHistory, search, scope.forbidden]);
+
+  const reloadAll = useCallback(async () => {
+    await Promise.all([load(), loadHistory()]);
+  }, [load, loadHistory]);
+
+  const selectHistoryMonth = useCallback((ym: string) => {
+    setMode("month");
+    setMonth(ym);
+    setPage(1);
+  }, []);
 
   const filteredRows = useMemo(() => {
     const data = report?.data ?? [];
@@ -148,15 +200,20 @@ export function useOeeReport() {
     setPageSize,
     totalPages,
     dateRange,
+    historyYear,
+    activeMonth,
     invalidForm,
     report,
+    history,
+    historyLoading,
     rows: filteredRows,
     pageRows,
     average,
     loading,
     error,
     exporting,
-    load,
+    load: reloadAll,
+    selectHistoryMonth,
     handleExport,
   };
 }

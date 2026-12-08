@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, ClipboardList, Clock, Gauge, LayoutDashboard, Users } from "lucide-react";
 import { useSession } from "@/lib/client/auth/session";
 import { getStats } from "@/lib/client/api";
 import { useDashboardFilter } from "@/lib/client/hooks/dashboard-filter";
@@ -10,7 +9,6 @@ import type { DashboardStats } from "@/lib/client/types";
 import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
 import { MetricCard } from "@/components/dashboard/ui/MetricCard";
 import {
-  ModuleDistributionChart,
   NonProductiveBreakdownChart,
   TopEfficiencyChart,
 } from "@/components/dashboard/ui/Charts";
@@ -69,7 +67,7 @@ export function OverviewDashboard() {
           : "Semua periode",
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat statistik.");
+      setError(err instanceof Error ? err.message : "Gagal memuat statistik");
     } finally {
       setLoading(false);
       setBadgeLoading(false);
@@ -109,54 +107,26 @@ export function OverviewDashboard() {
     [scopedOnly],
   );
 
-  const chartKeys = useMemo(
-    () => (foremanModuleKey ? [foremanModuleKey] : Object.keys(OVERVIEW_MODULE_LABELS)),
-    [foremanModuleKey],
-  );
-  const chartLabels = useMemo(
-    () => chartKeys.map((key) => OVERVIEW_MODULE_LABELS[key]),
-    [chartKeys],
-  );
-  const chartValues = useMemo(
-    () => chartKeys.map((key) => stats?.moduleCounts?.[key] ?? 0),
-    [chartKeys, stats],
-  );
-
   const areaLabel = scopedOnly ? AREA_LABELS[scopedOnly] : null;
   const recentActivities = stats?.recentActivities ?? [];
+  const periodLabel = applied.dateFrom
+    ? `${formatPeriodLabel(applied.dateFrom)} – ${formatPeriodLabel(applied.dateTo)}`
+    : "Semua periode";
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex animate-rise flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="eyebrow">{isForeman ? "Produksi · Area Anda" : "Analitik · Ringkasan Produksi"}</p>
-          <div className="mt-2">
-            <ModuleHeader
-              icon={LayoutDashboard}
-              title={areaLabel ? `Dashboard ${areaLabel}` : "Dashboard Produksi"}
-              description={
-                isForeman
-                  ? "Ringkasan lembar kerja, output, dan waktu non-produktif pada lini produksi Anda."
-                  : "Ringkasan lintas lini produksi: volume lembar kerja, output barang jadi, dan waktu non-produktif."
-              }
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700">
-            <CalendarDays size={13} className="text-slate-400" />
-            {applied.dateFrom
-              ? `${formatPeriodLabel(applied.dateFrom)} – ${formatPeriodLabel(applied.dateTo)}`
-              : "Semua periode"}
-          </span>
-          {user?.role_name ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-extrabold text-white">
-              {user.role_name}
-            </span>
-          ) : null}
-        </div>
-      </header>
+    <div className="animate-rise flex flex-col gap-6">
+      <ModuleHeader
+        title={areaLabel ? `Ringkasan ${areaLabel}` : "Ringkasan produksi"}
+        badge={user?.role_name}
+        description={
+          isForeman
+            ? "Volume lembar kerja, output barang jadi, dan waktu non-produktif pada lini Anda"
+            : "Volume lembar kerja, output barang jadi, dan waktu non-produktif lintas lini"
+        }
+        actions={
+          <span className="font-mono text-xs tabular-nums text-neutral-500">{periodLabel}</span>
+        }
+      />
 
       <PeriodToolbar
         preset={preset}
@@ -187,70 +157,70 @@ export function OverviewDashboard() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <MetricCard
-          title="Total Lembar Kerja"
+          title="Total lembar kerja"
           value={stats?.totalRecords ?? 0}
-          unit="Jobs"
-          icon={<ClipboardList size={18} strokeWidth={1.75} />}
+          unit="lembar"
         />
         <MetricCard
-          title="Total Finish Good (FG)"
+          title="Total finish good"
           value={stats?.totalFinishGood ?? 0}
-          unit="Pcs"
-          icon={<CheckCircle2 size={18} strokeWidth={1.75} />}
+          unit="pcs"
         />
         <MetricCard
-          title="Durasi Non-Produktif"
+          title="Durasi non-produktif"
           value={stats?.totalNonProductiveMinutes ?? 0}
-          unit="Menit"
-          icon={<Clock size={18} strokeWidth={1.75} />}
+          unit="menit"
         />
-        {stats ? (
-          <ModuleShareCard stats={stats} onlyKeys={foremanModuleKey ? [foremanModuleKey] : undefined} />
-        ) : (
-          <MetricCard title="Sebaran per Modul" value="-" />
-        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <OverviewPanel
-          icon={Gauge}
-          title={isForeman ? "Distribusi Pekerjaan Area Anda" : "Distribusi Pekerjaan per Modul"}
-        >
-          {chartValues.some((value) => value > 0) ? (
-            <ModuleDistributionChart title="Distribusi Modul" labels={chartLabels} values={chartValues} />
-          ) : (
-            <p className="py-16 text-center text-sm text-slate-400">Belum ada data.</p>
-          )}
-        </OverviewPanel>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <OverviewPanel
+            title="Breakdown waktu non-produktif (A–F)"
+            meta={`${(stats?.totalNonProductiveMinutes ?? 0).toLocaleString("id-ID")} menit`}
+          >
+            <NonProductiveBreakdownChart
+              title="Breakdown non-produktif"
+              labels={[
+                "A · Ganti order",
+                "B · Repair / rework",
+                "C · Tunggu material",
+                "D · Operator",
+                "E · Maintenance",
+                "F · Checking",
+              ]}
+              values={extractNonProductiveValues(stats)}
+            />
+          </OverviewPanel>
+        </div>
 
-        <OverviewPanel icon={Gauge} title="Breakdown Waktu Non-Produktif (A-F)">
-          <NonProductiveBreakdownChart
-            title="Breakdown Non-Produktif"
-            labels={[
-              "A (Ganti Order)",
-              "B (Repair/Rework)",
-              "C (Tunggu Material)",
-              "D (Operator)",
-              "E (Maintenance)",
-              "F (Checking)",
-            ]}
-            values={extractNonProductiveValues(stats)}
-          />
-        </OverviewPanel>
+        <div className="lg:col-span-4">
+          {stats ? (
+            <ModuleShareCard stats={stats} onlyKeys={foremanModuleKey ? [foremanModuleKey] : undefined} />
+          ) : (
+            <div className="card-panel flex h-full items-center justify-center p-5 text-sm text-neutral-400">
+              Memuat sebaran modul...
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <OverviewPanel icon={Users} title="Efisiensi Operator Terbaik">
-          {stats?.topEfficiency && stats.topEfficiency.length > 0 ? (
-            <TopEfficiencyChart title="Efisiensi Operator" operators={stats.topEfficiency} />
-          ) : (
-            <p className="py-16 text-center text-sm text-slate-400">Belum ada data.</p>
-          )}
-        </OverviewPanel>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <OverviewPanel title="Efisiensi operator terbaik" meta="Top 7">
+            {stats?.topEfficiency && stats.topEfficiency.length > 0 ? (
+              <TopEfficiencyChart title="Efisiensi operator" operators={stats.topEfficiency} />
+            ) : (
+              <p className="py-16 text-center text-sm text-neutral-400">Belum ada data</p>
+            )}
+          </OverviewPanel>
+        </div>
 
-        <RecentActivityPanel activities={recentActivities} />
+        <div className="lg:col-span-5">
+          <RecentActivityPanel activities={recentActivities} />
+        </div>
       </div>
     </div>
   );

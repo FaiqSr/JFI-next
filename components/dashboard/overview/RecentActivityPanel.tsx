@@ -1,28 +1,26 @@
 "use client";
 
 import type { ElementType, ReactNode } from "react";
-import { ListChecks } from "lucide-react";
 import { formatDateTime } from "@/lib/client/format/time";
 import type { DashboardStats } from "@/lib/client/types";
 
 export function OverviewPanel({
-  icon: Icon,
   title,
-  bodyClassName = "p-5",
+  meta,
+  bodyClassName = "",
   children,
 }: {
-  icon: ElementType;
+  icon?: ElementType;
   title: string;
+  meta?: string;
   bodyClassName?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="card-panel animate-rise flex flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200 bg-slate-50 px-5 py-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Icon size={15} className="shrink-0 text-slate-400" />
-          <h3 className="truncate text-sm font-extrabold tracking-tight text-slate-900">{title}</h3>
-        </div>
+    <section className="card-panel flex flex-col p-5">
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <h2 className="truncate text-sm font-medium text-neutral-900">{title}</h2>
+        {meta ? <span className="shrink-0 font-mono text-xs tabular-nums text-neutral-500">{meta}</span> : null}
       </div>
       <div className={`flex flex-1 flex-col ${bodyClassName}`}>{children}</div>
     </section>
@@ -36,42 +34,42 @@ export function RecentActivityPanel({
 }) {
   return (
     <OverviewPanel
-      icon={ListChecks}
-      title="Aktivitas Produksi Terbaru"
-      bodyClassName="gap-2 overflow-y-auto px-5 pt-4 pb-4 max-h-[320px]"
+      title="Aktivitas produksi terbaru"
+      meta={activities.length > 0 ? `${activities.length} entri` : undefined}
+      bodyClassName="max-h-[320px] overflow-y-auto -mx-5 px-5"
     >
       {activities.length > 0 ? (
-        activities.map((activity) => (
-          <div
-            key={`${activity.module}-${activity.id}`}
-            className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5"
-          >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="shrink-0 rounded bg-slate-900 px-1.5 py-0.5 text-[11px] font-extrabold text-white">
-                {activity.module}
-              </span>
-              <div className="min-w-0">
-                <div className="truncate text-xs font-bold text-slate-900">
-                  {activity.soNo || "SO-N/A"} - {activity.namaOperator}
+        <ul className="divide-y divide-neutral-100">
+          {activities.map((activity) => (
+            <li
+              key={`${activity.module}-${activity.id}`}
+              className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="stamp-tag shrink-0">{activity.module}</span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-neutral-900">
+                    {activity.soNo || "Tanpa SO"} · {activity.namaOperator}
+                  </p>
+                  <p className="truncate text-xs text-neutral-500">
+                    {activity.productName || "Produk umum"}
+                  </p>
                 </div>
-                <div className="truncate text-[11px] text-slate-500">
-                  {activity.productName || "General Product"}
-                </div>
               </div>
-            </div>
-            <div className="shrink-0 text-right">
-              <div className="text-xs font-extrabold tabular-nums text-slate-900">
-                {activity.finishGood ?? 0} pcs
+              <div className="shrink-0 text-right font-mono tabular-nums">
+                <p className="text-xs font-medium text-neutral-900">
+                  {(activity.finishGood ?? 0).toLocaleString("id-ID")} pcs
+                </p>
+                <p className="text-[11px] text-neutral-400">
+                  {formatDateTime(activity.createdAt)}
+                </p>
               </div>
-              <div className="text-[11px] tabular-nums text-slate-400">
-                {formatDateTime(activity.createdAt)}
-              </div>
-            </div>
-          </div>
-        ))
+            </li>
+          ))}
+        </ul>
       ) : (
-        <div className="flex flex-col items-center justify-center gap-1 py-14 text-center">
-          <p className="text-sm text-slate-400">Belum ada data aktivitas</p>
+        <div className="flex flex-1 items-center justify-center py-12 text-center">
+          <p className="text-sm text-neutral-400">Belum ada data aktivitas</p>
         </div>
       )}
     </OverviewPanel>

@@ -4,10 +4,9 @@ import {
   Boxes,
   CircleDot,
   ClipboardList,
-  Cog,
+  Database,
   Disc,
   KeyRound,
-  Layers,
   ShieldCheck,
   Users,
   type LucideIcon,
@@ -22,8 +21,8 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   permission?: string;
-
   countKey?: ModuleCountKey;
+  matchPrefix?: boolean;
 }
 
 export interface NavCategory {
@@ -61,39 +60,42 @@ export function buildSidebarCategories(user: AuthUser | null): NavCategory[] {
   );
   const productionItems = ALL_PRODUCTION_ITEMS.filter((item) => allowedHrefs.has(item.href));
 
+  const analyticsItems: NavItem[] = [];
+  if (canLhp) {
+    analyticsItems.push({
+      href: "/dashboard/lhp",
+      label: "Laporan LHP",
+      icon: ClipboardList,
+      matchPrefix: true,
+    });
+  }
+  if (canMaster) {
+    analyticsItems.push({
+      href: "/dashboard/master",
+      label: "Master data",
+      icon: Database,
+      matchPrefix: true,
+    });
+  }
+
   const settingsItems: NavItem[] = [];
   if (canManageUsers) {
-    settingsItems.push({ href: "/dashboard/users", label: "User Management", icon: Users });
+    settingsItems.push({ href: "/dashboard/users", label: "Pengguna", icon: Users });
   }
   if (canManageRoles) {
-    settingsItems.push({ href: "/dashboard/roles", label: "Role & Hak Akses", icon: KeyRound });
+    settingsItems.push({ href: "/dashboard/roles", label: "Role & hak akses", icon: KeyRound });
   }
 
   const categories: NavCategory[] = [
-    { id: "production", label: "Dashboard Production", items: productionItems },
+    { id: "production", label: "Lini produksi", items: productionItems },
   ];
 
-  if (canLhp) {
-    categories.push({
-      id: "laporan",
-      label: "Laporan",
-      items: [{ href: "/dashboard/lhp", label: "LHP", icon: ClipboardList }],
-    });
-  }
-
-  if (canMaster) {
-    categories.push({
-      id: "master",
-      label: "Master Data",
-      items: [
-        { href: "/dashboard/master/kode-lhp", label: "Tabel Effisien", icon: Layers },
-        { href: "/dashboard/master/mesin-alias", label: "Tabel Job Desc", icon: Cog },
-      ],
-    });
+  if (analyticsItems.length > 0) {
+    categories.push({ id: "analytics", label: "Laporan & master", items: analyticsItems });
   }
 
   if (settingsItems.length > 0) {
-    categories.push({ id: "settings", label: "Settings", items: settingsItems });
+    categories.push({ id: "settings", label: "Pengaturan", items: settingsItems });
   }
 
   return categories.filter((category) => category.items.length > 0);

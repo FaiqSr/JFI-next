@@ -13,9 +13,11 @@ import { Bar, Doughnut } from "react-chartjs-2";
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 
-const FONT = "Plus Jakarta Sans";
-const AXIS = "#64748B";
-const LABEL = "#475569";
+const FONT_SANS = "IBM Plex Sans";
+const FONT_MONO = "IBM Plex Mono";
+const AXIS = "#737373";
+const LABEL = "#525252";
+const GRID = "#f4f4f5";
 
 export function ModuleDistributionChart({
   title,
@@ -36,8 +38,8 @@ export function ModuleDistributionChart({
           datasets: [
             {
               data: values,
-              backgroundColor: ["#0F172A", "#334155", "#64748B", "#94A3B8", "#CBD5E1", "#E2E8F0"],
-              borderColor: "#FFFFFF",
+              backgroundColor: ["#171717", "#404040", "#737373", "#a3a3a3", "#d4d4d8", "#e5e5e5"],
+              borderColor: "#ffffff",
               borderWidth: 2,
             },
           ],
@@ -49,14 +51,14 @@ export function ModuleDistributionChart({
           plugins: {
             legend: {
               position: "bottom",
-              labels: { boxWidth: 12, padding: 14, font: { family: FONT, size: 11, weight: 600 }, color: LABEL },
+              labels: { boxWidth: 10, padding: 14, font: { family: FONT_SANS, size: 12, weight: 500 }, color: LABEL },
             },
             tooltip: {
-              backgroundColor: "#0F172A",
-              titleFont: { family: FONT, size: 12, weight: 700 },
-              bodyFont: { family: FONT, size: 12 },
+              backgroundColor: "#171717",
+              titleFont: { family: FONT_SANS, size: 12, weight: 500 },
+              bodyFont: { family: FONT_MONO, size: 12 },
               padding: 10,
-              cornerRadius: 6,
+              cornerRadius: 8,
             },
           },
         }}
@@ -75,6 +77,8 @@ export function NonProductiveBreakdownChart({
   labels: string[];
   values: number[];
 }) {
+  const maxVal = Math.max(...values, 0);
+
   return (
     <div className="h-[300px] w-full">
       <Bar
@@ -82,10 +86,11 @@ export function NonProductiveBreakdownChart({
           labels,
           datasets: [
             {
-              label: "Durasi (Menit)",
+              label: "Durasi (menit)",
               data: values,
-              backgroundColor: "#1E293B",
+              backgroundColor: values.map((v) => (v > 0 && v === maxVal ? "#171717" : "#a3a3a3")),
               borderRadius: 4,
+              barThickness: 22,
             },
           ],
         }}
@@ -96,22 +101,24 @@ export function NonProductiveBreakdownChart({
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: "#0F172A",
-              titleFont: { family: FONT, size: 12, weight: 700 },
-              bodyFont: { family: FONT, size: 12 },
+              backgroundColor: "#171717",
+              titleFont: { family: FONT_SANS, size: 12, weight: 500 },
+              bodyFont: { family: FONT_MONO, size: 12 },
               padding: 10,
-              cornerRadius: 6,
-              callbacks: { label: (ctx) => ` ${ctx.raw} Menit` },
+              cornerRadius: 8,
+              callbacks: { label: (ctx) => ` ${Number(ctx.raw).toLocaleString("id-ID")} menit` },
             },
           },
           scales: {
             x: {
-              grid: { color: "#F1F5F9" },
-              ticks: { font: { family: FONT, size: 10 }, color: AXIS },
+              border: { display: false },
+              grid: { color: GRID },
+              ticks: { font: { family: FONT_MONO, size: 11 }, color: AXIS },
             },
             y: {
+              border: { display: false },
               grid: { display: false },
-              ticks: { font: { family: FONT, size: 11, weight: 600 }, color: "#334155" },
+              ticks: { font: { family: FONT_SANS, size: 12, weight: 400 }, color: "#404040" },
             },
           },
         }}
@@ -137,15 +144,15 @@ export function TopOperatorsChart({
           labels: top.map((o) => o.name || "Tanpa Nama"),
           datasets: [
             {
-              label: "Total Lembar Kerja (Jobs)",
+              label: "Total lembar kerja",
               data: top.map((o) => o.totalJobs),
-              backgroundColor: "#0F172A",
+              backgroundColor: "#171717",
               borderRadius: 4,
             },
             {
-              label: "Total Finish Good (FG)",
+              label: "Total finish good",
               data: top.map((o) => o.totalFg),
-              backgroundColor: "#94A3B8",
+              backgroundColor: "#a3a3a3",
               borderRadius: 4,
             },
           ],
@@ -156,24 +163,26 @@ export function TopOperatorsChart({
           plugins: {
             legend: {
               position: "top",
-              labels: { boxWidth: 12, font: { family: FONT, size: 11, weight: 600 }, color: LABEL },
+              labels: { boxWidth: 10, font: { family: FONT_SANS, size: 12, weight: 500 }, color: LABEL },
             },
             tooltip: {
-              backgroundColor: "#0F172A",
-              titleFont: { family: FONT, size: 12, weight: 700 },
-              bodyFont: { family: FONT, size: 12 },
+              backgroundColor: "#171717",
+              titleFont: { family: FONT_SANS, size: 12, weight: 500 },
+              bodyFont: { family: FONT_MONO, size: 12 },
               padding: 10,
-              cornerRadius: 6,
+              cornerRadius: 8,
             },
           },
           scales: {
             x: {
+              border: { display: false },
               grid: { display: false },
-              ticks: { font: { family: FONT, size: 10, weight: 600 }, color: LABEL },
+              ticks: { font: { family: FONT_SANS, size: 11 }, color: LABEL },
             },
             y: {
-              grid: { color: "#F1F5F9" },
-              ticks: { font: { family: FONT, size: 10 }, color: AXIS },
+              border: { display: false },
+              grid: { color: GRID },
+              ticks: { font: { family: FONT_MONO, size: 11 }, color: AXIS },
             },
           },
         }}
@@ -206,8 +215,9 @@ export function TopEfficiencyChart({
             {
               label: "Efisiensi (%)",
               data: top.map((o) => o.efficiency ?? 0),
-              backgroundColor: top.map((_, i) => (i === 0 ? "#0F172A" : "#64748B")),
+              backgroundColor: top.map((_, i) => (i === 0 ? "#171717" : "#a3a3a3")),
               borderRadius: 4,
+              barThickness: 20,
             },
           ],
         }}
@@ -218,16 +228,16 @@ export function TopEfficiencyChart({
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: "#0F172A",
-              titleFont: { family: FONT, size: 12, weight: 700 },
-              bodyFont: { family: FONT, size: 12 },
+              backgroundColor: "#171717",
+              titleFont: { family: FONT_SANS, size: 12, weight: 500 },
+              bodyFont: { family: FONT_MONO, size: 12 },
               padding: 10,
-              cornerRadius: 6,
+              cornerRadius: 8,
               callbacks: {
                 label: (ctx) => {
                   const o = top[ctx.dataIndex];
-                  const eff = o.efficiency === null ? "-" : `${o.efficiency.toFixed(3)}%`;
-                  return ` Efisiensi ${eff} · ${o.quantity.toLocaleString("id-ID")} pcs · ${o.workDays} hari`;
+                  const eff = o.efficiency === null ? "-" : `${o.efficiency.toFixed(1)}%`;
+                  return ` ${eff} · ${o.quantity.toLocaleString("id-ID")} pcs · ${o.workDays} hari`;
                 },
               },
             },
@@ -235,18 +245,20 @@ export function TopEfficiencyChart({
           scales: {
             x: {
               beginAtZero: true,
-              grid: { color: "#F1F5F9" },
+              border: { display: false },
+              grid: { color: GRID },
               ticks: {
-                font: { family: FONT, size: 10 },
+                font: { family: FONT_MONO, size: 11 },
                 color: AXIS,
                 callback: (value) => `${value}%`,
               },
             },
             y: {
+              border: { display: false },
               grid: { display: false },
               ticks: {
-                font: { family: FONT, size: 11, weight: 600 },
-                color: "#334155",
+                font: { family: FONT_SANS, size: 12 },
+                color: "#404040",
                 callback: (_value, index) => {
                   const name = top[index as number]?.name ?? "";
                   return name.length > 18 ? `${name.slice(0, 17)}…` : name;

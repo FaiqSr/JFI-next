@@ -204,6 +204,77 @@ export function summarizeOee(rows: FlatRow[]): OeeTotals {
   return totals;
 }
 
+export interface OeeHistoryPoint {
+  month: string;
+  label: string;
+  oee: number;
+  availability: number;
+  performance: number;
+  quality: number;
+  sourceCount: number;
+}
+
+const MONTH_LABELS_ID = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+] as const;
+
+export function aggregateOeeHistory(
+  rows: FlatRow[],
+  year: number,
+  search?: string,
+): OeeHistoryPoint[] {
+  const keyword = search?.trim().toLowerCase() ?? "";
+  const buckets = new Map<string, FlatRow[]>();
+
+  for (const row of rows) {
+    if (row.machineName === null || row.stMargin === null || row.stMargin <= 0) continue;
+    if (keyword && !row.machineName.toLowerCase().includes(keyword)) continue;
+    const ym = row.date?.slice(0, 7);
+    if (!ym || !ym.startsWith(`${year}-`)) continue;
+    const list = buckets.get(ym);
+    if (list) list.push(row);
+    else buckets.set(ym, [row]);
+  }
+
+  return MONTH_LABELS_ID.map((label, index) => {
+    const mm = String(index + 1).padStart(2, "0");
+    const month = `${year}-${mm}`;
+    const monthRows = buckets.get(month) ?? [];
+    if (monthRows.length === 0) {
+      return {
+        month,
+        label,
+        oee: 0,
+        availability: 0,
+        performance: 0,
+        quality: 0,
+        sourceCount: 0,
+      };
+    }
+    const totals = summarizeOee(monthRows);
+    return {
+      month,
+      label,
+      oee: totals.oee,
+      availability: totals.availability,
+      performance: totals.performance,
+      quality: totals.quality,
+      sourceCount: monthRows.length,
+    };
+  });
+}
+
 export const OEE_SCAN_CAP = LHP_SUMMARY_CAP;
 
 export { OEE_LOADING_MINUTES, OEE_TARGET };

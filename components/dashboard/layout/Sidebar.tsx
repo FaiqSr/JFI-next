@@ -32,26 +32,24 @@ function SidebarItem({
       href={item.href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
-      className={`group flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors duration-150 ${
+      className={`group flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm transition-colors duration-150 ease-out-soft ${
         active
-          ? "bg-slate-900 font-bold text-white shadow-card"
-          : "font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          ? "bg-neutral-100 font-medium text-neutral-900 ring-1 ring-inset ring-neutral-200/90"
+          : "font-normal text-neutral-600 hover:bg-neutral-100/70 hover:text-neutral-900"
       }`}
     >
       <Icon
         size={16}
-        strokeWidth={active ? 2.25 : 1.75}
-        className={active ? "text-white" : "text-slate-400 group-hover:text-slate-900"}
+        strokeWidth={1.5}
+        className={`shrink-0 ${active ? "text-neutral-900" : "text-neutral-400 group-hover:text-neutral-700"}`}
       />
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {showCount ? (
         <span
           title={countHint}
-          className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums transition-opacity duration-150 ${
-            active
-              ? "bg-white/20 text-white"
-              : "bg-slate-100 text-slate-500 group-hover:bg-slate-200 group-hover:text-slate-700"
-          } ${countLoading ? "opacity-50" : ""}`}
+          className={`shrink-0 font-mono text-xs tabular-nums transition-opacity duration-150 ${
+            active ? "text-neutral-700" : "text-neutral-400 group-hover:text-neutral-600"
+          } ${countLoading ? "opacity-40" : ""}`}
         >
           {count.toLocaleString("id-ID")}
         </span>
@@ -72,7 +70,6 @@ export function Sidebar({
   const pathname = usePathname();
   const { user, signOut } = useSession();
   const dashboardFilter = useDashboardFilter();
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -98,114 +95,97 @@ export function Sidebar({
   const categories = buildSidebarCategories(user);
   const initials = getUserInitials(user);
 
-  function toggleCategory(id: string) {
-    setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
+  function isItemActive(item: NavItem) {
+    if (item.matchPrefix) {
+      return pathname === item.href || pathname.startsWith(`${item.href}/`);
+    }
+    return pathname === item.href;
   }
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-70 shrink-0 flex-col border-r border-slate-200 bg-white transition-transform duration-300 ease-out-soft lg:sticky lg:top-0 lg:z-auto lg:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-64 shrink-0 flex-col border-r border-neutral-200/90 bg-white transition-transform duration-300 ease-out-soft lg:sticky lg:top-0 lg:z-auto lg:translate-x-0 ${
         mobileOpen ? "translate-x-0 shadow-lifted" : "-translate-x-full"
       }`}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex h-14 items-center justify-between gap-2 border-b border-neutral-200/80 px-4">
+        <Link href="/dashboard" onClick={onNavigate} className="flex min-w-0 items-center gap-2.5">
           <Image
             src="/assets/jfi-logo.png"
-            alt="Logo JEIL FAJAR INDONESIA"
-            width={36}
-            height={36}
-            className="size-9 shrink-0 object-contain"
+            alt="Logo Jeil Fajar Indonesia"
+            width={28}
+            height={28}
+            className="size-7 shrink-0 object-contain"
             priority
           />
           <div className="min-w-0">
-            <p className="truncate text-sm font-extrabold leading-tight tracking-[-0.01em] text-slate-900">
-              JEIL FAJAR INDONESIA
+            <p className="truncate text-sm font-semibold leading-tight text-neutral-900">
+              Jeil Fajar Indonesia
             </p>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-              Dashboard Produksi
-            </p>
+            <p className="truncate text-xs leading-tight text-neutral-500">Tracking produksi</p>
           </div>
-        </div>
+        </Link>
         <button
           type="button"
-          className="btn btn-soft size-8 lg:hidden"
+          className="btn btn-soft size-8 p-0 lg:hidden"
           onClick={onClose ?? onNavigate}
           aria-label="Tutup menu navigasi"
         >
-          <X size={16} />
+          <X size={16} strokeWidth={1.5} />
         </button>
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 py-4">
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
         {canDashboard ? (
           <SidebarItem
-            item={{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }}
+            item={{ href: "/dashboard", label: "Ringkasan", icon: LayoutDashboard }}
             active={pathname === "/dashboard"}
             onNavigate={onNavigate}
           />
         ) : null}
 
-        <div className="my-3 border-t border-slate-200" />
-
-        {categories.map((category, index) => {
-          const isOpen = !collapsed[category.id];
-          return (
-            <div key={category.id} className={index > 0 ? "pt-3" : undefined}>
-              <button
-                type="button"
-                className="flex h-8 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-xs font-extrabold uppercase tracking-[0.08em] text-slate-400 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-600"
-                aria-expanded={isOpen}
-                onClick={() => toggleCategory(category.id)}
-              >
-                <span className="truncate">{category.label}</span>
-                <ChevronDown
-                  size={14}
-                  className={`shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+        {categories.map((category) => (
+          <div key={category.id} className="pt-6">
+            <p className="px-2.5 pb-2 text-xs font-medium text-neutral-400">{category.label}</p>
+            <div className="space-y-0.5">
+              {category.items.map((item) => (
+                <SidebarItem
+                  key={item.href}
+                  item={item}
+                  active={isItemActive(item)}
+                  onNavigate={onNavigate}
+                  count={
+                    item.countKey && dashboardFilter?.moduleCounts
+                      ? dashboardFilter.moduleCounts[item.countKey]
+                      : undefined
+                  }
+                  countHint={
+                    item.countKey && dashboardFilter
+                      ? `Data tersubmit · ${dashboardFilter.label}`
+                      : undefined
+                  }
+                  countLoading={dashboardFilter?.loading}
                 />
-              </button>
-              {isOpen ? (
-                <div className="animate-rise mt-1 space-y-0.5">
-                  {category.items.map((item) => (
-                    <SidebarItem
-                      key={item.href}
-                      item={item}
-                      active={pathname === item.href}
-                      onNavigate={onNavigate}
-                      count={
-                        item.countKey && dashboardFilter?.moduleCounts
-                          ? dashboardFilter.moduleCounts[item.countKey]
-                          : undefined
-                      }
-                      countHint={
-                        item.countKey && dashboardFilter
-                          ? `Data tersubmit · ${dashboardFilter.label}`
-                          : undefined
-                      }
-                      countLoading={dashboardFilter?.loading}
-                    />
-                  ))}
-                </div>
-              ) : null}
+              ))}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </nav>
 
-      <div className="border-t border-slate-200 p-3">
+      <div className="border-t border-neutral-200/80 p-3">
         <div ref={menuRef} className="relative">
           {menuOpen ? (
-            <div className="animate-rise absolute bottom-full left-0 right-0 mb-2 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-pop">
+            <div className="animate-scale-in absolute bottom-full left-0 right-0 mb-2 overflow-hidden rounded-xl border border-neutral-200/90 bg-white p-1 shadow-pop">
               <Link
                 href="/dashboard/profile"
                 onClick={() => {
                   setMenuOpen(false);
                   onNavigate?.();
                 }}
-                className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-semibold text-slate-600 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900"
+                className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-normal text-neutral-700 transition-colors duration-150 hover:bg-neutral-100 hover:text-neutral-900"
               >
-                <UserRound size={16} strokeWidth={1.75} className="text-slate-400" />
-                Profile
+                <UserRound size={16} strokeWidth={1.5} className="text-neutral-400" />
+                Profil saya
               </Link>
               <button
                 type="button"
@@ -213,10 +193,10 @@ export function Sidebar({
                   setMenuOpen(false);
                   signOut();
                 }}
-                className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-semibold text-red-600 transition-colors duration-150 hover:bg-red-50"
+                className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-normal text-red-600 transition-colors duration-150 hover:bg-red-50"
               >
-                <LogOut size={16} strokeWidth={1.75} />
-                Logout
+                <LogOut size={16} strokeWidth={1.5} />
+                Keluar
               </button>
             </div>
           ) : null}
@@ -226,20 +206,21 @@ export function Sidebar({
             onClick={() => setMenuOpen((open) => !open)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-150 hover:bg-slate-100"
+            className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-150 hover:bg-neutral-100"
           >
-            <div className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-slate-900 text-sm font-extrabold text-white">
+            <div className="grid size-8 shrink-0 place-items-center rounded-lg border border-neutral-200 bg-neutral-100 font-mono text-xs font-medium text-neutral-700">
               {initials}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-slate-900">
+              <p className="truncate text-sm font-medium leading-tight text-neutral-900">
                 {user?.full_name || user?.username}
               </p>
-              <p className="truncate text-xs text-slate-500">@{user?.username}</p>
+              <p className="truncate text-xs leading-tight text-neutral-500">@{user?.username}</p>
             </div>
             <ChevronDown
-              size={15}
-              className={`shrink-0 text-slate-400 transition-transform duration-200 ${
+              size={16}
+              strokeWidth={1.5}
+              className={`shrink-0 text-neutral-400 transition-transform duration-200 ease-out-soft ${
                 menuOpen ? "rotate-180" : ""
               }`}
             />

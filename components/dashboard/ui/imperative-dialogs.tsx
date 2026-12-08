@@ -67,17 +67,15 @@ function ConfirmDialogBody({
         title={options.title}
         icon={
           options.danger ? (
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-red-50 text-red-600">
-              <AlertTriangle size={16} />
-            </span>
+            <AlertTriangle size={16} strokeWidth={1.5} className="shrink-0 text-red-600" />
           ) : undefined
         }
         onClose={() => onResult(false)}
       >
-        <div className="px-6 py-4">
-          <div className="text-sm leading-relaxed text-slate-600">{options.message}</div>
+        <div className="px-6 py-5">
+          <div className="text-sm leading-relaxed text-neutral-600">{options.message}</div>
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-end gap-2 border-t border-neutral-200/80 bg-neutral-50/70 px-6 py-3.5">
           <button
             type="button"
             autoFocus
@@ -88,7 +86,7 @@ function ConfirmDialogBody({
           </button>
           <button
             type="button"
-            className={`btn ${options.danger ? "btn-danger btn-default" : "btn-primary btn-primary-size"}`}
+            className={`btn btn-default ${options.danger ? "btn-danger" : "btn-primary"}`}
             onClick={() => onResult(true)}
           >
             {confirmLabel}
@@ -122,18 +120,14 @@ function AlertDialogBody({
     <DialogBackdrop onDismiss={onResult}>
       <DialogPanel
         title={options.title}
-        icon={
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600">
-            <Info size={16} />
-          </span>
-        }
+        icon={<Info size={16} strokeWidth={1.5} className="shrink-0 text-neutral-500" />}
         onClose={onResult}
       >
-        <div className="px-6 py-4">
-          <div className="text-sm leading-relaxed text-slate-600">{options.message}</div>
+        <div className="px-6 py-5">
+          <div className="text-sm leading-relaxed text-neutral-600">{options.message}</div>
         </div>
-        <div className="flex items-center justify-end border-t border-slate-200 px-6 py-4">
-          <button type="button" autoFocus className="btn btn-primary btn-primary-size" onClick={onResult}>
+        <div className="flex items-center justify-end border-t border-neutral-200/80 bg-neutral-50/70 px-6 py-3.5">
+          <button type="button" autoFocus className="btn btn-primary btn-default" onClick={onResult}>
             {options.okLabel ?? "Mengerti"}
           </button>
         </div>
@@ -171,9 +165,9 @@ function PromptDialogBody({
             onResult(value);
           }}
         >
-          <div className="flex flex-col gap-3 px-6 py-4">
+          <div className="flex flex-col gap-3 px-6 py-5">
             {options.message ? (
-              <div className="text-sm leading-relaxed text-slate-600">{options.message}</div>
+              <div className="text-sm leading-relaxed text-neutral-600">{options.message}</div>
             ) : null}
             <input
               autoFocus
@@ -183,11 +177,11 @@ function PromptDialogBody({
               className="field-input"
             />
           </div>
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-6 py-4">
+          <div className="flex items-center justify-end gap-2 border-t border-neutral-200/80 bg-neutral-50/70 px-6 py-3.5">
             <button type="button" className="btn btn-secondary btn-default" onClick={() => onResult(null)}>
               {options.cancelLabel ?? "Batal"}
             </button>
-            <button type="submit" className="btn btn-primary btn-primary-size">
+            <button type="submit" className="btn btn-primary btn-default">
               {options.confirmLabel ?? "Simpan"}
             </button>
           </div>

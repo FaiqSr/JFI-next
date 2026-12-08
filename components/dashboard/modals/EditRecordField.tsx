@@ -18,7 +18,7 @@ export function EditRecordField({
 }) {
   const options = field.options ?? [];
   const isSelect = field.kind === "select" || options.length > 0;
-  const errorBorderClass = hasError ? " border-red-400!" : "";
+  const errorBorderClass = hasError ? " !border-red-400 focus:!border-red-500 focus:!ring-red-500/15" : "";
 
   let control: ReactElement;
   if (isSelect) {
@@ -46,7 +46,7 @@ export function EditRecordField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={hasError || undefined}
-        className={`field-input${errorBorderClass}`}
+        className={`field-input font-mono text-xs tabular-nums${errorBorderClass}`}
       />
     );
   } else if (field.kind === "number") {
@@ -60,10 +60,10 @@ export function EditRecordField({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={hasError || undefined}
           placeholder={field.nullable ? "-" : undefined}
-          className={`field-input tabular-nums${field.unit ? " pr-14" : ""}${errorBorderClass}`}
+          className={`field-input font-mono tabular-nums${field.unit ? " pr-14" : ""}${errorBorderClass}`}
         />
         {field.unit ? (
-          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-slate-400">
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-neutral-400">
             {field.unit}
           </span>
         ) : null}
@@ -95,9 +95,9 @@ export function EditRecordField({
 
   return (
     <label className={`field ${span}`}>
-      <span className="field-label flex min-h-8 items-end leading-4">
+      <span className="field-label flex min-h-4 items-end leading-4">
         {field.label}
-        {field.required && <span className="text-red-500"> *</span>}
+        {field.required && <span className="ml-0.5 text-red-500">*</span>}
       </span>
       {control}
       {hint ? <span className="text-xs text-amber-600">{hint}</span> : null}

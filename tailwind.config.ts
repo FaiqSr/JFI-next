@@ -10,7 +10,7 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: [
-          "Plus Jakarta Sans",
+          '"IBM Plex Sans"',
           "ui-sans-serif",
           "system-ui",
           "-apple-system",
@@ -20,15 +20,15 @@ const config: Config = {
           "Arial",
           "sans-serif",
         ],
-        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+        mono: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
       boxShadow: {
-        card: "0 1px 3px 0 rgb(2 6 23 / 0.04)",
-        lifted: "0 1px 2px rgb(2 6 23 / 0.04), 0 12px 24px -8px rgb(2 6 23 / 0.08)",
-        pop: "0 20px 25px -5px rgb(2 6 23 / 0.12), 0 8px 10px -6px rgb(2 6 23 / 0.06)",
+        card: "0 1px 2px 0 rgb(0 0 0 / 0.04)",
+        lifted: "0 8px 24px -4px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04)",
+        pop: "0 12px 28px -6px rgb(0 0 0 / 0.1), 0 4px 10px -4px rgb(0 0 0 / 0.05)",
       },
       transitionTimingFunction: {
-        "out-soft": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "out-soft": "cubic-bezier(0.22, 1, 0.36, 1)",
       },
       keyframes: {
         "fade-in": {
@@ -36,18 +36,18 @@ const config: Config = {
           to: { opacity: "1" },
         },
         rise: {
-          from: { opacity: "0", transform: "translateY(6px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
+          from: { opacity: "0", transform: "translateY(8px)" },
+          to: { opacity: "1", transform: "none" },
         },
         "scale-in": {
-          from: { opacity: "0", transform: "scale(0.97) translateY(4px)" },
+          from: { opacity: "0", transform: "scale(0.98) translateY(4px)" },
           to: { opacity: "1", transform: "scale(1) translateY(0)" },
         },
       },
       animation: {
-        "fade-in": "fade-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both",
-        rise: "rise 0.3s cubic-bezier(0.16, 1, 0.3, 1) both",
-        "scale-in": "scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "fade-in": "fade-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both",
+        rise: "rise 0.32s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "scale-in": "scale-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both",
       },
     },
   },

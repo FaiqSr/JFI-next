@@ -34,6 +34,27 @@ export interface OeeAverage extends OeeSummary {
   machineCount: number;
 }
 
+export interface OeeHistoryPoint {
+  month: string;
+  label: string;
+  oee: number;
+  availability: number;
+  performance: number;
+  quality: number;
+  sourceCount: number;
+}
+
+export interface OeeHistoryResponse {
+  data: OeeHistoryPoint[];
+  year: string;
+  area?: LhpArea | null;
+  target: number;
+  complete: boolean;
+  sourceCount: number;
+  scanCap: number;
+  warnings: string[];
+}
+
 export interface OeeResponse {
   data: OeeRow[];
   summary: OeeSummary;

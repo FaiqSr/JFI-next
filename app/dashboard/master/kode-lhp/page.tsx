@@ -1,10 +1,5 @@
-import type { Metadata } from "next";
-import { KodeLhpView } from "@/components/dashboard/master/KodeLhpView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Tabel Effisien",
-};
-
-export default function Page() {
-  return <KodeLhpView />;
+export default function KodeLhpRedirectPage() {
+  redirect("/dashboard/master?tab=kode-lhp");
 }

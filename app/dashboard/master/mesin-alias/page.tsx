@@ -1,10 +1,5 @@
-import type { Metadata } from "next";
-import { MesinAliasView } from "@/components/dashboard/master/MesinAliasView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Tabel Job Desc",
-};
-
-export default function Page() {
-  return <MesinAliasView />;
+export default function MesinAliasRedirectPage() {
+  redirect("/dashboard/master?tab=mesin-alias");
 }

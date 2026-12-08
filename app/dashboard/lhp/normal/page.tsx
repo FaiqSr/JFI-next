@@ -1,10 +1,5 @@
-import type { Metadata } from "next";
-import { LhpNormalView } from "@/components/dashboard/lhp/normal/LhpNormalView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "LHP Normal",
-};
-
-export default function Page() {
-  return <LhpNormalView />;
+export default function LhpNormalRedirectPage() {
+  redirect("/dashboard/lhp?tab=normal");
 }

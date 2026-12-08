@@ -4,19 +4,17 @@ import { Menu } from "lucide-react";
 
 export function Header({ title, onToggleSidebar }: { title: string; onToggleSidebar: () => void }) {
   return (
-    <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur-md sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-neutral-200/80 bg-white/95 px-4 backdrop-blur-sm sm:px-6 lg:hidden">
       <button
         type="button"
         onClick={onToggleSidebar}
         aria-label="Buka menu navigasi"
-        className="btn btn-soft size-10 lg:hidden"
+        className="btn btn-soft size-9 p-0"
       >
-        <Menu size={18} strokeWidth={2} />
+        <Menu size={16} strokeWidth={1.5} />
       </button>
 
-      <h1 className="min-w-0 truncate text-lg font-extrabold tracking-tight text-slate-900">
-        {title}
-      </h1>
+      <span className="min-w-0 truncate text-sm font-medium text-neutral-900">{title}</span>
     </header>
   );
 }

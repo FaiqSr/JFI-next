@@ -7,6 +7,7 @@ import type {
   LhpArea,
   LhpAreaSelection,
   LhpResponse,
+  OeeHistoryResponse,
   OeeResponse,
 } from "../types";
 
@@ -87,6 +88,20 @@ export async function getOee(params: {
       month: params.month,
       dateFrom: params.dateFrom,
       dateTo: params.dateTo,
+    })}`,
+  );
+}
+
+export async function getOeeHistory(params: {
+  area: LhpAreaSelection;
+  year: string;
+  search?: string;
+}): Promise<OeeHistoryResponse> {
+  return getFlat<OeeHistoryResponse>(
+    `/api/cs/produksi/lhp/oee/history${buildQuery({
+      area: params.area,
+      year: params.year,
+      search: params.search,
     })}`,
   );
 }

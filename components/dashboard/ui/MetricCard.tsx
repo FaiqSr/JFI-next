@@ -9,13 +9,10 @@ export function MetricCard({
   subtitle,
   hint,
   unit,
-  icon,
   tone = "default",
   trend,
 }: {
-
   title?: string;
-
   label?: string;
   value: string | number;
   subtitle?: string;
@@ -33,39 +30,32 @@ export function MetricCard({
       : tone === "negative"
         ? "text-red-600"
         : tone === "neutral"
-          ? "text-slate-500"
-          : "text-slate-900";
+          ? "text-neutral-500"
+          : "text-neutral-900";
 
   const display =
     typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("id-ID") : value;
 
   return (
-    <div className="card-panel flex animate-rise flex-col p-5">
-      <div className="flex items-center gap-3">
-        {icon ? (
-          <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-900">
-            {icon}
-          </div>
-        ) : null}
-        <span className="eyebrow min-w-0 truncate">{heading}</span>
-      </div>
+    <div className="card-panel flex flex-col justify-between p-5">
+      <span className="text-xs font-medium text-neutral-500">{heading}</span>
 
-      <div className="mt-5 flex flex-col">
+      <div className="mt-3 flex flex-col">
         <div className="flex items-baseline gap-1.5">
-          <span className={`text-2xl font-extrabold leading-none tracking-tight tabular-nums ${toneClass}`}>
+          <span
+            className={`text-[28px] font-medium leading-none tracking-[-0.02em] tabular-nums ${toneClass}`}
+          >
             {display}
           </span>
-          {unit ? <span className="text-sm font-semibold text-slate-500">{unit}</span> : null}
+          {unit ? <span className="text-sm font-normal text-neutral-500">{unit}</span> : null}
         </div>
 
         {subtitle || hint ? (
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{subtitle ?? hint}</p>
+          <p className="mt-2 text-xs text-neutral-500">{subtitle ?? hint}</p>
         ) : null}
 
         {trend ? (
-          <div className="mt-3 inline-flex w-fit items-center gap-1 text-xs font-bold text-slate-500">
-            <span>{trend}</span>
-          </div>
+          <p className="mt-2 font-mono text-xs tabular-nums text-neutral-500">{trend}</p>
         ) : null}
       </div>
     </div>

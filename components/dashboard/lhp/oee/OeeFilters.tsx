@@ -1,9 +1,9 @@
 "use client";
 
-import { Search, SlidersHorizontal } from "lucide-react";
-import { AREA_LABELS, LHP_AREAS } from "@/lib/client/config/areas";
+import { Calendar, Search, X } from "lucide-react";
 import { getCurrentMonth } from "@/lib/client/format/date";
 import type { LhpAreaSelection } from "@/lib/client/types";
+import { ReportAreaPills, ReportFilterCard } from "../ReportFilterCard";
 import type { OeePeriodMode } from "./useOeeReport";
 
 export function OeeFilters({
@@ -17,6 +17,9 @@ export function OeeFilters({
   toMonth,
   search,
   invalidForm,
+  loading,
+  exporting,
+  canExport,
   onAreaChange,
   onModeChange,
   onMonthChange,
@@ -26,6 +29,8 @@ export function OeeFilters({
   onSearchChange,
   onResetPage,
   onSubmit,
+  onReload,
+  onExport,
 }: {
   area: LhpAreaSelection;
   lockedArea: string | null;
@@ -37,6 +42,9 @@ export function OeeFilters({
   toMonth: string;
   search: string;
   invalidForm: boolean;
+  loading?: boolean;
+  exporting?: boolean;
+  canExport?: boolean;
   onAreaChange: (area: LhpAreaSelection) => void;
   onModeChange: (mode: OeePeriodMode) => void;
   onMonthChange: (month: string) => void;
@@ -46,177 +54,186 @@ export function OeeFilters({
   onSearchChange: (search: string) => void;
   onResetPage: () => void;
   onSubmit: () => void;
+  onReload?: () => void;
+  onExport?: () => void;
 }) {
   return (
-    <form
-      className="card-panel animate-rise overflow-hidden"
+    <ReportFilterCard
+      topLeft={
+        <>
+          <ReportAreaPills<LhpAreaSelection>
+            value={area}
+            lockedArea={lockedArea}
+            includeAll={canSeeAll}
+            onChange={(next) => {
+              onAreaChange(next);
+              onResetPage();
+            }}
+          />
+
+          <div className="hidden h-4 w-px bg-neutral-200 sm:block" aria-hidden="true" />
+
+          <div className="tab-bar" role="group" aria-label="Mode periode OEE">
+            <button
+              type="button"
+              aria-pressed={mode === "month"}
+              onClick={() => {
+                onModeChange("month");
+                onResetPage();
+              }}
+              className={`tab-item h-7 px-2.5 text-xs ${mode === "month" ? "tab-item-active" : ""}`}
+            >
+              Bulanan
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === "range"}
+              onClick={() => {
+                onModeChange("range");
+                onResetPage();
+              }}
+              className={`tab-item h-7 px-2.5 text-xs ${mode === "range" ? "tab-item-active" : ""}`}
+            >
+              Rentang bulan
+            </button>
+          </div>
+        </>
+      }
+      loading={loading}
+      exporting={exporting}
+      canExport={canExport}
+      onReload={onReload}
+      onExport={onExport}
       onSubmit={(e) => {
         e.preventDefault();
         if (invalidForm) return;
         onResetPage();
         onSubmit();
       }}
+      errorMessage={invalidForm ? "Rentang bulan tidak valid" : null}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 bg-slate-50 px-5 py-3">
-        <div className="flex items-center gap-2">
-          <SlidersHorizontal size={14} className="text-slate-500" />
-          <h3 className="text-sm font-bold text-slate-900">Filter Laporan</h3>
-        </div>
-        <p className="text-xs text-slate-500">Pilih area dan periode: bulanan atau rentang bulan.</p>
-      </div>
-
-      <div className="flex flex-col divide-y divide-slate-100">
-        <section className="flex flex-col gap-3 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <p className="eyebrow">Cakupan Laporan</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-slate-500">Cepat:</span>
+      <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+        <div className="field md:col-span-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="field-label">
+              {mode === "month" ? "Bulan laporan" : "Rentang bulan"}
+            </span>
+            <div className="flex items-center gap-2 text-xs">
               <button
                 type="button"
-                className="btn btn-soft btn-compact"
                 onClick={() => {
                   onModeChange("month");
                   onMonthChange(getCurrentMonth());
                   onResetPage();
                 }}
+                className="text-neutral-500 transition-colors hover:text-neutral-900"
               >
                 Bulan ini
               </button>
+              <span className="text-neutral-300">·</span>
               <button
                 type="button"
-                className="btn btn-soft btn-compact"
                 onClick={() => {
                   onModeChange("range");
                   onFromMonthChange(`${year}-01`);
                   onToMonthChange(`${year}-12`);
                   onResetPage();
                 }}
+                className="text-neutral-500 transition-colors hover:text-neutral-900"
               >
                 Sepanjang {year}
               </button>
-              <label className="flex items-center gap-1.5" title="Tahun untuk tombol cepat">
-                <span className="text-xs font-semibold text-slate-500">Tahun</span>
-                <input
-                  className="field-input w-20"
-                  type="number"
-                  min={2000}
-                  max={2100}
-                  value={year}
-                  onChange={(e) => onYearChange(e.target.value)}
-                />
-              </label>
+              <input
+                aria-label="Tahun preset"
+                className="w-14 rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-center font-mono text-[11px] tabular-nums text-neutral-700 outline-none focus:border-neutral-900"
+                type="number"
+                min={2000}
+                max={2100}
+                value={year}
+                onChange={(e) => onYearChange(e.target.value)}
+              />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="field">
-              <span className="field-label">Area</span>
-              <select
-                className="field-input cursor-pointer disabled:cursor-not-allowed"
-                disabled={Boolean(lockedArea)}
-                value={area}
+          {mode === "month" ? (
+            <div className="control w-full">
+              <Calendar size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
+              <input
+                aria-label="Bulan"
+                className="control-input text-xs tabular-nums"
+                type="month"
+                value={month}
                 onChange={(e) => {
-                  onAreaChange(e.target.value as LhpAreaSelection);
+                  onMonthChange(e.target.value);
                   onResetPage();
                 }}
-              >
-                {canSeeAll ? <option value="ALL">Semua Area</option> : null}
-                {LHP_AREAS.map((item) => (
-                  <option key={item} value={item}>
-                    {AREA_LABELS[item]}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="field">
-              <span className="field-label">Jenis Periode</span>
-              <select
-                className="field-input cursor-pointer"
-                value={mode}
+              />
+            </div>
+          ) : (
+            <div className="control w-full">
+              <Calendar size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
+              <input
+                aria-label="Dari bulan"
+                className="control-input text-xs tabular-nums"
+                type="month"
+                value={fromMonth}
                 onChange={(e) => {
-                  onModeChange(e.target.value as OeePeriodMode);
+                  onFromMonthChange(e.target.value);
                   onResetPage();
                 }}
+              />
+              <span className="control-label">s/d</span>
+              <input
+                aria-label="Sampai bulan"
+                className="control-input text-xs tabular-nums"
+                type="month"
+                min={fromMonth}
+                value={toMonth}
+                onChange={(e) => {
+                  onToMonthChange(e.target.value);
+                  onResetPage();
+                }}
+              />
+            </div>
+          )}
+        </div>
+
+        <label className="field md:col-span-5">
+          <span className="field-label">Cari mesin</span>
+          <div className="control w-full">
+            <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
+            <input
+              className="control-input"
+              type="text"
+              placeholder="Nama mesin"
+              value={search}
+              onChange={(e) => {
+                onSearchChange(e.target.value);
+                onResetPage();
+              }}
+            />
+            {search ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onSearchChange("");
+                  onResetPage();
+                }}
+                aria-label="Bersihkan pencarian"
+                className="shrink-0 rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-700"
               >
-                <option value="month">Bulanan</option>
-                <option value="range">Rentang</option>
-              </select>
-            </label>
-
-            {mode === "month" ? (
-              <label className="field">
-                <span className="field-label">Bulan</span>
-                <input
-                  className="field-input"
-                  type="month"
-                  value={month}
-                  onChange={(e) => {
-                    onMonthChange(e.target.value);
-                    onResetPage();
-                  }}
-                />
-              </label>
-            ) : (
-              <>
-                <label className="field">
-                  <span className="field-label">Dari bulan</span>
-                  <input
-                    className="field-input"
-                    type="month"
-                    value={fromMonth}
-                    onChange={(e) => {
-                      onFromMonthChange(e.target.value);
-                      onResetPage();
-                    }}
-                  />
-                </label>
-                <label className="field">
-                  <span className="field-label">Sampai bulan</span>
-                  <input
-                    className="field-input"
-                    type="month"
-                    min={fromMonth}
-                    value={toMonth}
-                    onChange={(e) => {
-                      onToMonthChange(e.target.value);
-                      onResetPage();
-                    }}
-                  />
-                </label>
-              </>
-            )}
+                <X size={13} strokeWidth={1.5} />
+              </button>
+            ) : null}
           </div>
-        </section>
+        </label>
 
-        <section className="flex flex-col gap-3 p-5">
-          <p className="eyebrow">Filter Mesin</p>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="field min-w-0 flex-1 sm:max-w-md">
-              <span className="field-label">Cari mesin</span>
-              <div className="relative">
-                <Search
-                  size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  className="field-input pl-9"
-                  type="search"
-                  placeholder="Kata kunci nama mesin..."
-                  value={search}
-                  onChange={(e) => {
-                    onSearchChange(e.target.value);
-                    onResetPage();
-                  }}
-                />
-              </div>
-            </label>
-            <button type="submit" className="btn btn-primary btn-primary-size shrink-0" disabled={invalidForm}>
-              Terapkan Filter
-            </button>
-          </div>
-        </section>
+        <div className="md:col-span-2">
+          <button type="submit" className="btn btn-primary btn-default w-full" disabled={invalidForm}>
+            Terapkan
+          </button>
+        </div>
       </div>
-    </form>
+    </ReportFilterCard>
   );
 }

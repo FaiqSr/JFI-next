@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { KeyRound, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import {
   createRole,
   deleteRole,
@@ -134,22 +134,16 @@ export function RolesView() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="min-w-0">
-        <p className="eyebrow">Pengaturan · Akses</p>
-        <div className="mt-2">
-          <ModuleHeader
-            icon={KeyRound}
-            title="Role & Hak Akses"
-            description="Kelola role dan matriks izin (permission) yang melekat padanya."
-            actions={
-              <button type="button" onClick={openCreate} className="btn btn-primary btn-primary-size">
-                + Tambah Role
-              </button>
-            }
-          />
-        </div>
-      </div>
+    <div className="animate-rise flex flex-col gap-6">
+      <ModuleHeader
+        title="Role & hak akses"
+        description="Kelola role dan matriks izin yang melekat pada tiap role"
+        actions={
+          <button type="button" onClick={openCreate} className="btn btn-primary btn-default">
+            + Tambah role
+          </button>
+        }
+      />
 
       {error ? (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -158,29 +152,29 @@ export function RolesView() {
       ) : null}
 
       <div className="card-panel overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-slate-200 bg-slate-50 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-neutral-200/80 bg-neutral-50/70 px-4 py-3">
           <div className="control w-full sm:w-80">
-            <Search size={14} className="shrink-0 text-slate-500" />
+            <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
             <input
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Cari role..."
+              placeholder="Cari role"
               className="control-input"
             />
           </div>
-          <span className="text-sm font-semibold tabular-nums text-slate-500">
+          <span className="font-mono text-xs tabular-nums text-neutral-500">
             {pagination.total.toLocaleString("id-ID")} role
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-190 border-collapse text-left text-sm">
-            <thead className="border-b border-zinc-200 bg-slate-50">
+            <thead className="border-b border-neutral-200/80 bg-neutral-50">
               <tr>
-                {["ID", "Nama Role", "Deskripsi", "Izin", "Aksi"].map((header) => (
+                {["ID", "Nama role", "Deskripsi", "Izin", "Aksi"].map((header) => (
                   <th key={header} className="table-header whitespace-nowrap">
                     {header}
                   </th>
@@ -190,14 +184,14 @@ export function RolesView() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-sm text-slate-400">
+                  <td colSpan={5} className="px-4 py-12 text-center text-sm text-neutral-400">
                     Memuat...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-sm text-slate-400">
-                    Tidak ada role.
+                  <td colSpan={5} className="px-4 py-12 text-center text-sm text-neutral-400">
+                    Tidak ada role
                   </td>
                 </tr>
               ) : (
@@ -206,19 +200,21 @@ export function RolesView() {
                   return (
                     <tr
                       key={role.id}
-                      className="border-b border-slate-100 transition-colors duration-100 hover:bg-slate-50"
+                      className="border-b border-neutral-100 transition-colors duration-100 hover:bg-neutral-50"
                     >
-                      <td className="table-cell tabular-nums text-slate-400">{role.id}</td>
-                      <td className="table-cell whitespace-nowrap font-bold text-slate-900">
-                        {role.name}
-                        {isAdmin ? (
-                          <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">
-                            terproteksi
-                          </span>
-                        ) : null}
+                      <td className="table-cell font-mono text-xs tabular-nums text-neutral-400">{role.id}</td>
+                      <td className="table-cell whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className="stamp-tag">{role.name}</span>
+                          {isAdmin ? (
+                            <span className="text-xs text-neutral-400">terproteksi</span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="table-cell">{role.description ?? "-"}</td>
-                      <td className="table-cell tabular-nums text-slate-500">{role.permissions.length} izin</td>
+                      <td className="table-cell font-mono text-xs tabular-nums text-neutral-500">
+                        {role.permissions.length} izin
+                      </td>
                       <td className="table-cell">
                         <div className="flex gap-1.5">
                           <button
@@ -254,16 +250,16 @@ export function RolesView() {
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-slate-200 bg-slate-50 px-5 py-3 text-sm">
-          <span>
-            {pagination.total} role · halaman {pagination.page} dari {pagination.totalPages}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-neutral-200/80 bg-neutral-50/70 px-4 py-3 text-xs text-neutral-500">
+          <span className="font-mono tabular-nums">
+            {pagination.total.toLocaleString("id-ID")} role · halaman {pagination.page} / {pagination.totalPages}
           </span>
           <div className="flex gap-2">
             <button
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              className="btn btn-secondary btn-default"
+              className="btn btn-secondary btn-compact"
             >
               Sebelumnya
             </button>
@@ -271,7 +267,7 @@ export function RolesView() {
               type="button"
               disabled={page >= pagination.totalPages}
               onClick={() => setPage((p) => p + 1)}
-              className="btn btn-secondary btn-default"
+              className="btn btn-secondary btn-compact"
             >
               Berikutnya
             </button>

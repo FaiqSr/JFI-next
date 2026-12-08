@@ -1,10 +1,5 @@
-import type { Metadata } from "next";
-import { OeeView } from "@/components/dashboard/lhp/oee/OeeView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Laporan OEE",
-};
-
-export default function Page() {
-  return <OeeView />;
+export default function LhpOeeRedirectPage() {
+  redirect("/dashboard/lhp?tab=oee");
 }

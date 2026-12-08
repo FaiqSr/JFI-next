@@ -1,14 +1,15 @@
 "use client";
 
-import { Search, SlidersHorizontal } from "lucide-react";
-import { AREA_LABELS, LHP_AREAS } from "@/lib/client/config/areas";
+import { ArrowLeft, Calendar, Search, X } from "lucide-react";
 import { getMonthDateRange } from "@/lib/client/format/date";
 import type { LhpArea } from "@/lib/client/types";
+import { ReportAreaPills, ReportFilterCard } from "../ReportFilterCard";
 
 export function EfficiencyFilters({
   entity,
   recap,
   hasSelection,
+  selectionName,
   lockedArea,
   area,
   month,
@@ -17,6 +18,12 @@ export function EfficiencyFilters({
   searchInput,
   detailInput,
   invalidRange,
+  loading,
+  exporting,
+  canExport,
+  onEntityChange,
+  onRecapChange,
+  onCloseDetail,
   onAreaChange,
   onMonthChange,
   onDateFromChange,
@@ -26,10 +33,13 @@ export function EfficiencyFilters({
   onApplyMainFilter,
   onApplyDetailSearch,
   onResetPage,
+  onReload,
+  onExport,
 }: {
   entity: "machine" | "operator";
   recap: boolean;
   hasSelection: boolean;
+  selectionName?: string;
   lockedArea: LhpArea | null;
   area: LhpArea;
   month: string;
@@ -38,6 +48,12 @@ export function EfficiencyFilters({
   searchInput: string;
   detailInput: string;
   invalidRange: boolean;
+  loading?: boolean;
+  exporting?: boolean;
+  canExport?: boolean;
+  onEntityChange?: (entity: "machine" | "operator") => void;
+  onRecapChange?: (recap: boolean) => void;
+  onCloseDetail?: () => void;
   onAreaChange: (area: LhpArea) => void;
   onMonthChange: (month: string) => void;
   onDateFromChange: (dateFrom: string) => void;
@@ -47,168 +63,238 @@ export function EfficiencyFilters({
   onApplyMainFilter: () => void;
   onApplyDetailSearch: () => void;
   onResetPage: () => void;
+  onReload?: () => void;
+  onExport?: () => void;
 }) {
-  const entityLabel = entity === "machine" ? "Mesin" : "Operator";
+  const entityLabel = entity === "machine" ? "mesin" : "operator";
 
   if (hasSelection) {
     return (
-      <form
-        className="card-panel flex flex-wrap items-end gap-3 p-5"
+      <ReportFilterCard
+        topLeft={
+          <div className="flex flex-wrap items-center gap-2.5">
+            {onCloseDetail ? (
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={onCloseDetail}
+              >
+                <ArrowLeft size={13} strokeWidth={1.5} />
+                Kembali ke {recap ? "rekap" : "daftar"}
+              </button>
+            ) : null}
+            <span className="stamp-tag">Rincian</span>
+            <span className="text-sm font-medium text-neutral-900">{selectionName}</span>
+          </div>
+        }
+        loading={loading}
+        exporting={exporting}
+        canExport={canExport}
+        onReload={onReload}
+        onExport={onExport}
         onSubmit={(e) => {
           e.preventDefault();
           onApplyDetailSearch();
         }}
       >
-        <label className="field min-w-40 flex-1">
-          <span className="field-label">Cari tanggal</span>
-          <div className="relative">
-            <Search
-              size={14}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <input
-              className="field-input pl-9"
-              type="search"
-              placeholder="17/09/2026"
-              maxLength={200}
-              value={detailInput}
-              onChange={(e) => onDetailInputChange(e.target.value)}
-            />
+        <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+          <label className="field md:col-span-5">
+            <span className="field-label">Cari tanggal</span>
+            <div className="control w-full">
+              <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
+              <input
+                className="control-input"
+                type="text"
+                placeholder="Contoh: 17/09/2026"
+                maxLength={200}
+                value={detailInput}
+                onChange={(e) => onDetailInputChange(e.target.value)}
+              />
+              {detailInput ? (
+                <button
+                  type="button"
+                  onClick={() => onDetailInputChange("")}
+                  aria-label="Bersihkan pencarian"
+                  className="shrink-0 rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-700"
+                >
+                  <X size={13} strokeWidth={1.5} />
+                </button>
+              ) : null}
+            </div>
+          </label>
+          <div className="md:col-span-2">
+            <button type="submit" className="btn btn-primary btn-default w-full">
+              Cari
+            </button>
           </div>
-        </label>
-        <button type="submit" className="btn btn-primary btn-default">
-          Cari
-        </button>
-      </form>
+        </div>
+      </ReportFilterCard>
     );
   }
 
   return (
-    <form
-      className="card-panel animate-rise overflow-hidden"
+    <ReportFilterCard
+      topLeft={
+        <>
+          <ReportAreaPills<LhpArea>
+            value={area}
+            lockedArea={lockedArea}
+            onChange={(next) => {
+              onAreaChange(next);
+              onResetPage();
+            }}
+          />
+
+          {onEntityChange ? (
+            <>
+              <div className="hidden h-4 w-px bg-neutral-200 sm:block" aria-hidden="true" />
+              <div className="tab-bar" role="group" aria-label="Objek efisiensi">
+                <button
+                  type="button"
+                  aria-pressed={entity === "machine"}
+                  onClick={() => onEntityChange("machine")}
+                  className={`tab-item h-7 px-2.5 text-xs ${entity === "machine" ? "tab-item-active" : ""}`}
+                >
+                  Mesin
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={entity === "operator"}
+                  onClick={() => onEntityChange("operator")}
+                  className={`tab-item h-7 px-2.5 text-xs ${entity === "operator" ? "tab-item-active" : ""}`}
+                >
+                  Operator
+                </button>
+              </div>
+            </>
+          ) : null}
+
+          {onRecapChange ? (
+            <div className="tab-bar" role="group" aria-label="Mode periode efisiensi">
+              <button
+                type="button"
+                aria-pressed={!recap}
+                onClick={() => onRecapChange(false)}
+                className={`tab-item h-7 px-2.5 text-xs ${!recap ? "tab-item-active" : ""}`}
+              >
+                Harian
+              </button>
+              <button
+                type="button"
+                aria-pressed={recap}
+                onClick={() => onRecapChange(true)}
+                className={`tab-item h-7 px-2.5 text-xs ${recap ? "tab-item-active" : ""}`}
+              >
+                Rekap bulanan
+              </button>
+            </div>
+          ) : null}
+        </>
+      }
+      loading={loading}
+      exporting={exporting}
+      canExport={canExport}
+      onReload={onReload}
+      onExport={onExport}
       onSubmit={(e) => {
         e.preventDefault();
         if (recap ? !month : invalidRange) return;
         onApplyMainFilter();
       }}
+      errorMessage={
+        !recap && invalidRange ? "Tanggal mulai harus sebelum tanggal selesai" : null
+      }
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 bg-slate-50 px-5 py-3">
-        <div className="flex items-center gap-2">
-          <SlidersHorizontal size={14} className="text-slate-500" />
-          <h3 className="text-sm font-bold text-slate-900">Filter Laporan</h3>
-        </div>
-        <p className="text-xs text-slate-500">
-          {recap
-            ? "Pilih area dan bulan untuk menampilkan rekap."
-            : "Pilih area dan rentang tanggal untuk menampilkan data."}
-        </p>
-      </div>
+      <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+        <label className={`field ${recap ? "md:col-span-3" : "md:col-span-2"}`}>
+          <span className="field-label">{recap ? "Bulan rekap" : "Isi bulan"}</span>
+          <div className="control w-full">
+            <Calendar size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
+            <input
+              aria-label="Bulan"
+              className="control-input text-xs tabular-nums"
+              type="month"
+              value={month}
+              onChange={(e) => {
+                const nextMonth = e.target.value;
+                onMonthChange(nextMonth);
+                const range = getMonthDateRange(nextMonth);
+                onDateFromChange(range.from);
+                onDateToChange(range.to);
+                onResetPage();
+              }}
+            />
+          </div>
+        </label>
 
-      <div className="flex flex-col gap-5 p-5">
-        <div className="flex flex-col gap-3">
-          <p className="eyebrow">Cakupan Laporan</p>
-          <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="field">
-              <span className="field-label">Area</span>
-              <select
-                className="field-input cursor-pointer disabled:cursor-not-allowed"
-                disabled={Boolean(lockedArea)}
-                value={area}
-                onChange={(e) => {
-                  onAreaChange(e.target.value as LhpArea);
-                  onResetPage();
-                }}
-              >
-                {LHP_AREAS.map((item) => (
-                  <option key={item} value={item}>
-                    {AREA_LABELS[item]}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="field">
-              <span className="field-label">Bulan</span>
+        {!recap ? (
+          <div className="field md:col-span-4">
+            <span className="field-label">Rentang tanggal</span>
+            <div className="control w-full">
               <input
-                className="field-input"
-                type="month"
-                value={month}
+                aria-label="Dari tanggal"
+                className="control-input text-xs tabular-nums"
+                type="date"
+                value={dateFrom}
                 onChange={(e) => {
-                  const nextMonth = e.target.value;
-                  onMonthChange(nextMonth);
-                  const range = getMonthDateRange(nextMonth);
-                  onDateFromChange(range.from);
-                  onDateToChange(range.to);
+                  onDateFromChange(e.target.value);
                   onResetPage();
                 }}
               />
-            </label>
+              <span className="control-label">s/d</span>
+              <input
+                aria-label="Sampai tanggal"
+                className="control-input text-xs tabular-nums"
+                type="date"
+                min={dateFrom}
+                value={dateTo}
+                onChange={(e) => {
+                  onDateToChange(e.target.value);
+                  onResetPage();
+                }}
+              />
+            </div>
+          </div>
+        ) : null}
 
-            {!recap ? (
-              <>
-                <label className="field">
-                  <span className="field-label">Dari tanggal</span>
-                  <input
-                    className="field-input"
-                    type="date"
-                    value={dateFrom}
-                    onChange={(e) => {
-                      onDateFromChange(e.target.value);
-                      onResetPage();
-                    }}
-                  />
-                </label>
-                <label className="field">
-                  <span className="field-label">Sampai tanggal</span>
-                  <input
-                    className="field-input"
-                    type="date"
-                    min={dateFrom}
-                    value={dateTo}
-                    onChange={(e) => {
-                      onDateToChange(e.target.value);
-                      onResetPage();
-                    }}
-                  />
-                </label>
-              </>
+        <label className={`field ${recap ? "md:col-span-7" : "md:col-span-4"}`}>
+          <span className="field-label">
+            Cari {entityLabel}
+            {entity === "operator" ? " / mesin" : ""}
+          </span>
+          <div className="control w-full">
+            <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
+            <input
+              className="control-input"
+              type="text"
+              maxLength={200}
+              placeholder={`Nama ${entityLabel}${entity === "operator" ? " atau mesin" : ""}`}
+              value={searchInput}
+              onChange={(e) => onSearchInputChange(e.target.value)}
+            />
+            {searchInput ? (
+              <button
+                type="button"
+                onClick={() => onSearchInputChange("")}
+                aria-label="Bersihkan pencarian"
+                className="shrink-0 rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-700"
+              >
+                <X size={13} strokeWidth={1.5} />
+              </button>
             ) : null}
           </div>
-        </div>
+        </label>
 
-        <div className="flex flex-col gap-3 border-t border-slate-100 pt-4">
-          <p className="eyebrow">Pencarian</p>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="field min-w-0 flex-1 sm:max-w-md">
-              <span className="field-label">
-                Cari {entityLabel.toLowerCase()}
-                {entity === "operator" ? " / mesin" : ""}
-              </span>
-              <div className="relative">
-                <Search
-                  size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  className="field-input pl-9"
-                  type="search"
-                  maxLength={200}
-                  placeholder={`Kata kunci nama ${entityLabel.toLowerCase()}...`}
-                  value={searchInput}
-                  onChange={(e) => onSearchInputChange(e.target.value)}
-                />
-              </div>
-            </label>
-            <button
-              type="submit"
-              className="btn btn-primary btn-primary-size shrink-0"
-              disabled={recap ? !month : invalidRange}
-            >
-              Terapkan Filter
-            </button>
-          </div>
+        <div className="md:col-span-2">
+          <button
+            type="submit"
+            className="btn btn-primary btn-default w-full"
+            disabled={recap ? !month : invalidRange}
+          >
+            Terapkan
+          </button>
         </div>
       </div>
-    </form>
+    </ReportFilterCard>
   );
 }

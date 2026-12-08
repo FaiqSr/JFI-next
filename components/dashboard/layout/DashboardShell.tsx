@@ -11,23 +11,16 @@ import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 
 const TITLES: { match: (path: string) => boolean; title: string }[] = [
-  { match: (p) => p === "/dashboard", title: "Dashboard" },
+  { match: (p) => p === "/dashboard", title: "Ringkasan Produksi" },
   { match: (p) => p === "/dashboard/ring-1", title: "Produksi Ring 1" },
   { match: (p) => p === "/dashboard/ring-2", title: "Produksi Ring 2" },
   { match: (p) => p === "/dashboard/ring-3", title: "Produksi Ring 3" },
   { match: (p) => p === "/dashboard/se", title: "Produksi SE" },
   { match: (p) => p === "/dashboard/djg", title: "Produksi DJG" },
   { match: (p) => p === "/dashboard/gnm", title: "Produksi GNM" },
-  { match: (p) => p === "/dashboard/lhp/normal", title: "LHP Normal" },
-  { match: (p) => p === "/dashboard/lhp/oee", title: "Laporan OEE" },
-  { match: (p) => p === "/dashboard/lhp/efisiensi/machine", title: "Efisiensi Mesin" },
-  { match: (p) => p === "/dashboard/lhp/efisiensi/operator", title: "Efisiensi Operator" },
-  { match: (p) => p === "/dashboard/lhp/rekap/machine", title: "Rekap Efisiensi Mesin" },
-  { match: (p) => p === "/dashboard/lhp/rekap/operator", title: "Rekap Efisiensi Operator" },
-  { match: (p) => p === "/dashboard/lhp", title: "Laporan LHP" },
-  { match: (p) => p === "/dashboard/master/kode-lhp", title: "Tabel Effisien" },
-  { match: (p) => p === "/dashboard/master/mesin-alias", title: "Tabel Job Desc" },
-  { match: (p) => p === "/dashboard/users", title: "User Management" },
+  { match: (p) => p.startsWith("/dashboard/lhp"), title: "Laporan LHP" },
+  { match: (p) => p.startsWith("/dashboard/master"), title: "Master Data" },
+  { match: (p) => p === "/dashboard/users", title: "Pengguna" },
   { match: (p) => p === "/dashboard/roles", title: "Role & Hak Akses" },
   { match: (p) => p === "/dashboard/profile", title: "Profil Saya" },
 ];
@@ -101,20 +94,20 @@ export function DashboardShell({
 
   if (!activeUser || !canUseDashboard(activeUser)) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-500">Memuat dashboard...</p>
+      <main className="flex min-h-dvh items-center justify-center bg-neutral-50">
+        <p className="text-sm text-neutral-500">Memuat dashboard...</p>
       </main>
     );
   }
 
   return (
     <DashboardFilterProvider>
-      <div className="flex min-h-dvh bg-slate-50">
+      <div className="flex min-h-dvh bg-neutral-50">
         {sidebarOpen ? (
           <div
             role="presentation"
             onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+            className="fixed inset-0 z-30 bg-neutral-950/30 lg:hidden"
           />
         ) : null}
 
@@ -126,7 +119,7 @@ export function DashboardShell({
 
         <div className="flex min-w-0 flex-1 flex-col">
           <Header title={titleFor(pathname)} onToggleSidebar={() => setSidebarOpen((v) => !v)} />
-          <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             <div className="mx-auto max-w-[1440px]">{children}</div>
           </main>
         </div>

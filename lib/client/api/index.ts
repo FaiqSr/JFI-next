@@ -10,7 +10,7 @@ export {
   putData,
 } from "./produksi";
 export { getAllData, getStats } from "./dashboard";
-export { getEfficiency, getLhp, getLhpExport, getOee } from "./lhp";
+export { getEfficiency, getLhp, getLhpExport, getOee, getOeeHistory } from "./lhp";
 export {
   createKode,
   createMesinAlias,

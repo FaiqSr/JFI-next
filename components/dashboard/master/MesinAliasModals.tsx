@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle } from "lucide-react";
 import type { MesinAliasRow } from "@/lib/client/types";
 import { Modal } from "@/components/dashboard/ui/Dialog";
 
@@ -32,49 +33,62 @@ export function MesinAliasFormModal({
   return (
     <Modal
       open={open}
-      title={isEditing ? "Edit Job Desc" : "Tambah Job Desc"}
+      title={isEditing ? "Edit job desc" : "Tambah job desc"}
+      subtitle="Padanan nama job description ke nama mesin master"
       onClose={onClose}
       footer={
         <>
           <button type="button" onClick={onClose} className="btn btn-secondary btn-default">
             Batal
           </button>
-          <button type="button" onClick={onSubmit} disabled={saving} className="btn btn-primary btn-primary-size">
+          <button
+            type="button"
+            onClick={onSubmit}
+            disabled={saving}
+            className="btn btn-primary btn-default"
+          >
             {saving ? "Menyimpan..." : "Simpan"}
           </button>
         </>
       }
     >
       {formError ? (
-        <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
           {formError}
         </div>
       ) : null}
-      <div className="space-y-3">
-        <div>
-          <label className="field-label mb-1 block">Job Description *</label>
+
+      <div className="flex flex-col gap-4">
+        <label className="field">
+          <span className="field-label">
+            Job description <span className="text-red-500">*</span>
+          </span>
           <input
             value={form.jobdesc}
             onChange={(e) => onChange({ jobdesc: e.target.value })}
-            className="field-input"
+            placeholder="Contoh: CNC-01"
+            className="field-input font-mono text-xs"
           />
-        </div>
-        <div>
-          <label className="field-label mb-1 block">Nama MC</label>
+        </label>
+
+        <label className="field">
+          <span className="field-label">Nama MC</span>
           <select
             value={form.namaMc}
             onChange={(e) => onChange({ namaMc: e.target.value })}
             className="field-input"
           >
-            <option value="">— Draft (tanpa mesin) —</option>
+            <option value="">Draft (belum dipetakan ke mesin)</option>
             {namaMcOptions.map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>
             ))}
           </select>
-          <p className="mt-1 text-[11px] text-zinc-400">Kosongkan untuk menyimpan sebagai draft.</p>
-        </div>
+          <span className="text-xs text-neutral-500">
+            Kosongkan bila ingin menyimpan sebagai draft
+          </span>
+        </label>
       </div>
     </Modal>
   );
@@ -96,28 +110,39 @@ export function MesinAliasDeleteModal({
   return (
     <Modal
       open={row !== null}
-      title="Hapus Job Desc"
+      title="Hapus job desc"
       onClose={onClose}
+      header={
+        <div className="flex min-w-0 items-center gap-2.5">
+          <AlertTriangle size={16} strokeWidth={1.5} className="shrink-0 text-red-600" />
+          <h3 className="truncate text-base font-medium text-neutral-900">Hapus job desc</h3>
+        </div>
+      }
       footer={
         <>
           <button type="button" onClick={onClose} className="btn btn-secondary btn-default">
             Batal
           </button>
-          <button type="button" onClick={onConfirm} disabled={deleting} className="btn btn-primary btn-primary-size">
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={deleting}
+            className="btn btn-danger btn-default"
+          >
             {deleting ? "Menghapus..." : "Hapus"}
           </button>
         </>
       }
     >
       {deleteError ? (
-        <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
           {deleteError}
         </div>
       ) : null}
-      <p className="text-sm text-zinc-600">
+      <p className="text-sm leading-relaxed text-neutral-600">
         Yakin ingin menghapus job desc{" "}
-        <span className="font-mono font-semibold text-zinc-800">{row?.jobdescNorm}</span>?
-        Tindakan ini tidak dapat dibatalkan.
+        <span className="stamp-tag align-middle">{row?.jobdescNorm}</span>? Tindakan ini tidak dapat
+        dibatalkan.
       </p>
     </Modal>
   );

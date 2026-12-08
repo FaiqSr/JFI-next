@@ -39,6 +39,14 @@ export const OEE_SCHEMA = z
   })
   .strict();
 
+export const OEE_HISTORY_SCHEMA = z
+  .object({
+    area: z.enum([...LHP_AREAS, "ALL"], { message: "area: Required" }),
+    year: z.string().regex(/^\d{4}$/, "year must be YYYY"),
+    search: z.string().max(200).optional(),
+  })
+  .strict();
+
 export const MASTER_LIST_SCHEMA = z
   .object({
     area: z.enum(LHP_AREAS, { message: "area: Required" }),

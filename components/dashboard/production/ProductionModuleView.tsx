@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Hash, Package, TrendingUp, XCircle, type LucideIcon } from "lucide-react";
 import { useSession } from "@/lib/client/auth/session";
 import { DASHBOARD_MODULES, hasAreaRule } from "@/lib/client/config/areas";
 import { deleteRecord, getJobdescOptions, listModule, putData } from "@/lib/client/api";
@@ -10,6 +9,7 @@ import { formatNumber } from "@/lib/client/format/number";
 import type { LhpArea, ProductionModule, ProductionRecord } from "@/lib/client/types";
 import { DataTable } from "@/components/dashboard/table/DataTable";
 import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
+import { MetricCard } from "@/components/dashboard/ui/MetricCard";
 import { DetailModal } from "@/components/dashboard/modals/DetailModal";
 import { EditRecordModal } from "@/components/dashboard/modals/EditRecordModal";
 import { ConfirmDialog } from "@/components/dashboard/ui/Dialog";
@@ -83,30 +83,6 @@ export function ProductionModuleView({ module }: { module: ProductionModule }) {
     return { finishGood, reject, count: rows.length };
   }, [rows]);
 
-  const kpis: { id: string; label: string; value: string; icon: LucideIcon; hint: string }[] = [
-    {
-      id: "total",
-      label: "Total Baris",
-      value: total.toLocaleString("id-ID"),
-      icon: Hash,
-      hint: "Seluruh data tersimpan",
-    },
-    {
-      id: "fg",
-      label: "Finish Good (halaman)",
-      value: formatNumber(pageSummary.finishGood),
-      icon: TrendingUp,
-      hint: `Dari ${pageSummary.count} baris di halaman ini`,
-    },
-    {
-      id: "reject",
-      label: "Reject (halaman)",
-      value: formatNumber(pageSummary.reject),
-      icon: XCircle,
-      hint: `Dari ${pageSummary.count} baris di halaman ini`,
-    },
-  ];
-
   async function handleSave(payload: Record<string, unknown>) {
     if (!editTarget) return;
     setSaving(true);
@@ -129,41 +105,33 @@ export function ProductionModuleView({ module }: { module: ProductionModule }) {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0">
-          <p className="eyebrow">Produksi · Lembar Kerja</p>
-          <div className="mt-2">
-            <ModuleHeader
-              icon={config.icon}
-              title={config.title}
-              description={config.description}
-            />
-          </div>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-700">
-          <Package size={12} className="text-slate-400" />
-          {config.label}
-        </span>
-      </header>
+    <div className="animate-rise flex flex-col gap-6">
+      <ModuleHeader
+        title={config.title}
+        badge={config.label}
+        description={config.description}
+      />
 
-      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {kpis.map((kpi) => {
-          const Icon = kpi.icon;
-          return (
-            <div key={kpi.id} className="card-panel animate-rise flex items-start gap-3 px-5 py-4">
-              <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600">
-                <Icon size={16} />
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs font-bold uppercase tracking-wide text-slate-500">{kpi.label}</dt>
-                <dd className="mt-0.5 text-2xl font-extrabold tabular-nums text-slate-900">{kpi.value}</dd>
-                <p className="mt-0.5 text-xs text-slate-400">{kpi.hint}</p>
-              </div>
-            </div>
-          );
-        })}
-      </dl>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <MetricCard
+          title="Total baris"
+          value={total}
+          subtitle="Seluruh data tersimpan"
+        />
+        <MetricCard
+          title="Finish good (halaman)"
+          value={formatNumber(pageSummary.finishGood)}
+          unit="pcs"
+          subtitle={`Dari ${pageSummary.count} baris di halaman ini`}
+        />
+        <MetricCard
+          title="Reject (halaman)"
+          value={formatNumber(pageSummary.reject)}
+          unit="pcs"
+          tone={pageSummary.reject > 0 ? "negative" : "default"}
+          subtitle={`Dari ${pageSummary.count} baris di halaman ini`}
+        />
+      </div>
 
       <DataTable
         columns={config.columns}
@@ -204,8 +172,8 @@ export function ProductionModuleView({ module }: { module: ProductionModule }) {
       />
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Hapus Record"
-        message={`Hapus record #${deleteTarget?.id ?? ""}? Tindakan ini tidak dapat dibatalkan.`}
+        title="Hapus data"
+        message={`Hapus data #${deleteTarget?.id ?? ""}? Tindakan ini tidak dapat dibatalkan.`}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />

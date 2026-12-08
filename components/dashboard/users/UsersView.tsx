@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, KeyRound, Pencil, Search, Trash2, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, KeyRound, Pencil, Search, Trash2 } from "lucide-react";
 import {
   createUser,
   deleteUser,
@@ -175,34 +175,32 @@ export function UsersView() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="animate-rise flex flex-col gap-6">
       <ModuleHeader
-        icon={Users}
-        title="User Management"
-        description="Kelola pengguna, role, dan override izin (ALLOW/DENY) per akun."
-        eyebrow="Pengaturan · Akses"
+        title="Pengguna"
+        description="Kelola akun pengguna, role, dan override izin per akun"
         actions={
-          <button type="button" onClick={openCreate} className="btn btn-primary btn-primary-size">
-            + Tambah User
+          <button type="button" onClick={openCreate} className="btn btn-primary btn-default">
+            + Tambah pengguna
           </button>
         }
       />
 
       <div className="card-panel overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-slate-200 bg-slate-50 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-neutral-200/80 bg-neutral-50/70 px-4 py-3">
           <div className="control w-full sm:w-80">
-            <Search size={14} className="shrink-0 text-slate-500" />
+            <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
             <input
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Cari username / nama / role..."
+              placeholder="Cari username, nama, atau role"
               className="control-input"
             />
           </div>
-          <span className="text-sm font-semibold tabular-nums text-slate-500">
+          <span className="font-mono text-xs tabular-nums text-neutral-500">
             {pagination.total.toLocaleString("id-ID")} pengguna
           </span>
         </div>
@@ -216,8 +214,8 @@ export function UsersView() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-190 border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50">
-                {["No", "Username", "Nama Lengkap", "Role", "Izin Efektif", "Aksi"].map((header) => (
+              <tr className="border-b border-neutral-200/80 bg-neutral-50">
+                {["No", "Username", "Nama lengkap", "Role", "Izin efektif", "Aksi"].map((header) => (
                   <th key={header} className="table-header whitespace-nowrap">
                     {header}
                   </th>
@@ -227,39 +225,39 @@ export function UsersView() {
             <tbody>
               {loading ? (
                 Array.from({ length: 6 }).map((_, index) => (
-                  <tr key={`skeleton-${index}`} className="border-b border-slate-100">
+                  <tr key={`skeleton-${index}`} className="border-b border-neutral-100">
                     <td colSpan={6} className="px-4 py-3">
-                      <div className="h-3.5 animate-pulse rounded-md bg-slate-100" />
+                      <div className="h-3.5 rounded bg-neutral-100" />
                     </td>
                   </tr>
                 ))
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-sm text-slate-400">
-                    Tidak ada pengguna.
+                  <td colSpan={6} className="px-4 py-12 text-center text-sm text-neutral-400">
+                    Tidak ada pengguna
                   </td>
                 </tr>
               ) : (
                 rows.map((row, index) => (
                   <tr
                     key={row.id}
-                    className="border-b border-slate-100 transition-colors duration-100 hover:bg-slate-50"
+                    className="border-b border-neutral-100 transition-colors duration-100 hover:bg-neutral-50"
                   >
-                    <td className="table-cell font-semibold tabular-nums text-slate-400">
+                    <td className="table-cell font-mono text-xs tabular-nums text-neutral-400">
                       {(page - 1) * PAGE_SIZE + index + 1}
                     </td>
-                    <td className="table-cell">{row.username}</td>
-                    <td className="table-cell whitespace-nowrap font-medium text-slate-800">{row.full_name}</td>
+                    <td className="table-cell font-mono text-xs text-neutral-800">{row.username}</td>
+                    <td className="table-cell whitespace-nowrap font-medium text-neutral-900">{row.full_name}</td>
                     <td className="table-cell">
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">
-                        {row.role_name}
-                      </span>
+                      <span className="stamp-tag">{row.role_name}</span>
                     </td>
-                    <td className="table-cell tabular-nums text-slate-500">{row.permissions.length} izin</td>
+                    <td className="table-cell font-mono text-xs tabular-nums text-neutral-500">
+                      {row.permissions.length} izin
+                    </td>
                     <td className="table-cell">
                       <div className="flex items-center gap-1.5">
                         <button type="button" onClick={() => openEdit(row)} className="btn btn-soft btn-compact">
-                          <Pencil size={12} />
+                          <Pencil size={13} strokeWidth={1.5} />
                           Edit
                         </button>
                         <button
@@ -267,7 +265,7 @@ export function UsersView() {
                           onClick={() => void openOverrides(row)}
                           className="btn btn-soft btn-compact"
                         >
-                          <KeyRound size={12} />
+                          <KeyRound size={13} strokeWidth={1.5} />
                           Izin
                         </button>
                         <button
@@ -275,7 +273,7 @@ export function UsersView() {
                           onClick={() => setDeleteTarget(row)}
                           className="btn btn-danger btn-compact"
                         >
-                          <Trash2 size={12} />
+                          <Trash2 size={13} strokeWidth={1.5} />
                           Hapus
                         </button>
                       </div>
@@ -287,28 +285,28 @@ export function UsersView() {
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-slate-200 bg-slate-50 px-5 py-3 text-sm">
-          <p className="tabular-nums text-slate-600">
-            {pagination.total} pengguna · halaman {pagination.page} dari {pagination.totalPages}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-neutral-200/80 bg-neutral-50/70 px-4 py-3 text-xs">
+          <p className="font-mono tabular-nums text-neutral-500">
+            {pagination.total.toLocaleString("id-ID")} pengguna · halaman {pagination.page} / {pagination.totalPages}
           </p>
           <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              className="btn btn-secondary btn-default"
+              className="btn btn-secondary btn-compact"
             >
-              <ChevronLeft size={14} />
+              <ChevronLeft size={14} strokeWidth={1.5} />
               Sebelumnya
             </button>
             <button
               type="button"
               disabled={page >= pagination.totalPages}
               onClick={() => setPage((p) => p + 1)}
-              className="btn btn-secondary btn-default"
+              className="btn btn-secondary btn-compact"
             >
               Berikutnya
-              <ChevronRight size={14} />
+              <ChevronRight size={14} strokeWidth={1.5} />
             </button>
           </div>
         </div>

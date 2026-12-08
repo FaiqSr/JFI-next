@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FlatRow } from "@/lib/lhp/efficiency";
-import { aggregateOee, summarizeOee } from "@/lib/lhp/oee";
+import { aggregateOee, aggregateOeeHistory, summarizeOee } from "@/lib/lhp/oee";
 
 /** Builds a `FlatRow` with sensible defaults; override what each test needs. */
 function flatRow(overrides: Partial<FlatRow> = {}): FlatRow {
@@ -146,5 +146,29 @@ describe("OEE aggregation", () => {
     const row = flatRow({ machineName: "MESIN TANPA ST", stMargin: null, totalStop: 900 });
     expect(aggregateOee([row])).toEqual([]);
     expect(summarizeOee([row]).totalStop).toBe(0);
+  });
+
+  it("aggregates 12 monthly OEE history points with 0 for empty months and supports machine search", () => {
+    const rows = [
+      flatRow({ date: "2027-01-15", machineName: "CNC-01", stMargin: 0.5, quantity: 100, productionMinutes: 400 }),
+      flatRow({ date: "2027-12-08", machineName: "CNC-02", stMargin: 0.5, quantity: 80, productionMinutes: 380 }),
+      flatRow({ date: "2026-12-01", machineName: "CNC-01", stMargin: 0.5, quantity: 50, productionMinutes: 200 }),
+    ];
+
+    const fullYear = aggregateOeeHistory(rows, 2027);
+    expect(fullYear).toHaveLength(12);
+    expect(fullYear[0].month).toBe("2027-01");
+    expect(fullYear[0].sourceCount).toBe(1);
+    expect(fullYear[0].oee).toBeGreaterThan(0);
+    expect(fullYear[5].month).toBe("2027-06");
+    expect(fullYear[5].oee).toBe(0);
+    expect(fullYear[5].sourceCount).toBe(0);
+    expect(fullYear[11].month).toBe("2027-12");
+    expect(fullYear[11].sourceCount).toBe(1);
+
+    const filtered = aggregateOeeHistory(rows, 2027, "cnc-01");
+    expect(filtered[0].sourceCount).toBe(1);
+    expect(filtered[11].sourceCount).toBe(0);
+    expect(filtered[11].oee).toBe(0);
   });
 });

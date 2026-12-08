@@ -19,5 +19,12 @@ export type {
   LhpRow,
   LhpSummary,
 } from "./lhp";
-export type { OeeAverage, OeeResponse, OeeRow, OeeSummary } from "./oee";
+export type {
+  OeeAverage,
+  OeeHistoryPoint,
+  OeeHistoryResponse,
+  OeeResponse,
+  OeeRow,
+  OeeSummary,
+} from "./oee";
 export type { KodeLhpRow, MesinAliasRow } from "./master";

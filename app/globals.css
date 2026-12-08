@@ -1,38 +1,27 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /*
-  JFI Production Analytics — Tailwind CSS v4 theme.
-
-  Design language: strict monochrome slate (Enterprise / Industrial Analytics).
-  UI copy is Bahasa Indonesia. Light-only; no dark mode.
-  Slate scale maps 1:1 to the DESIGN.md tokens:
-    slate-50  #F8FAFC   slate-100 #F1F5F9   slate-200 #E2E8F0
-    slate-300 #CBD5E1   slate-400 #94A3B8   slate-500 #64748B
-    slate-600 #475569   slate-700 #334155   slate-800 #1E293B
-    slate-900 #0F172A
-  Chroma is reserved for semantics: emerald (positive), red (error/danger).
+  JFI Production Analytics — Light Graphite monochrome design system.
+  UI copy is Bahasa Indonesia. Light-only; semantic emerald/red reserved for status.
 */
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+  --background: #fafafa;
+  --foreground: #171717;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
+  --surface-page: #fafafa;
+  --surface-card: #ffffff;
+  --surface-raised: #f4f4f5;
+  --border-hairline: rgba(23, 23, 23, 0.08);
+  --text-primary: #171717;
+  --text-secondary: #525252;
+  --text-muted: #737373;
 }
 
 @layer base {
@@ -53,14 +42,14 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--color-slate-100);
+    background: #f4f4f5;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-slate-300);
+    background: #d4d4d8;
     border-radius: 4px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-slate-400);
+    background: #a1a1aa;
   }
 
   input[type="date"]::-webkit-calendar-picker-indicator {
@@ -70,70 +59,88 @@
 }
 
 @layer components {
-  /* Surface — white panel with hairline border + whisper shadow */
+  /* Surface — white panel with quiet hairline + subtle elevation */
   .card-panel {
-    @apply rounded-[10px] border border-slate-200 bg-white shadow-card;
+    @apply rounded-xl border border-neutral-200/90 bg-white shadow-card;
   }
 
-  /* Buttons — structure + interaction; color + size variant applied alongside.
-     Size variants (btn-compact / btn-default / btn-primary-size) carry the
-     height + horizontal padding; call sites must not add their own px/py. */
+  /* Signature detail — machine-plate monospaced stamp tag */
+  .stamp-tag {
+    @apply inline-flex items-center rounded border border-neutral-200 bg-neutral-100
+      px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none tabular-nums text-neutral-700;
+  }
+
+  /* Unified tab navigation bar */
+  .tab-bar {
+    @apply inline-flex flex-wrap items-center gap-1 rounded-xl border border-neutral-200/90 bg-neutral-100/80 p-1;
+  }
+
+  .tab-item {
+    @apply inline-flex h-8 select-none items-center gap-2 rounded-lg px-3 text-sm font-medium text-neutral-600
+      transition-colors duration-150 ease-out-soft hover:text-neutral-900;
+  }
+
+  .tab-item-active {
+    @apply bg-white text-neutral-900 shadow-card;
+  }
+
+  /* Buttons — structure + interaction; weight 500, 8px radius */
   .btn {
     @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap
-      rounded-md text-sm font-bold leading-none
-      transition-colors duration-150 ease-out
-      disabled:pointer-events-none disabled:opacity-60
-      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900
+      rounded-lg text-sm font-medium leading-none
+      transition-[color,background-color,border-color,transform] duration-150 ease-out-soft
+      disabled:pointer-events-none disabled:opacity-50
+      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900
       active:scale-[0.98];
   }
 
   .btn-compact {
-    @apply h-8 px-3 text-xs;
+    @apply h-8 px-2.5 text-xs;
   }
 
   .btn-default {
-    @apply h-9 px-4;
+    @apply h-9 px-3.5 text-sm;
   }
 
   .btn-primary-size {
-    @apply h-10 px-5;
+    @apply h-9 px-4 text-sm;
   }
 
   .btn-primary {
-    @apply bg-slate-900 text-white hover:bg-slate-800;
+    @apply bg-neutral-900 text-white hover:bg-neutral-800;
   }
 
   .btn-secondary {
-    @apply border-[1.5px] border-slate-300 bg-white text-slate-900 hover:border-slate-400 hover:bg-slate-50;
+    @apply border border-neutral-200 bg-white text-neutral-900 hover:border-neutral-300 hover:bg-neutral-50;
   }
 
   .btn-soft {
-    @apply bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900;
+    @apply bg-neutral-100 text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900;
   }
 
   .btn-danger {
-    @apply bg-red-50 text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-100;
+    @apply bg-red-50 text-red-700 ring-1 ring-inset ring-red-200/80 hover:bg-red-100;
   }
 
-  /* Control (date range / search pill) */
+  /* Control (date range / search input group) */
   .control {
-    @apply flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-slate-50
-      pl-3 pr-2 transition-colors duration-150
-      focus-within:border-slate-500;
+    @apply flex h-9 items-center gap-2 rounded-lg border border-neutral-200 bg-white
+      pl-3 pr-2.5 transition-colors duration-150 ease-out-soft
+      hover:border-neutral-300 focus-within:border-neutral-900;
   }
 
   .control-label {
-    @apply text-[11px] font-bold whitespace-nowrap text-slate-500;
+    @apply text-xs font-medium whitespace-nowrap text-neutral-500;
   }
 
   .control-input {
-    @apply w-full min-w-0 bg-transparent text-[13px] font-medium text-slate-900
-      outline-none placeholder:text-slate-400;
+    @apply w-full min-w-0 bg-transparent text-sm font-normal text-neutral-900
+      outline-none placeholder:text-neutral-400;
   }
 
-  /* Uppercase section micro-label */
+  /* Section micro-label — sentence case, muted */
   .eyebrow {
-    @apply text-[11px] font-extrabold uppercase tracking-[0.08em] text-slate-500;
+    @apply text-xs font-medium text-neutral-500;
   }
 
   /* Form primitives — label sits above its control */
@@ -142,51 +149,51 @@
   }
 
   .field-label {
-    @apply text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500;
+    @apply text-xs font-medium text-neutral-600;
   }
 
   .field-input {
-    @apply w-full rounded-lg border border-slate-300 bg-slate-50/60 px-3 text-sm font-medium text-slate-900
-      shadow-[inset_0_1px_2px_rgba(2,6,23,0.04)] outline-none transition-all duration-150
-      placeholder:font-normal placeholder:text-slate-400
-      hover:border-slate-400 hover:bg-white
-      focus:border-slate-900 focus:bg-white focus:ring-[3px] focus:ring-slate-900/10
-      disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none;
+    @apply w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm font-normal text-neutral-900
+      outline-none transition-[border-color,background-color,box-shadow] duration-150 ease-out-soft
+      placeholder:text-neutral-400
+      hover:border-neutral-300
+      focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10
+      disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-400;
   }
 
   input.field-input,
   select.field-input {
-    height: 40px;
+    height: 36px;
     padding-top: 0;
     padding-bottom: 0;
   }
 
   select.field-input {
-    @apply cursor-pointer appearance-none bg-no-repeat pr-9;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-position: right 0.7rem center;
+    @apply cursor-pointer appearance-none bg-no-repeat pr-8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.6rem center;
   }
 
   select.field-input:hover:not(:disabled) {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 
   select.field-input:focus {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 
   select.field-input:disabled {
     @apply cursor-not-allowed;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d4d4d8' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 
-  /* Table primitives — header row labels + data cells */
+  /* Table primitives — sentence-case header, clean 4px-aligned padding */
   .table-header {
-    @apply bg-slate-50 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-600;
+    @apply bg-neutral-50 px-4 py-2.5 text-xs font-medium text-neutral-500;
   }
 
   .table-cell {
-    @apply px-4 py-2.5 text-sm font-medium text-slate-700;
+    @apply px-4 py-2.5 text-sm font-normal text-neutral-700;
   }
 
   /* ---- Operator entry area (production-entry-website tokens) ---- */
