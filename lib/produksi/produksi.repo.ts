@@ -130,9 +130,14 @@ export interface ListParams {
   dateFrom?: string;
   dateTo?: string;
   jobDesc?: string[];
+  shift?: number;
+  hasReject?: boolean;
+  productName?: string[];
   page: number;
   pageSize: number;
 }
+
+const PRODUCT_NAME_MODULES = new Set(["ring1", "ring2", "ring3", "djg"]);
 
 function listWhere(
   module: ModuleConfig,
@@ -157,6 +162,22 @@ function listWhere(
         jobDescription: { equals: value, mode: "insensitive" as const },
       })),
     });
+  }
+
+  if (params.productName && params.productName.length > 0 && PRODUCT_NAME_MODULES.has(module.key)) {
+    and.push({
+      OR: params.productName.map((value) => ({
+        productName: { equals: value, mode: "insensitive" as const },
+      })),
+    });
+  }
+
+  if (params.shift !== undefined && module.key !== "djg") {
+    and.push({ shift: params.shift });
+  }
+
+  if (params.hasReject && module.key !== "djg") {
+    and.push({ reject: { gt: 0 } });
   }
 
   if (and.length > 0) {

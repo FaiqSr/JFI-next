@@ -46,6 +46,7 @@ export const updateUserSchema = z.object({
 export const listUsersQuerySchema = z.object({
   user_id: z.string().optional(),
   search: z.string().trim().max(100).optional(),
+  role_id: z.coerce.number().int().positive().optional(),
   page: z.string().optional(),
   pageSize: z.string().optional(),
 });

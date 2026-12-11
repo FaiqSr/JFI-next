@@ -8,19 +8,26 @@ export interface DataTableColumn<T> {
   header: string;
   render?: (row: T) => React.ReactNode;
   className?: string;
-
   sortable?: boolean;
 }
 
+export interface DataTableFilterParams {
+  search: string;
+  dateFrom: string;
+  dateTo: string;
+  jobDesc: string[];
+  shift?: number;
+  hasReject?: boolean;
+  productName: string[];
+}
+
 export interface DataTableServerConfig<T> {
-  fetcher: (params: {
-    search: string;
-    dateFrom: string;
-    dateTo: string;
-    jobDesc: string[];
-    page: number;
-    pageSize: number;
-  }) => Promise<{ data: T[]; pagination: Pagination }>;
+  fetcher: (
+    params: DataTableFilterParams & {
+      page: number;
+      pageSize: number;
+    },
+  ) => Promise<{ data: T[]; pagination: Pagination }>;
 }
 
 export interface DataTableProps<T> {
@@ -36,8 +43,11 @@ export interface DataTableProps<T> {
   emptyText?: string;
   withDateFilter?: boolean;
   withSearch?: boolean;
-
   withQuickFilter?: boolean;
+  withShiftFilter?: boolean;
+  withRejectFilter?: boolean;
+  productOptions?: Option[];
+  syncUrl?: boolean;
   title?: string;
   subtitle?: string;
   eyebrow?: string;
@@ -46,11 +56,5 @@ export interface DataTableProps<T> {
   jobDescOptions?: Option[];
   onTotalChange?: (total: number) => void;
   onRowsChange?: (rows: T[]) => void;
-
-  onExport?: (params: {
-    search: string;
-    dateFrom: string;
-    dateTo: string;
-    jobDesc: string[];
-  }) => Promise<void>;
+  onExport?: (params: DataTableFilterParams) => Promise<void>;
 }

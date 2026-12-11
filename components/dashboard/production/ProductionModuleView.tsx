@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "@/lib/client/auth/session";
 import { DASHBOARD_MODULES, hasAreaRule } from "@/lib/client/config/areas";
 import { deleteRecord, getJobdescOptions, listModule, putData } from "@/lib/client/api";
-import { jobDescOptionsFor } from "@/lib/client/config/options";
+import { jobDescOptionsFor, PRODUCT_RING } from "@/lib/client/config/options";
 import { formatNumber } from "@/lib/client/format/number";
 import type { LhpArea, ProductionModule, ProductionRecord } from "@/lib/client/types";
 import { DataTable } from "@/components/dashboard/table/DataTable";
@@ -66,12 +66,17 @@ export function ProductionModuleView({ module }: { module: ProductionModule }) {
       dateFrom: string;
       dateTo: string;
       jobDesc: string[];
+      shift?: number;
+      hasReject?: boolean;
+      productName: string[];
       page: number;
       pageSize: number;
     }) => listModule(module, params),
     [module],
   );
   const serverConfig = useMemo(() => ({ fetcher }), [fetcher]);
+  const isRingModule = module === "ring-satu" || module === "ring-dua" || module === "ring-tiga";
+  const supportsShiftAndReject = module !== "djg";
 
   const pageSummary = useMemo(() => {
     let finishGood = 0;
@@ -140,7 +145,10 @@ export function ProductionModuleView({ module }: { module: ProductionModule }) {
         hideHeader
         searchPlaceholder={config.searchPlaceholder}
         jobDescOptions={jobDescOptions}
+        productOptions={isRingModule ? PRODUCT_RING : undefined}
         withQuickFilter
+        withShiftFilter={supportsShiftAndReject}
+        withRejectFilter={supportsShiftAndReject}
         onDetail={(row) => setDetailTarget(row)}
         onEdit={(row) => {
           setEditError(null);

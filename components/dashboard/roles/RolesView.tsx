@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Search, X } from "lucide-react";
 import {
   createRole,
   deleteRole,
@@ -10,25 +11,34 @@ import {
   setRolePermissions,
   updateRole,
 } from "@/lib/client/api/auth";
+import { useUrlFilterSync } from "@/lib/client/hooks/use-url-filters";
 import type { Pagination, Permission, Role } from "@/lib/client/types";
 import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
 import { ConfirmDialog } from "@/components/dashboard/ui/Dialog";
+import { ActiveFilterChips, type FilterChipItem } from "@/components/dashboard/filters/ActiveFilterChips";
+import { TableEmptyState } from "@/components/dashboard/filters/TableEmptyState";
+import { TableSkeletonRows } from "@/components/dashboard/filters/TableSkeletonRows";
 import { RoleFormModal, RolePermissionsModal, type RoleFormState } from "./RoleModals";
 
 const PAGE_SIZE = 20;
 const ADMIN_ROLE = "ADMIN";
 
 export function RolesView() {
+  const urlParams = useSearchParams();
+  const initialSearch = urlParams.get("search") ?? "";
+  const initialPage = Math.max(1, Number.parseInt(urlParams.get("page") ?? "1", 10) || 1);
+
   const [rows, setRows] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
-    page: 1,
+    page: initialPage,
     pageSize: PAGE_SIZE,
     total: 0,
     totalPages: 1,
   });
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
+  const [page, setPage] = useState(initialPage);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
@@ -43,17 +53,42 @@ export function RolesView() {
   const [permTarget, setPermTarget] = useState<Role | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
+  useEffect(() => {
+    if (searchInput === search) return;
+    const timer = window.setTimeout(() => {
+      setSearch(searchInput);
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, search]);
+
+  useUrlFilterSync({
+    search: search || undefined,
+    page: page > 1 ? String(page) : undefined,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const permissionList = await listPermissions();
+        if (!cancelled) setPermissions(permissionList);
+      } catch {
+        // Handled by main loader if auth fails
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [roles, permissionList] = await Promise.all([
-        listRoles({ page, pageSize: PAGE_SIZE, search: search || undefined }),
-        listPermissions(),
-      ]);
+      const roles = await listRoles({ page, pageSize: PAGE_SIZE, search: search || undefined });
       setRows(roles.data);
       setPagination(roles.pagination);
-      setPermissions(permissionList);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal memuat role.");
       setRows([]);
@@ -63,9 +98,20 @@ export function RolesView() {
   }, [page, search]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 250);
+    const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
   }, [load, reloadToken]);
+
+  function clearSearch() {
+    setSearchInput("");
+    setSearch("");
+    setPage(1);
+  }
+
+  const chips = useMemo<FilterChipItem[]>(() => {
+    if (!search) return [];
+    return [{ id: "search", label: "Cari", value: search, onRemove: clearSearch }];
+  }, [search]);
 
   function openCreate() {
     setEditing(null);
@@ -151,24 +197,37 @@ export function RolesView() {
         </div>
       ) : null}
 
-      <div className="card-panel overflow-hidden">
+      <div className="card-panel overflow-hidden" aria-busy={loading}>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-neutral-200/80 bg-neutral-50/70 px-4 py-3">
           <div className="control w-full sm:w-80">
             <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
             <input
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Cari role"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Cari nama atau deskripsi role"
+              aria-label="Cari nama atau deskripsi role"
               className="control-input"
             />
+            {searchInput ? (
+              <button
+                type="button"
+                onClick={clearSearch}
+                aria-label="Bersihkan pencarian"
+                className="shrink-0 rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-700"
+              >
+                <X size={13} strokeWidth={1.75} />
+              </button>
+            ) : null}
           </div>
-          <span className="font-mono text-xs tabular-nums text-neutral-500">
-            {pagination.total.toLocaleString("id-ID")} role
-          </span>
         </div>
+
+        <ActiveFilterChips
+          chips={chips}
+          onResetAll={clearSearch}
+          resultSummary={
+            loading ? "Memuat..." : `${pagination.total.toLocaleString("id-ID")} role`
+          }
+        />
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-190 border-collapse text-left text-sm">
@@ -183,17 +242,14 @@ export function RolesView() {
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-sm text-neutral-400">
-                    Memuat...
-                  </td>
-                </tr>
+                <TableSkeletonRows colSpan={5} />
               ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-sm text-neutral-400">
-                    Tidak ada role
-                  </td>
-                </tr>
+                <TableEmptyState
+                  colSpan={5}
+                  hasActiveFilters={Boolean(search)}
+                  emptyTitle="Tidak ada role."
+                  onResetFilters={clearSearch}
+                />
               ) : (
                 rows.map((role) => {
                   const isAdmin = role.name === ADMIN_ROLE;
@@ -257,7 +313,7 @@ export function RolesView() {
           <div className="flex gap-2">
             <button
               type="button"
-              disabled={page <= 1}
+              disabled={page <= 1 || loading}
               onClick={() => setPage((p) => p - 1)}
               className="btn btn-secondary btn-compact"
             >
@@ -265,7 +321,7 @@ export function RolesView() {
             </button>
             <button
               type="button"
-              disabled={page >= pagination.totalPages}
+              disabled={page >= pagination.totalPages || loading}
               onClick={() => setPage((p) => p + 1)}
               className="btn btn-secondary btn-compact"
             >

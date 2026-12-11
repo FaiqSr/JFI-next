@@ -34,6 +34,8 @@ export async function getNamaMc(area: LhpArea): Promise<string[]> {
 export async function listKode(params: {
   area: LhpArea;
   search?: string;
+  namaMc?: string;
+  hasSt?: "yes" | "no";
   page?: number;
   pageSize?: number;
 }): Promise<Paginated<KodeLhpRow>> {
@@ -41,6 +43,8 @@ export async function listKode(params: {
     `/api/cs/produksi/lhp/master/kode${buildQuery({
       area: params.area,
       search: params.search,
+      namaMc: params.namaMc,
+      hasSt: params.hasSt,
       page: params.page ?? 1,
       pageSize: params.pageSize ?? 25,
     })}`,
@@ -65,6 +69,8 @@ export async function deleteKode(key: Record<string, unknown>): Promise<PostOutc
 export async function listMesinAlias(params: {
   area: LhpArea;
   search?: string;
+  namaMc?: string;
+  status?: "mapped" | "draft";
   page?: number;
   pageSize?: number;
 }): Promise<Paginated<MesinAliasRow>> {
@@ -72,6 +78,8 @@ export async function listMesinAlias(params: {
     `/api/cs/produksi/lhp/master/mesin-alias${buildQuery({
       area: params.area,
       search: params.search,
+      namaMc: params.namaMc,
+      status: params.status,
       page: params.page ?? 1,
       pageSize: params.pageSize ?? 25,
     })}`,

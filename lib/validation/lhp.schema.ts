@@ -7,6 +7,7 @@ export const NORMAL_SCHEMA = z
     dateFrom: z.string().optional(),
     dateTo: z.string().optional(),
     search: z.string().max(200).optional(),
+    shift: z.coerce.number().int().min(1).max(3).optional(),
     page: z.coerce.number().int().min(1).max(1_000_000).optional(),
     pageSize: z.coerce.number().int().min(1).max(100).optional(),
   })
@@ -18,6 +19,7 @@ export const EXPORT_SCHEMA = z
     dateFrom: z.string().optional(),
     dateTo: z.string().optional(),
     search: z.string().max(200).optional(),
+    shift: z.coerce.number().int().min(1).max(3).optional(),
     page: z.coerce.number().int().min(1).max(1_000_000).optional(),
     pageSize: z.coerce.number().int().min(1).max(100).optional(),
   })
@@ -51,6 +53,9 @@ export const MASTER_LIST_SCHEMA = z
   .object({
     area: z.enum(LHP_AREAS, { message: "area: Required" }),
     search: z.string().max(200).optional(),
+    namaMc: z.string().max(100).optional(),
+    hasSt: z.enum(["yes", "no"]).optional(),
+    status: z.enum(["mapped", "draft"]).optional(),
     page: z.coerce.number().int().min(1).optional(),
     pageSize: z.coerce.number().int().min(1).max(100).optional(),
   })

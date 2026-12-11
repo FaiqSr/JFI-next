@@ -18,10 +18,20 @@ export async function kodeByArea(area: string): Promise<KodeMasterRow[]> {
 export async function listKode(params: {
   area: string;
   search?: string;
+  namaMc?: string;
+  hasSt?: "yes" | "no";
   limit: number;
   offset: number;
 }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
   const where: Record<string, unknown> = { area: params.area };
+  if (params.namaMc) {
+    where.namaMc = params.namaMc;
+  }
+  if (params.hasSt === "yes") {
+    where.st = { not: null };
+  } else if (params.hasSt === "no") {
+    where.st = null;
+  }
   if (params.search) {
     where.OR = [
       { kode: { contains: params.search, mode: "insensitive" as const } },
@@ -173,10 +183,19 @@ export async function aliasByArea(area: string): Promise<MesinAliasRow[]> {
 export async function listAlias(params: {
   area: string;
   search?: string;
+  namaMc?: string;
+  status?: "mapped" | "draft";
   limit: number;
   offset: number;
 }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
   const where: Record<string, unknown> = { area: params.area };
+  if (params.status === "draft") {
+    where.namaMc = "";
+  } else if (params.namaMc) {
+    where.namaMc = params.namaMc;
+  } else if (params.status === "mapped") {
+    where.namaMc = { not: "" };
+  }
   if (params.search) {
     where.OR = [
       { jobdescNorm: { contains: params.search, mode: "insensitive" as const } },

@@ -9,17 +9,20 @@ export async function exportLhpNormalExcel({
   dateFrom,
   dateTo,
   search,
+  shift,
 }: {
   area: LhpArea;
   dateFrom: string;
   dateTo: string;
   search: string;
+  shift?: number;
 }): Promise<void> {
   const result = await getLhpExport({
     area,
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
     search: search || undefined,
+    shift,
   });
 
   const rows = result.data.map((row, index) => ({

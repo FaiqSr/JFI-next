@@ -39,6 +39,9 @@ export async function listModule(
     dateFrom?: string;
     dateTo?: string;
     jobDesc?: string[];
+    shift?: number;
+    hasReject?: boolean;
+    productName?: string[];
     page?: number;
     pageSize?: number;
   },
@@ -49,6 +52,9 @@ export async function listModule(
       dateFrom: params.dateFrom,
       dateTo: params.dateTo,
       jobDesc: params.jobDesc,
+      shift: params.shift,
+      hasReject: params.hasReject ? "1" : undefined,
+      productName: params.productName,
       page: params.page ?? 1,
       pageSize: params.pageSize ?? 15,
     })}`,
@@ -73,7 +79,15 @@ export async function getRecentHistory(params: {
 
 export async function getModuleExport(
   module: ProductionModule,
-  params: { search?: string; dateFrom?: string; dateTo?: string; jobDesc?: string[] },
+  params: {
+    search?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    jobDesc?: string[];
+    shift?: number;
+    hasReject?: boolean;
+    productName?: string[];
+  },
 ): Promise<{ data: ProductionRecord[]; truncated: boolean }> {
   return getFlat<{ data: ProductionRecord[]; truncated: boolean }>(
     `/api/cs/produksi/${module}/export${buildQuery({
@@ -81,6 +95,9 @@ export async function getModuleExport(
       dateFrom: params.dateFrom,
       dateTo: params.dateTo,
       jobDesc: params.jobDesc,
+      shift: params.shift,
+      hasReject: params.hasReject ? "1" : undefined,
+      productName: params.productName,
     })}`,
   );
 }

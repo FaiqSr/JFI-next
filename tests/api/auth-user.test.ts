@@ -104,6 +104,17 @@ describe("/api/auth/user", () => {
     expect((body.pagination as { total: number }).total).toBe(1);
   });
 
+  it("GET 200 forwards role_id filter to repo.listUsers", async () => {
+    vi.mocked(repo.listUsers).mockResolvedValue({ rows: [], total: 0 });
+    const res = await userGet(
+      makeRequest("/api/auth/user", { token: tokenFor(manager), query: { role_id: 2 } }),
+    );
+    await expectAuthOk(res, 200);
+    expect(vi.mocked(repo.listUsers)).toHaveBeenCalledWith(
+      expect.objectContaining({ roleId: 2 }),
+    );
+  });
+
   it("GET 200 returns a single user when ?user_id is present", async () => {
     vi.mocked(repo.findUserById).mockResolvedValue(userRow({ id: 3 }) as never);
     const res = await userGet(

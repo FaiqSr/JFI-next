@@ -60,6 +60,8 @@ export const GET = withApi(
     const { rows, total } = await repo.listKode({
       area: query.area,
       search: query.search,
+      ...(query.namaMc ? { namaMc: query.namaMc } : {}),
+      ...(query.hasSt ? { hasSt: query.hasSt } : {}),
       limit: pageSize,
       offset: (page - 1) * pageSize,
     });

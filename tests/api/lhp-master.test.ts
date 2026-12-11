@@ -79,6 +79,20 @@ describe("/api/cs/produksi/lhp/master/kode", () => {
     );
   });
 
+  it("GET 200 forwards namaMc and hasSt filters to repo.listKode", async () => {
+    vi.mocked(repo.listKode).mockResolvedValue({ rows: [], total: 0 });
+    const res = await kodeGet(
+      makeRequest("/api/cs/produksi/lhp/master/kode", {
+        token: tokenFor(masterReader),
+        query: { area: "SE", namaMc: "WINDING 01", hasSt: "no" },
+      }),
+    );
+    await expectCsOk(res, 200);
+    expect(vi.mocked(repo.listKode)).toHaveBeenCalledWith(
+      expect.objectContaining({ area: "SE", namaMc: "WINDING 01", hasSt: "no" }),
+    );
+  });
+
   it("POST 403 without lhp:master:manage", async () => {
     const res = await kodePost(
       makeRequest("/api/cs/produksi/lhp/master/kode", {

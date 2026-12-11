@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Plus, Search, X } from "lucide-react";
 import { useSession } from "@/lib/client/auth/session";
 import { hasPermission, PERM } from "@/lib/client/auth/permission";
 import {
@@ -11,9 +12,16 @@ import {
   listMesinAlias,
   updateMesinAlias,
 } from "@/lib/client/api";
-import { AREA_LABELS, allowedAreas, LHP_AREAS } from "@/lib/client/config/areas";
+import { allowedAreas, LHP_AREAS } from "@/lib/client/config/areas";
+import { useUrlFilterSync } from "@/lib/client/hooks/use-url-filters";
 import type { LhpArea, MesinAliasRow, Pagination } from "@/lib/client/types";
 import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
+import { ReportAreaPills } from "@/components/dashboard/lhp/ReportFilterCard";
+import { ActiveFilterChips, type FilterChipItem } from "@/components/dashboard/filters/ActiveFilterChips";
+import { FilterDrawer, MobileFilterTrigger } from "@/components/dashboard/filters/FilterDrawer";
+import { SearchableSelectFilter } from "@/components/dashboard/filters/SearchableSelectFilter";
+import { TableEmptyState } from "@/components/dashboard/filters/TableEmptyState";
+import { TableSkeletonRows } from "@/components/dashboard/filters/TableSkeletonRows";
 import {
   MesinAliasDeleteModal,
   MesinAliasFormModal,
@@ -21,23 +29,49 @@ import {
 } from "./MesinAliasModals";
 
 const PAGE_SIZE = 25;
+type MappingStatus = "" | "mapped" | "draft";
+
+const STATUS_CHOICES: { value: MappingStatus; label: string }[] = [
+  { value: "", label: "Semua" },
+  { value: "mapped", label: "Terpetakan" },
+  { value: "draft", label: "Draft" },
+];
 
 export function MesinAliasView({ embedded = false }: { embedded?: boolean }) {
   const { user } = useSession();
+  const urlParams = useSearchParams();
+
   const allowedLhpAreas = useMemo<LhpArea[]>(() => {
     const rules = allowedAreas(user).filter((code): code is LhpArea =>
       (LHP_AREAS as readonly string[]).includes(code),
     );
     return rules.length > 0 ? rules : [...LHP_AREAS];
   }, [user]);
+  const lockedArea = allowedLhpAreas.length === 1 ? allowedLhpAreas[0] : null;
   const canManage = hasPermission(user, PERM.LHP_MASTER_MANAGE);
 
-  const [area, setArea] = useState<LhpArea>(allowedLhpAreas[0]);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const urlArea = urlParams.get("area");
+  const initialArea: LhpArea =
+    lockedArea ??
+    (urlArea && allowedLhpAreas.includes(urlArea as LhpArea)
+      ? (urlArea as LhpArea)
+      : allowedLhpAreas[0]);
+  const initialSearch = urlParams.get("search") ?? "";
+  const rawStatus = urlParams.get("status");
+  const initialStatus: MappingStatus =
+    rawStatus === "mapped" || rawStatus === "draft" ? rawStatus : "";
+  const initialNamaMc = initialStatus === "draft" ? "" : (urlParams.get("namaMc") ?? "");
+  const initialPage = Math.max(1, Number.parseInt(urlParams.get("page") ?? "1", 10) || 1);
+
+  const [area, setArea] = useState<LhpArea>(initialArea);
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
+  const [status, setStatus] = useState<MappingStatus>(initialStatus);
+  const [namaMc, setNamaMc] = useState(initialNamaMc);
+  const [page, setPage] = useState(initialPage);
   const [rows, setRows] = useState<MesinAliasRow[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
-    page: 1,
+    page: initialPage,
     pageSize: PAGE_SIZE,
     total: 0,
     totalPages: 1,
@@ -46,6 +80,7 @@ export function MesinAliasView({ embedded = false }: { embedded?: boolean }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingKey, setEditingKey] = useState<string | null>(null);
@@ -57,29 +92,127 @@ export function MesinAliasView({ embedded = false }: { embedded?: boolean }) {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  useEffect(() => {
+    if (searchInput === search) return;
+    const timer = window.setTimeout(() => {
+      setSearch(searchInput);
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, search]);
+
+  useUrlFilterSync({
+    area: lockedArea ? undefined : area !== allowedLhpAreas[0] ? area : undefined,
+    search: search || undefined,
+    status: status || undefined,
+    namaMc: namaMc || undefined,
+    page: page > 1 ? String(page) : undefined,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const names = await getNamaMc(area);
+        if (!cancelled) setNamaMcOptions(names);
+      } catch {
+        if (!cancelled) setNamaMcOptions([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [area, reloadToken]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [list, names] = await Promise.all([
-        listMesinAlias({ area, search: search || undefined, page, pageSize: PAGE_SIZE }),
-        getNamaMc(area),
-      ]);
+      const list = await listMesinAlias({
+        area,
+        search: search || undefined,
+        status: status || undefined,
+        namaMc: status === "draft" ? undefined : namaMc || undefined,
+        page,
+        pageSize: PAGE_SIZE,
+      });
       setRows(list.data);
       setPagination(list.pagination);
-      setNamaMcOptions(names);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal memuat master mesin alias");
       setRows([]);
     } finally {
       setLoading(false);
     }
-  }, [area, search, page]);
+  }, [area, search, status, namaMc, page]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 250);
+    const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
   }, [load, reloadToken]);
+
+  function handleAreaChange(next: LhpArea) {
+    setArea(next);
+    setNamaMc("");
+    setPage(1);
+  }
+
+  function handleStatusChange(next: MappingStatus) {
+    setStatus(next);
+    if (next === "draft") setNamaMc("");
+    setPage(1);
+  }
+
+  function clearSearch() {
+    setSearchInput("");
+    setSearch("");
+    setPage(1);
+  }
+
+  function resetAllFilters() {
+    setSearchInput("");
+    setSearch("");
+    setStatus("");
+    setNamaMc("");
+    setPage(1);
+  }
+
+  const mcSelectOptions = useMemo(
+    () => namaMcOptions.map((name) => ({ label: name, value: name })),
+    [namaMcOptions],
+  );
+
+  const activeFilterCount = (search ? 1 : 0) + (status ? 1 : 0) + (namaMc ? 1 : 0);
+
+  const chips = useMemo<FilterChipItem[]>(() => {
+    const items: FilterChipItem[] = [];
+    if (search) {
+      items.push({ id: "search", label: "Cari", value: search, onRemove: clearSearch });
+    }
+    if (status) {
+      items.push({
+        id: "status",
+        label: "Status",
+        value: status === "mapped" ? "Terpetakan" : "Draft",
+        onRemove: () => {
+          setStatus("");
+          setPage(1);
+        },
+      });
+    }
+    if (namaMc) {
+      items.push({
+        id: "namaMc",
+        label: "Nama MC",
+        value: namaMc,
+        onRemove: () => {
+          setNamaMc("");
+          setPage(1);
+        },
+      });
+    }
+    return items;
+  }, [search, status, namaMc]);
 
   function openCreate() {
     setEditingKey(null);
@@ -133,6 +266,52 @@ export function MesinAliasView({ embedded = false }: { embedded?: boolean }) {
     }
   }
 
+  function renderSecondaryFilters(isDrawer: boolean) {
+    return (
+      <>
+        <div className={isDrawer ? "field" : ""}>
+          {isDrawer ? <span className="field-label">Status pemetaan</span> : null}
+          <div className="tab-bar" role="group" aria-label="Filter status pemetaan">
+            {STATUS_CHOICES.map((item) => {
+              const active = status === item.value;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleStatusChange(item.value)}
+                  className={`tab-item h-7 px-2.5 text-xs ${active ? "tab-item-active" : ""}`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {status !== "draft" ? (
+          <div className={isDrawer ? "field" : ""}>
+            {isDrawer ? <span className="field-label">Nama MC</span> : null}
+            <SearchableSelectFilter
+              label="Nama MC"
+              options={mcSelectOptions}
+              selected={namaMc}
+              onChange={(next) => {
+                setNamaMc(next);
+                setPage(1);
+              }}
+              searchPlaceholder="Cari nama mesin..."
+              allLabel="Semua mesin"
+              fullWidth={isDrawer}
+            />
+          </div>
+        ) : null}
+      </>
+    );
+  }
+
+  const colSpan = canManage ? 4 : 3;
+
   return (
     <div className="flex flex-col gap-5">
       {!embedded ? (
@@ -156,51 +335,61 @@ export function MesinAliasView({ embedded = false }: { embedded?: boolean }) {
         </div>
       ) : null}
 
-      <div className="card-panel overflow-hidden">
+      <div className="card-panel overflow-hidden" aria-busy={loading}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200/80 bg-neutral-50/70 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <select
-              aria-label="Area"
-              value={area}
-              onChange={(e) => {
-                setArea(e.target.value as LhpArea);
-                setPage(1);
-              }}
-              disabled={allowedLhpAreas.length === 1}
-              className="field-input w-40"
-            >
-              {allowedLhpAreas.map((item) => (
-                <option key={item} value={item}>
-                  {AREA_LABELS[item]}
-                </option>
-              ))}
-            </select>
-            <div className="control w-full sm:w-72">
-              <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
-              <input
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Cari job desc atau mesin"
-                className="control-input"
-              />
-            </div>
-          </div>
+          <ReportAreaPills<LhpArea>
+            value={area}
+            lockedArea={lockedArea}
+            onChange={handleAreaChange}
+          />
 
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-xs tabular-nums text-neutral-500">
-              {pagination.total.toLocaleString("id-ID")} baris
-            </span>
-            {embedded && canManage ? (
-              <button type="button" onClick={openCreate} className="btn btn-primary btn-default">
-                <Plus size={15} strokeWidth={1.5} />
-                Tambah job desc
+          {embedded && canManage ? (
+            <button type="button" onClick={openCreate} className="btn btn-primary btn-default">
+              <Plus size={15} strokeWidth={1.5} />
+              Tambah job desc
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-neutral-200/80 bg-neutral-50/40 px-4 py-3">
+          <div className="control min-w-44 flex-1 lg:max-w-72">
+            <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
+            <input
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Cari job desc atau mesin"
+              aria-label="Cari job desc atau mesin"
+              className="control-input"
+            />
+            {searchInput ? (
+              <button
+                type="button"
+                onClick={clearSearch}
+                aria-label="Bersihkan pencarian"
+                className="shrink-0 rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-700"
+              >
+                <X size={13} strokeWidth={1.75} />
               </button>
             ) : null}
           </div>
+
+          <div className="hidden flex-wrap items-center gap-2.5 lg:flex">
+            {renderSecondaryFilters(false)}
+          </div>
+
+          <MobileFilterTrigger
+            activeCount={(status ? 1 : 0) + (namaMc ? 1 : 0)}
+            onOpen={() => setDrawerOpen(true)}
+          />
         </div>
+
+        <ActiveFilterChips
+          chips={chips}
+          onResetAll={resetAllFilters}
+          resultSummary={
+            loading ? "Memuat..." : `${pagination.total.toLocaleString("id-ID")} baris`
+          }
+        />
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-190 border-collapse text-left text-sm">
@@ -215,17 +404,14 @@ export function MesinAliasView({ embedded = false }: { embedded?: boolean }) {
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={canManage ? 4 : 3} className="px-4 py-12 text-center text-sm text-neutral-400">
-                    Memuat...
-                  </td>
-                </tr>
+                <TableSkeletonRows colSpan={colSpan} />
               ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={canManage ? 4 : 3} className="px-4 py-12 text-center text-sm text-neutral-400">
-                    Tidak ada data
-                  </td>
-                </tr>
+                <TableEmptyState
+                  colSpan={colSpan}
+                  hasActiveFilters={activeFilterCount > 0}
+                  emptyTitle="Tidak ada data mesin alias."
+                  onResetFilters={resetAllFilters}
+                />
               ) : (
                 rows.map((row) => (
                   <tr
@@ -272,7 +458,7 @@ export function MesinAliasView({ embedded = false }: { embedded?: boolean }) {
           <div className="flex gap-2">
             <button
               type="button"
-              disabled={page <= 1}
+              disabled={page <= 1 || loading}
               onClick={() => setPage((p) => p - 1)}
               className="btn btn-secondary btn-compact"
             >
@@ -280,7 +466,7 @@ export function MesinAliasView({ embedded = false }: { embedded?: boolean }) {
             </button>
             <button
               type="button"
-              disabled={page >= pagination.totalPages}
+              disabled={page >= pagination.totalPages || loading}
               onClick={() => setPage((p) => p + 1)}
               className="btn btn-secondary btn-compact"
             >
@@ -289,6 +475,16 @@ export function MesinAliasView({ embedded = false }: { embedded?: boolean }) {
           </div>
         </div>
       </div>
+
+      <FilterDrawer
+        open={drawerOpen}
+        title="Filter Master Job Desc"
+        activeCount={activeFilterCount}
+        onClose={() => setDrawerOpen(false)}
+        onReset={resetAllFilters}
+      >
+        {renderSecondaryFilters(true)}
+      </FilterDrawer>
 
       <MesinAliasFormModal
         open={formOpen}

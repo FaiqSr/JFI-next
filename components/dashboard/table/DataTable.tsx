@@ -1,12 +1,17 @@
 "use client";
 
+import { useMemo } from "react";
 import { ArrowUpDown, ChevronUp, Eye, Pencil, Trash2 } from "lucide-react";
+import { formatDateId } from "@/lib/client/format/date";
+import { ActiveFilterChips, type FilterChipItem } from "@/components/dashboard/filters/ActiveFilterChips";
+import { TableEmptyState } from "@/components/dashboard/filters/TableEmptyState";
+import { TableSkeletonRows } from "@/components/dashboard/filters/TableSkeletonRows";
 import type { DataTableProps } from "./types";
 import { useDataTable } from "./useDataTable";
 import { TableToolbar } from "./TableToolbar";
 import { TablePagination } from "./TablePagination";
 
-export type { DataTableColumn, DataTableServerConfig } from "./types";
+export type { DataTableColumn, DataTableFilterParams, DataTableServerConfig } from "./types";
 
 export function DataTable<T extends Record<string, unknown>>({
   columns,
@@ -22,6 +27,10 @@ export function DataTable<T extends Record<string, unknown>>({
   withDateFilter = true,
   withSearch = true,
   withQuickFilter = false,
+  withShiftFilter = false,
+  withRejectFilter = false,
+  productOptions,
+  syncUrl = true,
   title = "Data",
   subtitle,
   eyebrow,
@@ -37,6 +46,7 @@ export function DataTable<T extends Record<string, unknown>>({
     server,
     title,
     reloadToken,
+    syncUrl,
     onTotalChange,
     onRowsChange,
     onExport,
@@ -45,10 +55,73 @@ export function DataTable<T extends Record<string, unknown>>({
   const actionsColumn = Boolean(onDetail || onEdit || onDelete);
   const total = table.pagination.total;
   const totalPages = Math.max(1, table.pagination.totalPages);
-  const colSpan = columns.length + 2;
+  const colSpan = columns.length + (actionsColumn ? 2 : 1);
+
+  const chips = useMemo<FilterChipItem[]>(() => {
+    const items: FilterChipItem[] = [];
+    if (table.search) {
+      items.push({
+        id: "search",
+        label: "Cari",
+        value: table.search,
+        onRemove: table.clearSearch,
+      });
+    }
+    if (table.dateFrom || table.dateTo) {
+      const rangeLabel =
+        table.dateFrom && table.dateTo
+          ? table.dateFrom === table.dateTo
+            ? formatDateId(table.dateFrom)
+            : `${formatDateId(table.dateFrom)} – ${formatDateId(table.dateTo)}`
+          : table.dateFrom
+            ? `Dari ${formatDateId(table.dateFrom)}`
+            : `Sampai ${formatDateId(table.dateTo)}`;
+      items.push({
+        id: "date-range",
+        label: "Tanggal",
+        value: rangeLabel,
+        onRemove: () => table.updateDateRange("", ""),
+      });
+    }
+    if (table.shift !== undefined) {
+      items.push({
+        id: "shift",
+        label: "Shift",
+        value: `Shift ${table.shift}`,
+        onRemove: () => table.updateShift(undefined),
+      });
+    }
+    if (table.hasReject) {
+      items.push({
+        id: "has-reject",
+        label: "Kualitas",
+        value: "Ada reject",
+        onRemove: () => table.updateHasReject(false),
+      });
+    }
+    for (const jd of table.jobDesc) {
+      const opt = jobDescOptions?.find((o) => o.value === jd);
+      items.push({
+        id: `jd-${jd}`,
+        label: "Job Desc",
+        value: opt?.label ?? jd,
+        onRemove: () => table.updateJobDesc(table.jobDesc.filter((v) => v !== jd)),
+      });
+    }
+    for (const prod of table.productName) {
+      const opt = productOptions?.find((o) => o.value === prod);
+      items.push({
+        id: `prod-${prod}`,
+        label: "Produk",
+        value: opt?.label ?? prod,
+        onRemove: () => table.updateProductName(table.productName.filter((v) => v !== prod)),
+      });
+    }
+    return items;
+  }, [table, jobDescOptions, productOptions]);
 
   return (
-    <div className="card-panel overflow-hidden">
+    <div className="card-panel overflow-hidden" aria-busy={table.loading}>
       {!hideHeader ? (
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-neutral-200/80 px-5 py-4">
           <div className="min-w-0">
@@ -66,19 +139,40 @@ export function DataTable<T extends Record<string, unknown>>({
         withQuickFilter={withQuickFilter}
         withDateFilter={withDateFilter}
         withSearch={withSearch}
+        withShiftFilter={withShiftFilter}
+        withRejectFilter={withRejectFilter}
         searchPlaceholder={searchPlaceholder}
         searchInput={table.searchInput}
         onSearchChange={table.setSearchInput}
+        onClearSearch={table.clearSearch}
         dateFrom={table.dateFrom}
         dateTo={table.dateTo}
+        invalidDateRange={table.invalidDateRange}
         onDateRangeChange={table.updateDateRange}
         activePreset={table.activePreset}
         onApplyPreset={table.applyQuickPreset}
         jobDescOptions={jobDescOptions}
         jobDesc={table.jobDesc}
         onJobDescChange={table.updateJobDesc}
+        productOptions={productOptions}
+        productName={table.productName}
+        onProductNameChange={table.updateProductName}
+        shift={table.shift}
+        onShiftChange={table.updateShift}
+        hasReject={table.hasReject}
+        onHasRejectChange={table.updateHasReject}
+        activeFilterCount={table.activeFilterCount}
+        onResetAll={table.resetAllFilters}
         exporting={table.exporting}
         onExport={() => void table.handleExport()}
+      />
+
+      <ActiveFilterChips
+        chips={chips}
+        onResetAll={table.resetAllFilters}
+        resultSummary={
+          table.loading ? "Memuat..." : `${total.toLocaleString("id-ID")} data ditemukan`
+        }
       />
 
       {table.error ? (
@@ -122,20 +216,15 @@ export function DataTable<T extends Record<string, unknown>>({
             </tr>
           </thead>
           <tbody>
-            {table.loading && table.rows.length === 0 ? (
-              Array.from({ length: 6 }).map((_, index) => (
-                <tr key={`skeleton-${index}`} className="border-b border-neutral-100">
-                  <td colSpan={colSpan} className="px-4 py-3">
-                    <div className="h-3.5 rounded bg-neutral-100" />
-                  </td>
-                </tr>
-              ))
+            {table.loading ? (
+              <TableSkeletonRows colSpan={colSpan} />
             ) : table.displayRows.length === 0 ? (
-              <tr>
-                <td colSpan={colSpan} className="px-4 py-12 text-center text-sm text-neutral-400">
-                  {emptyText}
-                </td>
-              </tr>
+              <TableEmptyState
+                colSpan={colSpan}
+                hasActiveFilters={table.activeFilterCount > 0}
+                emptyTitle={emptyText}
+                onResetFilters={table.resetAllFilters}
+              />
             ) : (
               table.displayRows.map((row, index) => (
                 <tr

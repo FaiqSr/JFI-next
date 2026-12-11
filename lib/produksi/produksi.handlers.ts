@@ -3,7 +3,14 @@ import { AppError, buildPagination, csError } from "@/lib/http";
 import { authenticate, requireAreaRule, requirePermission } from "@/lib/auth/guard";
 import { AREA_EXPORT_CAP, PERMISSIONS, type ModuleConfig } from "@/lib/constants";
 import { isForeignKeyError } from "@/lib/db-errors";
-import { parseDateFilter, parseJobDescFilter, parsePagination } from "@/lib/utils";
+import {
+  parseBoolFlag,
+  parseDateFilter,
+  parseJobDescFilter,
+  parseMultiValueFilter,
+  parsePagination,
+  parseShiftFilter,
+} from "@/lib/utils";
 import { MODULE_SCHEMAS, MODULE_UPDATE_SCHEMAS } from "@/lib/validation/produksi.schema";
 import { applyOperatorName } from "@/lib/operator-name";
 import * as repo from "./produksi.repo";
@@ -56,11 +63,18 @@ export function createModuleCollectionHandlers(mod: ModuleConfig) {
         maxPageSize: 100,
       });
 
+      const shift = parseShiftFilter(searchParams);
+      const hasReject = parseBoolFlag(searchParams, "hasReject");
+      const productName = parseMultiValueFilter(searchParams, "productName");
+
       const { rows, total } = await repo.listEntries(mod, {
         search: searchParams.get("search") ?? undefined,
         dateFrom: filter.from,
         dateTo: filter.to,
         jobDesc: parseJobDescFilter(searchParams),
+        ...(shift !== undefined ? { shift } : {}),
+        ...(hasReject ? { hasReject } : {}),
+        ...(productName ? { productName } : {}),
         page,
         pageSize,
       });
@@ -142,11 +156,18 @@ export function createModuleExportHandler(mod: ModuleConfig) {
       const { filter, error } = parseDateFilter(searchParams);
       if (error) return csError(error, 400);
 
+      const shift = parseShiftFilter(searchParams);
+      const hasReject = parseBoolFlag(searchParams, "hasReject");
+      const productName = parseMultiValueFilter(searchParams, "productName");
+
       const { rows, total } = await repo.listEntries(mod, {
         search: searchParams.get("search") ?? undefined,
         dateFrom: filter.from,
         dateTo: filter.to,
         jobDesc: parseJobDescFilter(searchParams),
+        ...(shift !== undefined ? { shift } : {}),
+        ...(hasReject ? { hasReject } : {}),
+        ...(productName ? { productName } : {}),
         page: 1,
         pageSize: AREA_EXPORT_CAP,
       });

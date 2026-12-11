@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowLeft, Calendar, Search, X } from "lucide-react";
-import { getMonthDateRange } from "@/lib/client/format/date";
 import type { LhpArea } from "@/lib/client/types";
+import { FilterDrawer, MobileFilterTrigger } from "@/components/dashboard/filters/FilterDrawer";
 import { ReportAreaPills, ReportFilterCard } from "../ReportFilterCard";
 
 export function EfficiencyFilters({
@@ -17,6 +18,7 @@ export function EfficiencyFilters({
   dateTo,
   searchInput,
   detailInput,
+  activeFilterCount,
   invalidRange,
   loading,
   exporting,
@@ -29,9 +31,10 @@ export function EfficiencyFilters({
   onDateFromChange,
   onDateToChange,
   onSearchInputChange,
+  onClearSearch,
   onDetailInputChange,
-  onApplyMainFilter,
-  onApplyDetailSearch,
+  onClearDetailSearch,
+  onResetAll,
   onResetPage,
   onReload,
   onExport,
@@ -47,6 +50,7 @@ export function EfficiencyFilters({
   dateTo: string;
   searchInput: string;
   detailInput: string;
+  activeFilterCount: number;
   invalidRange: boolean;
   loading?: boolean;
   exporting?: boolean;
@@ -59,13 +63,15 @@ export function EfficiencyFilters({
   onDateFromChange: (dateFrom: string) => void;
   onDateToChange: (dateTo: string) => void;
   onSearchInputChange: (value: string) => void;
+  onClearSearch: () => void;
   onDetailInputChange: (value: string) => void;
-  onApplyMainFilter: () => void;
-  onApplyDetailSearch: () => void;
+  onClearDetailSearch: () => void;
+  onResetAll: () => void;
   onResetPage: () => void;
   onReload?: () => void;
   onExport?: () => void;
 }) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const entityLabel = entity === "machine" ? "mesin" : "operator";
 
   if (hasSelection) {
@@ -92,13 +98,10 @@ export function EfficiencyFilters({
         canExport={canExport}
         onReload={onReload}
         onExport={onExport}
-        onSubmit={(e) => {
-          e.preventDefault();
-          onApplyDetailSearch();
-        }}
+        onSubmit={(e) => e.preventDefault()}
       >
         <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
-          <label className="field md:col-span-5">
+          <label className="field md:col-span-6">
             <span className="field-label">Cari tanggal</span>
             <div className="control w-full">
               <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
@@ -113,100 +116,24 @@ export function EfficiencyFilters({
               {detailInput ? (
                 <button
                   type="button"
-                  onClick={() => onDetailInputChange("")}
+                  onClick={onClearDetailSearch}
                   aria-label="Bersihkan pencarian"
                   className="shrink-0 rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-700"
                 >
-                  <X size={13} strokeWidth={1.5} />
+                  <X size={13} strokeWidth={1.75} />
                 </button>
               ) : null}
             </div>
           </label>
-          <div className="md:col-span-2">
-            <button type="submit" className="btn btn-primary btn-default w-full">
-              Cari
-            </button>
-          </div>
         </div>
       </ReportFilterCard>
     );
   }
 
-  return (
-    <ReportFilterCard
-      topLeft={
-        <>
-          <ReportAreaPills<LhpArea>
-            value={area}
-            lockedArea={lockedArea}
-            onChange={(next) => {
-              onAreaChange(next);
-              onResetPage();
-            }}
-          />
-
-          {onEntityChange ? (
-            <>
-              <div className="hidden h-4 w-px bg-neutral-200 sm:block" aria-hidden="true" />
-              <div className="tab-bar" role="group" aria-label="Objek efisiensi">
-                <button
-                  type="button"
-                  aria-pressed={entity === "machine"}
-                  onClick={() => onEntityChange("machine")}
-                  className={`tab-item h-7 px-2.5 text-xs ${entity === "machine" ? "tab-item-active" : ""}`}
-                >
-                  Mesin
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={entity === "operator"}
-                  onClick={() => onEntityChange("operator")}
-                  className={`tab-item h-7 px-2.5 text-xs ${entity === "operator" ? "tab-item-active" : ""}`}
-                >
-                  Operator
-                </button>
-              </div>
-            </>
-          ) : null}
-
-          {onRecapChange ? (
-            <div className="tab-bar" role="group" aria-label="Mode periode efisiensi">
-              <button
-                type="button"
-                aria-pressed={!recap}
-                onClick={() => onRecapChange(false)}
-                className={`tab-item h-7 px-2.5 text-xs ${!recap ? "tab-item-active" : ""}`}
-              >
-                Harian
-              </button>
-              <button
-                type="button"
-                aria-pressed={recap}
-                onClick={() => onRecapChange(true)}
-                className={`tab-item h-7 px-2.5 text-xs ${recap ? "tab-item-active" : ""}`}
-              >
-                Rekap bulanan
-              </button>
-            </div>
-          ) : null}
-        </>
-      }
-      loading={loading}
-      exporting={exporting}
-      canExport={canExport}
-      onReload={onReload}
-      onExport={onExport}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (recap ? !month : invalidRange) return;
-        onApplyMainFilter();
-      }}
-      errorMessage={
-        !recap && invalidRange ? "Tanggal mulai harus sebelum tanggal selesai" : null
-      }
-    >
-      <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
-        <label className={`field ${recap ? "md:col-span-3" : "md:col-span-2"}`}>
+  function renderPeriodControls() {
+    return (
+      <>
+        <label className="field">
           <span className="field-label">{recap ? "Bulan rekap" : "Isi bulan"}</span>
           <div className="control w-full">
             <Calendar size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
@@ -215,86 +142,227 @@ export function EfficiencyFilters({
               className="control-input text-xs tabular-nums"
               type="month"
               value={month}
-              onChange={(e) => {
-                const nextMonth = e.target.value;
-                onMonthChange(nextMonth);
-                const range = getMonthDateRange(nextMonth);
-                onDateFromChange(range.from);
-                onDateToChange(range.to);
-                onResetPage();
-              }}
+              onChange={(e) => onMonthChange(e.target.value)}
             />
           </div>
         </label>
 
         {!recap ? (
-          <div className="field md:col-span-4">
+          <div className="field">
             <span className="field-label">Rentang tanggal</span>
-            <div className="control w-full">
+            <div
+              className={`control w-full ${
+                invalidRange ? "border-red-400 focus-within:border-red-600" : ""
+              }`}
+            >
               <input
                 aria-label="Dari tanggal"
                 className="control-input text-xs tabular-nums"
                 type="date"
                 value={dateFrom}
-                onChange={(e) => {
-                  onDateFromChange(e.target.value);
-                  onResetPage();
-                }}
+                onChange={(e) => onDateFromChange(e.target.value)}
               />
               <span className="control-label">s/d</span>
               <input
                 aria-label="Sampai tanggal"
                 className="control-input text-xs tabular-nums"
                 type="date"
-                min={dateFrom}
+                min={dateFrom || undefined}
                 value={dateTo}
-                onChange={(e) => {
-                  onDateToChange(e.target.value);
-                  onResetPage();
-                }}
+                onChange={(e) => onDateToChange(e.target.value)}
               />
             </div>
           </div>
         ) : null}
+      </>
+    );
+  }
 
-        <label className={`field ${recap ? "md:col-span-7" : "md:col-span-4"}`}>
-          <span className="field-label">
-            Cari {entityLabel}
-            {entity === "operator" ? " / mesin" : ""}
-          </span>
-          <div className="control w-full">
-            <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
-            <input
-              className="control-input"
-              type="text"
-              maxLength={200}
-              placeholder={`Nama ${entityLabel}${entity === "operator" ? " atau mesin" : ""}`}
-              value={searchInput}
-              onChange={(e) => onSearchInputChange(e.target.value)}
+  return (
+    <>
+      <ReportFilterCard
+        topLeft={
+          <>
+            <ReportAreaPills<LhpArea>
+              value={area}
+              lockedArea={lockedArea}
+              onChange={(next) => {
+                onAreaChange(next);
+                onResetPage();
+              }}
             />
-            {searchInput ? (
-              <button
-                type="button"
-                onClick={() => onSearchInputChange("")}
-                aria-label="Bersihkan pencarian"
-                className="shrink-0 rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-700"
-              >
-                <X size={13} strokeWidth={1.5} />
-              </button>
-            ) : null}
-          </div>
-        </label>
 
-        <div className="md:col-span-2">
-          <button
-            type="submit"
-            className="btn btn-primary btn-default w-full"
-            disabled={recap ? !month : invalidRange}
-          >
-            Terapkan
-          </button>
+            {onEntityChange ? (
+              <>
+                <div className="hidden h-4 w-px bg-neutral-200 sm:block" aria-hidden="true" />
+                <div className="tab-bar" role="group" aria-label="Objek efisiensi">
+                  <button
+                    type="button"
+                    aria-pressed={entity === "machine"}
+                    onClick={() => onEntityChange("machine")}
+                    className={`tab-item h-7 px-2.5 text-xs ${entity === "machine" ? "tab-item-active" : ""}`}
+                  >
+                    Mesin
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={entity === "operator"}
+                    onClick={() => onEntityChange("operator")}
+                    className={`tab-item h-7 px-2.5 text-xs ${entity === "operator" ? "tab-item-active" : ""}`}
+                  >
+                    Operator
+                  </button>
+                </div>
+              </>
+            ) : null}
+
+            {onRecapChange ? (
+              <div className="tab-bar" role="group" aria-label="Mode periode efisiensi">
+                <button
+                  type="button"
+                  aria-pressed={!recap}
+                  onClick={() => onRecapChange(false)}
+                  className={`tab-item h-7 px-2.5 text-xs ${!recap ? "tab-item-active" : ""}`}
+                >
+                  Harian
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={recap}
+                  onClick={() => onRecapChange(true)}
+                  className={`tab-item h-7 px-2.5 text-xs ${recap ? "tab-item-active" : ""}`}
+                >
+                  Rekap bulanan
+                </button>
+              </div>
+            ) : null}
+          </>
+        }
+        loading={loading}
+        exporting={exporting}
+        canExport={canExport && !invalidRange}
+        onReload={onReload}
+        onExport={onExport}
+        onSubmit={(e) => e.preventDefault()}
+        errorMessage={
+          !recap && invalidRange
+            ? "Tanggal mulai harus sebelum atau sama dengan tanggal selesai."
+            : null
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center gap-2 lg:hidden">
+            <div className="control flex-1">
+              <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
+              <input
+                className="control-input"
+                type="text"
+                maxLength={200}
+                aria-label={`Cari ${entityLabel}`}
+                placeholder={`Nama ${entityLabel}${entity === "operator" ? " atau mesin" : ""}`}
+                value={searchInput}
+                onChange={(e) => onSearchInputChange(e.target.value)}
+              />
+              {searchInput ? (
+                <button
+                  type="button"
+                  onClick={onClearSearch}
+                  aria-label="Bersihkan pencarian"
+                  className="shrink-0 rounded p-0.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700"
+                >
+                  <X size={13} strokeWidth={1.75} />
+                </button>
+              ) : null}
+            </div>
+            <MobileFilterTrigger
+              activeCount={Math.max(0, activeFilterCount - (searchInput.trim() ? 1 : 0))}
+              onOpen={() => setDrawerOpen(true)}
+            />
+          </div>
+
+          <div className="hidden grid-cols-12 items-end gap-4 lg:grid">
+            <label className={`field ${recap ? "col-span-4" : "col-span-3"}`}>
+              <span className="field-label">{recap ? "Bulan rekap" : "Isi bulan"}</span>
+              <div className="control w-full">
+                <Calendar size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
+                <input
+                  aria-label="Bulan"
+                  className="control-input text-xs tabular-nums"
+                  type="month"
+                  value={month}
+                  onChange={(e) => onMonthChange(e.target.value)}
+                />
+              </div>
+            </label>
+
+            {!recap ? (
+              <div className="field col-span-5">
+                <span className="field-label">Rentang tanggal</span>
+                <div
+                  className={`control w-full ${
+                    invalidRange ? "border-red-400 focus-within:border-red-600" : ""
+                  }`}
+                >
+                  <input
+                    aria-label="Dari tanggal"
+                    className="control-input text-xs tabular-nums"
+                    type="date"
+                    value={dateFrom}
+                    onChange={(e) => onDateFromChange(e.target.value)}
+                  />
+                  <span className="control-label">s/d</span>
+                  <input
+                    aria-label="Sampai tanggal"
+                    className="control-input text-xs tabular-nums"
+                    type="date"
+                    min={dateFrom || undefined}
+                    value={dateTo}
+                    onChange={(e) => onDateToChange(e.target.value)}
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            <label className={`field ${recap ? "col-span-8" : "col-span-4"}`}>
+              <span className="field-label">
+                Cari {entityLabel}
+                {entity === "operator" ? " / mesin" : ""}
+              </span>
+              <div className="control w-full">
+                <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
+                <input
+                  className="control-input"
+                  type="text"
+                  maxLength={200}
+                  placeholder={`Nama ${entityLabel}${entity === "operator" ? " atau mesin" : ""}`}
+                  value={searchInput}
+                  onChange={(e) => onSearchInputChange(e.target.value)}
+                />
+                {searchInput ? (
+                  <button
+                    type="button"
+                    onClick={onClearSearch}
+                    aria-label="Bersihkan pencarian"
+                    className="shrink-0 rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-700"
+                  >
+                    <X size={13} strokeWidth={1.75} />
+                  </button>
+                ) : null}
+              </div>
+            </label>
+          </div>
         </div>
-      </div>
-    </ReportFilterCard>
+      </ReportFilterCard>
+
+      <FilterDrawer
+        open={drawerOpen}
+        title="Filter Efisiensi"
+        activeCount={activeFilterCount}
+        onClose={() => setDrawerOpen(false)}
+        onReset={onResetAll}
+      >
+        {renderPeriodControls()}
+      </FilterDrawer>
+    </>
   );
 }

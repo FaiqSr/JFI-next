@@ -20,18 +20,21 @@ export async function findUserById(id: number): Promise<UserRow | null> {
 
 export async function listUsers(params: {
   search?: string;
+  roleId?: number;
   limit: number;
   offset: number;
 }): Promise<{ rows: UserListRow[]; total: number }> {
-  const where = params.search
-    ? {
-        OR: [
-          { username: { contains: params.search, mode: "insensitive" as const } },
-          { fullName: { contains: params.search, mode: "insensitive" as const } },
-          { role: { name: { contains: params.search, mode: "insensitive" as const } } },
-        ],
-      }
-    : {};
+  const where: Record<string, unknown> = {};
+  if (params.roleId !== undefined) {
+    where.roleId = params.roleId;
+  }
+  if (params.search) {
+    where.OR = [
+      { username: { contains: params.search, mode: "insensitive" as const } },
+      { fullName: { contains: params.search, mode: "insensitive" as const } },
+      { role: { name: { contains: params.search, mode: "insensitive" as const } } },
+    ];
+  }
 
   const [total, rows] = await Promise.all([
     prisma.user.count({ where }),

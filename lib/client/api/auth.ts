@@ -80,9 +80,15 @@ export async function listUsers(params: {
   page?: number;
   pageSize?: number;
   search?: string;
+  roleId?: number;
 }): Promise<Paginated<AuthUser>> {
   return authedPage<AuthUser>(
-    `/api/auth/user${buildQuery({ page: params.page ?? 1, pageSize: params.pageSize ?? 20, search: params.search })}`,
+    `/api/auth/user${buildQuery({
+      page: params.page ?? 1,
+      pageSize: params.pageSize ?? 20,
+      search: params.search,
+      role_id: params.roleId,
+    })}`,
   );
 }
 

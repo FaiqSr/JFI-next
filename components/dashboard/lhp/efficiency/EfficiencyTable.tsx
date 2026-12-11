@@ -1,9 +1,12 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, RefreshCw, Table2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Table2 } from "lucide-react";
 import { formatDateId } from "@/lib/client/format/date";
 import { formatNumber } from "@/lib/client/format/number";
 import type { EfficiencyResponse } from "@/lib/client/types";
+import { TableEmptyState } from "@/components/dashboard/filters/TableEmptyState";
+import { TableSkeletonRows } from "@/components/dashboard/filters/TableSkeletonRows";
 import { formatEfficiencyCell, type EfficiencyColumn } from "./columns";
 
 export function EfficiencyTable({
@@ -20,6 +23,9 @@ export function EfficiencyTable({
   onPageChange,
   onPageSizeChange,
   onSelectEntity,
+  chips,
+  hasActiveFilters = false,
+  onResetFilters,
 }: {
   entity: "machine" | "operator";
   recap: boolean;
@@ -34,6 +40,9 @@ export function EfficiencyTable({
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   onSelectEntity: (selection: { entityKey: string; name: string }) => void;
+  chips?: ReactNode;
+  hasActiveFilters?: boolean;
+  onResetFilters?: () => void;
 }) {
   const entityLabel = entity === "machine" ? "Mesin" : "Operator";
   const totalPages = report?.pagination.totalPages ?? 1;
@@ -56,10 +65,12 @@ export function EfficiencyTable({
         <p className="text-xs text-neutral-500">{isHours ? "Satuan waktu: jam" : "Satuan waktu: menit"}</p>
       </div>
 
+      {chips}
+
       <div className="overflow-x-auto" role="region" aria-label="Tabel laporan efisiensi" tabIndex={0}>
         <table className="w-max min-w-full border-collapse text-sm tabular-nums">
-          <thead className="bg-slate-50 text-left">
-            <tr>
+          <thead className="bg-neutral-50 text-left">
+            <tr className="border-b border-neutral-200/80">
               {hasSelection ? (
                 <th scope="col" className="table-header sticky top-0 z-10">
                   Tanggal
@@ -97,40 +108,34 @@ export function EfficiencyTable({
           </thead>
           <tbody>
             {loading ? (
-              <tr>
-                <td className="p-10 text-center text-slate-500" colSpan={colSpan} role="status">
-                  <span className="inline-flex items-center gap-2">
-                    <RefreshCw size={14} className="animate-spin" />
-                    Memuat laporan...
-                  </span>
-                </td>
-              </tr>
+              <TableSkeletonRows colSpan={colSpan} />
             ) : !report?.data.length ? (
-              <tr>
-                <td className="p-10 text-center text-slate-400" colSpan={colSpan}>
-                  Tidak ada data sesuai filter.
-                </td>
-              </tr>
+              <TableEmptyState
+                colSpan={colSpan}
+                hasActiveFilters={hasActiveFilters}
+                emptyTitle="Belum ada data efisiensi pada periode ini."
+                onResetFilters={onResetFilters}
+              />
             ) : (
               report.data.map((row, index) => (
                 <tr
-                  className="border-t border-slate-100 hover:bg-slate-50"
+                  className="border-t border-neutral-100 hover:bg-neutral-50"
                   key={`${row.entityKey}/${row.machineKey}/${row.date}/${index}`}
                 >
                   {hasSelection ? (
-                    <th scope="row" className="table-cell whitespace-nowrap text-left">
+                    <th scope="row" className="table-cell whitespace-nowrap text-left font-medium text-neutral-900">
                       {formatDateId(row.date)}
                     </th>
                   ) : (
                     <>
-                      <td className="table-cell tabular-nums text-slate-400">
+                      <td className="table-cell font-mono text-xs tabular-nums text-neutral-400">
                         {(page - 1) * pageSize + index + 1}
                       </td>
-                      <th scope="row" className="table-cell whitespace-nowrap text-left font-bold text-slate-900">
+                      <th scope="row" className="table-cell whitespace-nowrap text-left font-medium text-neutral-900">
                         {row.name}
                       </th>
                       {entity === "operator" ? (
-                        <td className="table-cell text-slate-500">
+                        <td className="table-cell text-neutral-500">
                           {row.machineName ?? row.machineNames.join(", ")}
                         </td>
                       ) : null}
@@ -163,9 +168,9 @@ export function EfficiencyTable({
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-slate-200 bg-slate-50 px-5 py-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-neutral-200/80 bg-neutral-50/70 px-5 py-3 text-sm">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p role="status" className="tabular-nums text-slate-600">
+          <p role="status" className="font-mono text-xs tabular-nums text-neutral-500">
             {report
               ? `${formatNumber(report.pagination.total)} baris · Halaman ${page} / ${totalPages}`
               : "-"}
@@ -174,7 +179,7 @@ export function EfficiencyTable({
             <span className="field-label">Baris</span>
             <select
               value={pageSize}
-              className="h-9 cursor-pointer rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold text-slate-700 outline-none transition-colors focus:border-slate-500"
+              className="h-8 cursor-pointer rounded-lg border border-neutral-200 bg-white px-2 font-mono text-xs font-medium text-neutral-700 outline-none transition-colors hover:border-neutral-300 focus:border-neutral-900"
               onChange={(e) => {
                 onPageSizeChange(Number(e.target.value));
                 onPageChange(1);
@@ -191,21 +196,21 @@ export function EfficiencyTable({
         <div className="flex gap-2">
           <button
             type="button"
-            className="btn btn-secondary btn-default"
+            className="btn btn-secondary btn-compact"
             disabled={loading || page <= 1}
             onClick={() => onPageChange(Math.max(1, page - 1))}
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={14} strokeWidth={1.5} />
             Sebelumnya
           </button>
           <button
             type="button"
-            className="btn btn-secondary btn-default"
+            className="btn btn-secondary btn-compact"
             disabled={loading || !report || page >= totalPages}
             onClick={() => onPageChange(page + 1)}
           >
             Berikutnya
-            <ChevronRight size={14} />
+            <ChevronRight size={14} strokeWidth={1.5} />
           </button>
         </div>
       </div>

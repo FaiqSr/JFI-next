@@ -40,6 +40,7 @@ export const GET = withApi(
       dateFrom: query.dateFrom,
       dateTo: query.dateTo,
       search: query.search,
+      shift: query.shift,
     };
 
     validateFilters(filters);
@@ -54,7 +55,11 @@ export const GET = withApi(
       cap: LHP_EXPORT_CAP,
     });
 
-    const data = rows.map((r) => buildLhpRow(filters.area, r, index));
+    const builtAll = rows.map((r) => buildLhpRow(filters.area, r, index));
+    const data =
+      filters.shift !== undefined
+        ? builtAll.filter((r) => r.shift === filters.shift)
+        : builtAll;
     const summary = summarize(data);
 
     return jsonResponse({ data, summary, truncated }, 200);

@@ -47,6 +47,7 @@ export const GET = withApi(
       dateFrom: query.dateFrom,
       dateTo: query.dateTo,
       search: query.search,
+      shift: query.shift,
     };
     const pagination = { page: query.page ?? 1, pageSize: query.pageSize ?? 15 };
 
@@ -54,14 +55,7 @@ export const GET = withApi(
     const mod = repo.moduleForArea(filters.area, MODULES);
     const index = await kodeIndex(filters.area);
 
-    const total = await repo.countRows(mod, {
-      area: filters.area,
-      dateFrom: filters.dateFrom,
-      dateTo: filters.dateTo,
-      search: filters.search,
-    });
-
-    if (filters.search) {
+    if (filters.search || filters.shift !== undefined) {
       const { rows, truncated } = await repo.scanRows(mod, {
         area: filters.area,
         dateFrom: filters.dateFrom,
@@ -69,7 +63,11 @@ export const GET = withApi(
         search: filters.search,
         cap: getEnv().LHP_SCAN_CAP,
       });
-      const built = rows.map((r) => buildLhpRow(filters.area, r, index));
+      const builtAll = rows.map((r) => buildLhpRow(filters.area, r, index));
+      const built =
+        filters.shift !== undefined
+          ? builtAll.filter((r) => r.shift === filters.shift)
+          : builtAll;
       const summary = summarize(built);
       const start = (pagination.page - 1) * pagination.pageSize;
       return jsonResponse(
@@ -83,6 +81,13 @@ export const GET = withApi(
         200,
       );
     }
+
+    const total = await repo.countRows(mod, {
+      area: filters.area,
+      dateFrom: filters.dateFrom,
+      dateTo: filters.dateTo,
+      search: filters.search,
+    });
 
     const summaryRows = await repo.scanRows(mod, {
       area: filters.area,

@@ -34,6 +34,8 @@ export const GET = withApi(
     const { rows, total } = await repo.listAlias({
       area: query.area,
       search: query.search,
+      ...(query.namaMc ? { namaMc: query.namaMc } : {}),
+      ...(query.status ? { status: query.status } : {}),
       limit: pageSize,
       offset: (page - 1) * pageSize,
     });

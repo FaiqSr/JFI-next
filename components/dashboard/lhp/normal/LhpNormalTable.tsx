@@ -1,8 +1,11 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Table2 } from "lucide-react";
 import { formatInteger } from "@/lib/client/format/number";
 import type { LhpResponse, LhpRow } from "@/lib/client/types";
+import { TableEmptyState } from "@/components/dashboard/filters/TableEmptyState";
+import { TableSkeletonRows } from "@/components/dashboard/filters/TableSkeletonRows";
 import {
   LHP_NORMAL_COLUMNS,
   LHP_NORMAL_TABLE_MIN_WIDTH,
@@ -18,6 +21,9 @@ export function LhpNormalTable({
   pageSize,
   onPageChange,
   onPageSizeChange,
+  chips,
+  hasActiveFilters = false,
+  onResetFilters,
 }: {
   data: LhpResponse | null;
   loading: boolean;
@@ -25,6 +31,9 @@ export function LhpNormalTable({
   pageSize: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
+  chips?: ReactNode;
+  hasActiveFilters?: boolean;
+  onResetFilters?: () => void;
 }) {
   const columnCount = LHP_NORMAL_COLUMNS.length;
   const totalPages = data?.pagination.totalPages ?? 1;
@@ -39,10 +48,12 @@ export function LhpNormalTable({
         <p className="text-xs text-neutral-500">Jam kerja (jam) · Menit, jam produksi, stop A–F (menit)</p>
       </div>
 
+      {chips}
+
       <div className="overflow-x-auto">
         <table className={`w-full ${LHP_NORMAL_TABLE_MIN_WIDTH} border-collapse text-left text-sm`}>
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50">
+            <tr className="border-b border-neutral-200/80 bg-neutral-50">
               {LHP_NORMAL_COLUMNS.map((column) => (
                 <th
                   key={column.header}
@@ -57,24 +68,19 @@ export function LhpNormalTable({
           </thead>
           <tbody>
             {loading ? (
-              Array.from({ length: 6 }).map((_, index) => (
-                <tr key={`skeleton-${index}`} className="border-b border-slate-100">
-                  <td colSpan={columnCount} className="px-4 py-3">
-                    <div className="h-3.5 animate-pulse rounded-md bg-slate-100" />
-                  </td>
-                </tr>
-              ))
+              <TableSkeletonRows colSpan={columnCount} />
             ) : !data?.data.length ? (
-              <tr>
-                <td colSpan={columnCount} className="px-4 py-12 text-center text-sm text-slate-400">
-                  Tidak ada data yang ditemukan.
-                </td>
-              </tr>
+              <TableEmptyState
+                colSpan={columnCount}
+                hasActiveFilters={hasActiveFilters}
+                emptyTitle="Tidak ada data LHP pada periode ini."
+                onResetFilters={onResetFilters}
+              />
             ) : (
               data.data.map((row: LhpRow, index) => (
                 <tr
                   key={row.id}
-                  className="border-b border-slate-100 transition-colors duration-100 hover:bg-slate-50"
+                  className="border-b border-neutral-100 transition-colors duration-100 hover:bg-neutral-50"
                 >
                   {renderLhpNormalRowCells(row, (page - 1) * pageSize + index + 1)}
                 </tr>
@@ -84,9 +90,9 @@ export function LhpNormalTable({
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-slate-200 bg-slate-50 px-5 py-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-neutral-200/80 bg-neutral-50/70 px-5 py-3 text-sm">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p className="tabular-nums text-slate-600">
+          <p className="font-mono text-xs tabular-nums text-neutral-500">
             {formatInteger(data?.pagination.total ?? 0)} baris
             {data?.summaryCapped ? " · ringkasan dibatasi" : ""}
             {data?.truncated ? " · hasil dipotong" : ""}
@@ -99,7 +105,7 @@ export function LhpNormalTable({
                 onPageSizeChange(Number(e.target.value));
                 onPageChange(1);
               }}
-              className="h-9 cursor-pointer rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold text-slate-700 outline-none transition-colors focus:border-slate-500"
+              className="h-8 cursor-pointer rounded-lg border border-neutral-200 bg-white px-2 font-mono text-xs font-medium text-neutral-700 outline-none transition-colors hover:border-neutral-300 focus:border-neutral-900"
             >
               {PAGE_SIZE_OPTIONS.map((size) => (
                 <option key={size} value={size}>
@@ -115,22 +121,22 @@ export function LhpNormalTable({
             type="button"
             disabled={page <= 1 || loading}
             onClick={() => onPageChange(Math.max(1, page - 1))}
-            className="btn btn-secondary btn-default"
+            className="btn btn-secondary btn-compact"
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={14} strokeWidth={1.5} />
             Sebelumnya
           </button>
-          <span className="px-1 font-bold tabular-nums text-slate-700">
+          <span className="px-1 font-mono text-xs tabular-nums text-neutral-600">
             {page} / {totalPages}
           </span>
           <button
             type="button"
             disabled={page >= totalPages || loading}
             onClick={() => onPageChange(page + 1)}
-            className="btn btn-secondary btn-default"
+            className="btn btn-secondary btn-compact"
           >
             Berikutnya
-            <ChevronRight size={14} />
+            <ChevronRight size={14} strokeWidth={1.5} />
           </button>
         </div>
       </div>

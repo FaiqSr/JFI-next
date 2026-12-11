@@ -1,8 +1,11 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, RefreshCw, Table2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Table2 } from "lucide-react";
 import { formatNumber } from "@/lib/client/format/number";
 import type { OeeAverage, OeeRow, OeeSummary } from "@/lib/client/types";
+import { TableEmptyState } from "@/components/dashboard/filters/TableEmptyState";
+import { TableSkeletonRows } from "@/components/dashboard/filters/TableSkeletonRows";
 import {
   formatOeeCell,
   OEE_COLUMNS,
@@ -24,6 +27,9 @@ export function OeeTable({
   totalPages,
   onPageChange,
   onPageSizeChange,
+  chips,
+  hasActiveFilters = false,
+  onResetFilters,
 }: {
   loading: boolean;
   rows: OeeRow[];
@@ -36,6 +42,9 @@ export function OeeTable({
   totalPages: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
+  chips?: ReactNode;
+  hasActiveFilters?: boolean;
+  onResetFilters?: () => void;
 }) {
   const colSpan = OEE_IDENTITY_COLUMNS + OEE_COLUMNS.length;
 
@@ -51,10 +60,12 @@ export function OeeTable({
         </p>
       </div>
 
+      {chips}
+
       <div className="overflow-x-auto" role="region" aria-label="Tabel laporan OEE" tabIndex={0}>
         <table className={`w-max ${OEE_TABLE_MIN_WIDTH} border-collapse text-sm tabular-nums`}>
-          <thead className="bg-slate-50 text-left">
-            <tr>
+          <thead className="bg-neutral-50 text-left">
+            <tr className="border-b border-neutral-200/80">
               <th scope="col" className="table-header sticky top-0 z-10 w-14">
                 No.
               </th>
@@ -76,34 +87,28 @@ export function OeeTable({
           </thead>
           <tbody>
             {loading ? (
-              <tr>
-                <td className="p-10 text-center text-slate-500" colSpan={colSpan} role="status">
-                  <span className="inline-flex items-center gap-2">
-                    <RefreshCw size={14} className="animate-spin" />
-                    Memuat laporan...
-                  </span>
-                </td>
-              </tr>
+              <TableSkeletonRows colSpan={colSpan} />
             ) : rows.length === 0 ? (
-              <tr>
-                <td className="p-10 text-center text-slate-400" colSpan={colSpan}>
-                  Tidak ada data sesuai filter.
-                </td>
-              </tr>
+              <TableEmptyState
+                colSpan={colSpan}
+                hasActiveFilters={hasActiveFilters}
+                emptyTitle="Belum ada data OEE pada periode ini."
+                onResetFilters={onResetFilters}
+              />
             ) : (
               pageRows.map((row, index) => (
-                <tr className="border-t border-slate-100 hover:bg-slate-50" key={row.machineKey}>
-                  <td className="table-cell tabular-nums text-slate-400">
+                <tr className="border-t border-neutral-100 hover:bg-neutral-50" key={row.machineKey}>
+                  <td className="table-cell font-mono text-xs tabular-nums text-neutral-400">
                     {(page - 1) * pageSize + index + 1}
                   </td>
-                  <th scope="row" className="table-cell whitespace-nowrap text-left font-bold text-slate-900">
+                  <th scope="row" className="table-cell whitespace-nowrap text-left font-medium text-neutral-900">
                     {row.machine}
                   </th>
                   {OEE_COLUMNS.map((col) => (
                     <td
                       key={col.header}
                       className={`table-cell whitespace-nowrap ${col.numeric ? "text-right" : ""} ${
-                        col.header === "OEE" ? "font-bold text-slate-900" : ""
+                        col.header === "OEE" ? "font-semibold text-neutral-900" : ""
                       }`}
                     >
                       {formatOeeCell(row, col)}
@@ -114,8 +119,8 @@ export function OeeTable({
             )}
           </tbody>
           {summary && rows.length > 0 ? (
-            <tfoot className="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900">
-              <tr className="border-b border-slate-200">
+            <tfoot className="border-t-2 border-neutral-200 bg-neutral-50 font-semibold text-neutral-900">
+              <tr className="border-b border-neutral-200">
                 <td className="table-cell" />
                 <td className="table-cell whitespace-nowrap text-left">TOTAL</td>
                 {OEE_COLUMNS.map((col) => (
@@ -148,16 +153,16 @@ export function OeeTable({
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-slate-200 bg-slate-50 px-5 py-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-neutral-200/80 bg-neutral-50/70 px-5 py-3 text-sm">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p role="status" className="tabular-nums text-slate-600">
+          <p role="status" className="font-mono text-xs tabular-nums text-neutral-500">
             {rows.length} mesin · Halaman {page} / {totalPages}
           </p>
           <label className="flex items-center gap-2">
             <span className="field-label">Baris</span>
             <select
               value={pageSize}
-              className="h-9 cursor-pointer rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold text-slate-700 outline-none transition-colors focus:border-slate-500"
+              className="h-8 cursor-pointer rounded-lg border border-neutral-200 bg-white px-2 font-mono text-xs font-medium text-neutral-700 outline-none transition-colors hover:border-neutral-300 focus:border-neutral-900"
               onChange={(e) => {
                 onPageSizeChange(Number(e.target.value));
                 onPageChange(1);
@@ -174,21 +179,21 @@ export function OeeTable({
         <div className="flex gap-2">
           <button
             type="button"
-            className="btn btn-secondary btn-default"
+            className="btn btn-secondary btn-compact"
             disabled={loading || page <= 1}
             onClick={() => onPageChange(Math.max(1, page - 1))}
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={14} strokeWidth={1.5} />
             Sebelumnya
           </button>
           <button
             type="button"
-            className="btn btn-secondary btn-default"
+            className="btn btn-secondary btn-compact"
             disabled={loading || page >= totalPages}
             onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           >
             Berikutnya
-            <ChevronRight size={14} />
+            <ChevronRight size={14} strokeWidth={1.5} />
           </button>
         </div>
       </div>

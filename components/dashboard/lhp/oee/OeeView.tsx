@@ -1,8 +1,11 @@
 "use client";
 
+import { useMemo } from "react";
+import { getCurrentMonth } from "@/lib/client/format/date";
 import { formatNumber, formatPercent } from "@/lib/client/format/number";
 import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
 import { MetricCard } from "@/components/dashboard/ui/MetricCard";
+import { ActiveFilterChips, type FilterChipItem } from "@/components/dashboard/filters/ActiveFilterChips";
 import { OeeFilters } from "./OeeFilters";
 import { OeeHistoryChart } from "./OeeHistoryChart";
 import { OeeTable } from "./OeeTable";
@@ -10,6 +13,45 @@ import { useOeeReport } from "./useOeeReport";
 
 export function OeeView({ embedded = false }: { embedded?: boolean }) {
   const oee = useOeeReport();
+
+  const chips = useMemo<FilterChipItem[]>(() => {
+    const items: FilterChipItem[] = [];
+    if (oee.isCustomPeriod) {
+      items.push({
+        id: "period",
+        label: "Periode",
+        value: oee.mode === "month" ? oee.month : `${oee.fromMonth} – ${oee.toMonth}`,
+        onRemove: () => {
+          const cur = getCurrentMonth();
+          oee.setMode("month");
+          oee.setMonth(cur);
+          oee.setFromMonth(cur);
+          oee.setToMonth(cur);
+          oee.setPage(1);
+        },
+      });
+    }
+    if (oee.targetStatus !== "all") {
+      items.push({
+        id: "target-status",
+        label: "Status OEE",
+        value: oee.targetStatus === "below" ? "Di bawah target" : "Memenuhi target",
+        onRemove: () => {
+          oee.setTargetStatus("all");
+          oee.setPage(1);
+        },
+      });
+    }
+    if (oee.search) {
+      items.push({
+        id: "search",
+        label: "Mesin",
+        value: oee.search,
+        onRemove: oee.clearSearch,
+      });
+    }
+    return items;
+  }, [oee]);
 
   if (oee.scope.forbidden) {
     return (
@@ -36,10 +78,12 @@ export function OeeView({ embedded = false }: { embedded?: boolean }) {
         canSeeAll={oee.scope.canSeeAll}
         mode={oee.mode}
         month={oee.month}
-        year={oee.year}
         fromMonth={oee.fromMonth}
         toMonth={oee.toMonth}
-        search={oee.search}
+        searchInput={oee.searchInput}
+        targetStatus={oee.targetStatus}
+        statusCounts={oee.statusCounts}
+        activeFilterCount={oee.activeFilterCount}
         invalidForm={oee.invalidForm}
         loading={oee.loading}
         exporting={oee.exporting}
@@ -47,12 +91,13 @@ export function OeeView({ embedded = false }: { embedded?: boolean }) {
         onAreaChange={oee.setArea}
         onModeChange={oee.setMode}
         onMonthChange={oee.setMonth}
-        onYearChange={oee.setYear}
         onFromMonthChange={oee.setFromMonth}
         onToMonthChange={oee.setToMonth}
-        onSearchChange={oee.setSearch}
+        onSearchInputChange={oee.setSearchInput}
+        onClearSearch={oee.clearSearch}
+        onTargetStatusChange={oee.setTargetStatus}
+        onResetAll={oee.resetAllFilters}
         onResetPage={() => oee.setPage(1)}
-        onSubmit={() => void oee.load()}
         onReload={() => void oee.load()}
         onExport={oee.handleExport}
       />
@@ -111,6 +156,17 @@ export function OeeView({ embedded = false }: { embedded?: boolean }) {
         totalPages={oee.totalPages}
         onPageChange={oee.setPage}
         onPageSizeChange={oee.setPageSize}
+        chips={
+          <ActiveFilterChips
+            chips={chips}
+            onResetAll={oee.resetAllFilters}
+            resultSummary={
+              oee.loading ? "Memuat..." : `${oee.rows.length.toLocaleString("id-ID")} mesin`
+            }
+          />
+        }
+        hasActiveFilters={oee.activeFilterCount > 0}
+        onResetFilters={oee.resetAllFilters}
       />
     </section>
   );

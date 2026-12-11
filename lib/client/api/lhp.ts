@@ -16,6 +16,7 @@ export async function getLhp(params: {
   dateFrom?: string;
   dateTo?: string;
   search?: string;
+  shift?: number;
   page?: number;
   pageSize?: number;
 }): Promise<LhpResponse> {
@@ -25,6 +26,7 @@ export async function getLhp(params: {
       dateFrom: params.dateFrom,
       dateTo: params.dateTo,
       search: params.search,
+      shift: params.shift,
       page: params.page ?? 1,
       pageSize: params.pageSize ?? 50,
     })}`,
@@ -36,6 +38,7 @@ export async function getLhpExport(params: {
   dateFrom?: string;
   dateTo?: string;
   search?: string;
+  shift?: number;
 }): Promise<{ data: LhpResponse["data"]; summary: LhpResponse["summary"]; truncated: boolean }> {
   return getFlat(
     `/api/cs/produksi/lhp/export${buildQuery({
@@ -43,6 +46,7 @@ export async function getLhpExport(params: {
       dateFrom: params.dateFrom,
       dateTo: params.dateTo,
       search: params.search,
+      shift: params.shift,
     })}`,
   );
 }

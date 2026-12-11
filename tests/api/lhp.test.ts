@@ -85,6 +85,19 @@ describe("GET /api/cs/produksi/lhp", () => {
     expect(body).toHaveProperty("summary");
   });
 
+  it("200 accepts optional shift filter (1-3)", async () => {
+    const res = await lhpGet(
+      makeRequest("/api/cs/produksi/lhp", {
+        token: tokenFor(lhpReader),
+        query: { area: "SE", shift: 2 },
+      }),
+    );
+
+    const body = await expectCsOk<{ data: unknown[]; summary: unknown }>(res, 200);
+    expect(body).toHaveProperty("data");
+    expect(body).toHaveProperty("summary");
+  });
+
   it("403 when a single-area caller requests another area", async () => {
     const seUser = makeUser({ id: 3, permissions: [PERMISSIONS.LHP_READ, "production:se:read"] });
     const res = await lhpGet(

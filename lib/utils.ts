@@ -73,12 +73,32 @@ export function parseDateFilter(
 }
 
 export function parseJobDescFilter(searchParams: URLSearchParams): string[] | undefined {
+  return parseMultiValueFilter(searchParams, "jobDesc");
+}
+
+export function parseMultiValueFilter(
+  searchParams: URLSearchParams,
+  key: string,
+): string[] | undefined {
   const values = searchParams
-    .getAll("jobDesc")
+    .getAll(key)
     .map((v) => v.trim())
     .filter((v) => v.length > 0);
   if (values.length === 0) return undefined;
   return Array.from(new Set(values));
+}
+
+export function parseShiftFilter(searchParams: URLSearchParams): number | undefined {
+  const raw = searchParams.get("shift");
+  if (!raw) return undefined;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= 3 ? n : undefined;
+}
+
+export function parseBoolFlag(searchParams: URLSearchParams, key: string): boolean | undefined {
+  const raw = searchParams.get(key);
+  if (raw === "1" || raw === "true") return true;
+  return undefined;
 }
 
 export function escapeLike(value: string): string {

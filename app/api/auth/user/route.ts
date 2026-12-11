@@ -54,6 +54,7 @@ export const GET = withApi(
     const query = listUsersQuerySchema.parse({
       user_id: searchParams.get("user_id") ?? undefined,
       search: searchParams.get("search") ?? undefined,
+      role_id: searchParams.get("role_id") ?? undefined,
       page: searchParams.get("page") ?? undefined,
       pageSize: searchParams.get("pageSize") ?? undefined,
     });
@@ -72,6 +73,7 @@ export const GET = withApi(
 
     const { rows, total } = await repo.listUsers({
       search: query.search,
+      ...(query.role_id !== undefined ? { roleId: query.role_id } : {}),
       limit: pageSize,
       offset: (page - 1) * pageSize,
     });

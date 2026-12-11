@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, KeyRound, Pencil, Search, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { ChevronLeft, ChevronRight, KeyRound, Pencil, Search, Trash2, X } from "lucide-react";
 import {
   createUser,
   deleteUser,
@@ -12,28 +13,43 @@ import {
   setPermissionOverrides,
   updateUser,
 } from "@/lib/client/api/auth";
+import { useUrlFilterSync } from "@/lib/client/hooks/use-url-filters";
 import type { AuthUser, Pagination, Permission, Role } from "@/lib/client/types";
 import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
 import { ConfirmDialog } from "@/components/dashboard/ui/Dialog";
+import { ActiveFilterChips, type FilterChipItem } from "@/components/dashboard/filters/ActiveFilterChips";
+import { FilterDrawer, MobileFilterTrigger } from "@/components/dashboard/filters/FilterDrawer";
+import { SearchableSelectFilter } from "@/components/dashboard/filters/SearchableSelectFilter";
+import { TableEmptyState } from "@/components/dashboard/filters/TableEmptyState";
+import { TableSkeletonRows } from "@/components/dashboard/filters/TableSkeletonRows";
 import { UserFormModal, UserOverridesModal, type UserFormState } from "./UserModals";
 
 const PAGE_SIZE = 20;
 
 export function UsersView() {
+  const urlParams = useSearchParams();
+  const initialSearch = urlParams.get("search") ?? "";
+  const rawRoleId = urlParams.get("roleId");
+  const initialRoleId = rawRoleId && /^\d+$/.test(rawRoleId) ? rawRoleId : "";
+  const initialPage = Math.max(1, Number.parseInt(urlParams.get("page") ?? "1", 10) || 1);
+
   const [rows, setRows] = useState<AuthUser[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
-    page: 1,
+    page: initialPage,
     pageSize: PAGE_SIZE,
     total: 0,
     totalPages: 1,
   });
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
+  const [roleId, setRoleId] = useState(initialRoleId);
+  const [page, setPage] = useState(initialPage);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AuthUser | null>(null);
@@ -50,31 +66,106 @@ export function UsersView() {
   const [overrideTarget, setOverrideTarget] = useState<AuthUser | null>(null);
   const [overrides, setOverrides] = useState<Record<string, "ALLOW" | "DENY" | "">>({});
 
+  useEffect(() => {
+    if (searchInput === search) return;
+    const timer = window.setTimeout(() => {
+      setSearch(searchInput);
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, search]);
+
+  useUrlFilterSync({
+    search: search || undefined,
+    roleId: roleId || undefined,
+    page: page > 1 ? String(page) : undefined,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [roleList, permissionList] = await Promise.all([
+          listRoles({ pageSize: 100 }),
+          listPermissions(),
+        ]);
+        if (!cancelled) {
+          setRoles(roleList.data);
+          setPermissions(permissionList);
+        }
+      } catch {
+        // Handled by main loader if auth fails
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [users, roleList, permissionList] = await Promise.all([
-        listUsers({ page, pageSize: PAGE_SIZE, search: search || undefined }),
-        listRoles({ pageSize: 100 }),
-        listPermissions(),
-      ]);
+      const users = await listUsers({
+        page,
+        pageSize: PAGE_SIZE,
+        search: search || undefined,
+        roleId: roleId ? Number(roleId) : undefined,
+      });
       setRows(users.data);
       setPagination(users.pagination);
-      setRoles(roleList.data);
-      setPermissions(permissionList);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal memuat pengguna.");
       setRows([]);
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, search, roleId]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 250);
+    const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
   }, [load, reloadToken]);
+
+  const roleOptions = useMemo(
+    () => roles.map((r) => ({ label: r.name, value: String(r.id) })),
+    [roles],
+  );
+
+  function clearSearch() {
+    setSearchInput("");
+    setSearch("");
+    setPage(1);
+  }
+
+  function resetAllFilters() {
+    setSearchInput("");
+    setSearch("");
+    setRoleId("");
+    setPage(1);
+  }
+
+  const activeFilterCount = (search ? 1 : 0) + (roleId ? 1 : 0);
+
+  const chips = useMemo<FilterChipItem[]>(() => {
+    const items: FilterChipItem[] = [];
+    if (search) {
+      items.push({ id: "search", label: "Cari", value: search, onRemove: clearSearch });
+    }
+    if (roleId) {
+      const matched = roles.find((r) => String(r.id) === roleId);
+      items.push({
+        id: "role",
+        label: "Role",
+        value: matched?.name ?? `#${roleId}`,
+        onRemove: () => {
+          setRoleId("");
+          setPage(1);
+        },
+      });
+    }
+    return items;
+  }, [search, roleId, roles]);
 
   function openCreate() {
     setEditing(null);
@@ -96,9 +187,9 @@ export function UsersView() {
   }
 
   async function handleSubmit() {
-    const roleId = Number(form.role_id);
+    const parsedRoleId = Number(form.role_id);
     if (!form.full_name.trim()) return setFormError("Nama lengkap wajib diisi.");
-    if (!roleId) return setFormError("Role wajib dipilih.");
+    if (!parsedRoleId) return setFormError("Role wajib dipilih.");
     if (!editing) {
       if (!form.username.trim()) return setFormError("Username wajib diisi.");
       if (form.password.length < 8) return setFormError("Password minimal 8 karakter.");
@@ -112,7 +203,7 @@ export function UsersView() {
         await updateUser(editing.id, {
           username: form.username !== editing.username ? form.username : undefined,
           full_name: form.full_name,
-          role_id: roleId,
+          role_id: parsedRoleId,
           ...(form.password ? { password: form.password } : {}),
         });
       } else {
@@ -120,7 +211,7 @@ export function UsersView() {
           username: form.username,
           password: form.password,
           full_name: form.full_name,
-          role_id: roleId,
+          role_id: parsedRoleId,
         });
       }
       setFormOpen(false);
@@ -186,24 +277,56 @@ export function UsersView() {
         }
       />
 
-      <div className="card-panel overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-neutral-200/80 bg-neutral-50/70 px-4 py-3">
-          <div className="control w-full sm:w-80">
+      <div className="card-panel overflow-hidden" aria-busy={loading}>
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-neutral-200/80 bg-neutral-50/70 px-4 py-3">
+          <div className="control min-w-44 flex-1 sm:max-w-80">
             <Search size={14} strokeWidth={1.5} className="shrink-0 text-neutral-400" />
             <input
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Cari username, nama, atau role"
+              aria-label="Cari username, nama, atau role"
               className="control-input"
             />
+            {searchInput ? (
+              <button
+                type="button"
+                onClick={clearSearch}
+                aria-label="Bersihkan pencarian"
+                className="shrink-0 rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-700"
+              >
+                <X size={13} strokeWidth={1.75} />
+              </button>
+            ) : null}
           </div>
-          <span className="font-mono text-xs tabular-nums text-neutral-500">
-            {pagination.total.toLocaleString("id-ID")} pengguna
-          </span>
+
+          <div className="hidden lg:block">
+            <SearchableSelectFilter
+              label="Role"
+              options={roleOptions}
+              selected={roleId}
+              onChange={(next) => {
+                setRoleId(next);
+                setPage(1);
+              }}
+              searchPlaceholder="Cari role..."
+              allLabel="Semua role"
+            />
+          </div>
+
+          <MobileFilterTrigger
+            activeCount={roleId ? 1 : 0}
+            onOpen={() => setDrawerOpen(true)}
+          />
         </div>
+
+        <ActiveFilterChips
+          chips={chips}
+          onResetAll={resetAllFilters}
+          resultSummary={
+            loading ? "Memuat..." : `${pagination.total.toLocaleString("id-ID")} pengguna`
+          }
+        />
 
         {error ? (
           <div role="alert" className="border-b border-red-200 bg-red-50 px-5 py-3 text-sm text-red-700">
@@ -224,19 +347,14 @@ export function UsersView() {
             </thead>
             <tbody>
               {loading ? (
-                Array.from({ length: 6 }).map((_, index) => (
-                  <tr key={`skeleton-${index}`} className="border-b border-neutral-100">
-                    <td colSpan={6} className="px-4 py-3">
-                      <div className="h-3.5 rounded bg-neutral-100" />
-                    </td>
-                  </tr>
-                ))
+                <TableSkeletonRows colSpan={6} />
               ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-sm text-neutral-400">
-                    Tidak ada pengguna
-                  </td>
-                </tr>
+                <TableEmptyState
+                  colSpan={6}
+                  hasActiveFilters={activeFilterCount > 0}
+                  emptyTitle="Tidak ada pengguna."
+                  onResetFilters={resetAllFilters}
+                />
               ) : (
                 rows.map((row, index) => (
                   <tr
@@ -292,7 +410,7 @@ export function UsersView() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={page <= 1}
+              disabled={page <= 1 || loading}
               onClick={() => setPage((p) => p - 1)}
               className="btn btn-secondary btn-compact"
             >
@@ -301,7 +419,7 @@ export function UsersView() {
             </button>
             <button
               type="button"
-              disabled={page >= pagination.totalPages}
+              disabled={page >= pagination.totalPages || loading}
               onClick={() => setPage((p) => p + 1)}
               className="btn btn-secondary btn-compact"
             >
@@ -311,6 +429,30 @@ export function UsersView() {
           </div>
         </div>
       </div>
+
+      <FilterDrawer
+        open={drawerOpen}
+        title="Filter pengguna"
+        activeCount={activeFilterCount}
+        onClose={() => setDrawerOpen(false)}
+        onReset={resetAllFilters}
+      >
+        <div className="field">
+          <span className="field-label">Role</span>
+          <SearchableSelectFilter
+            label="Role"
+            options={roleOptions}
+            selected={roleId}
+            onChange={(next) => {
+              setRoleId(next);
+              setPage(1);
+            }}
+            searchPlaceholder="Cari role..."
+            allLabel="Semua role"
+            fullWidth
+          />
+        </div>
+      </FilterDrawer>
 
       <UserFormModal
         open={formOpen}

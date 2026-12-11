@@ -1,8 +1,11 @@
 "use client";
 
+import { useMemo } from "react";
+import { formatDateId, getCurrentMonth } from "@/lib/client/format/date";
 import { formatNumber } from "@/lib/client/format/number";
 import { ModuleHeader } from "@/components/dashboard/layout/ModuleHeader";
 import { MetricCard } from "@/components/dashboard/ui/MetricCard";
+import { ActiveFilterChips, type FilterChipItem } from "@/components/dashboard/filters/ActiveFilterChips";
 import { EfficiencyFilters } from "./EfficiencyFilters";
 import { EfficiencyTable } from "./EfficiencyTable";
 import { useEfficiencyReport } from "./useEfficiencyReport";
@@ -23,6 +26,41 @@ export function LhpEfficiencyView({
   const reportState = useEfficiencyReport({ entity, recap });
   const entityLabel = entity === "machine" ? "Mesin" : "Operator";
 
+  const chips = useMemo<FilterChipItem[]>(() => {
+    const items: FilterChipItem[] = [];
+    if (reportState.selection) {
+      if (reportState.detailSearch) {
+        items.push({
+          id: "detail-search",
+          label: "Tanggal",
+          value: reportState.detailSearch,
+          onRemove: reportState.clearDetailSearch,
+        });
+      }
+      return items;
+    }
+
+    if (reportState.isCustomPeriod) {
+      items.push({
+        id: "period",
+        label: recap ? "Bulan" : "Tanggal",
+        value: recap
+          ? reportState.month
+          : `${formatDateId(reportState.dateFrom)} – ${formatDateId(reportState.dateTo)}`,
+        onRemove: () => reportState.handleMonthChange(getCurrentMonth()),
+      });
+    }
+    if (reportState.search) {
+      items.push({
+        id: "search",
+        label: "Cari",
+        value: reportState.search,
+        onRemove: reportState.clearSearch,
+      });
+    }
+    return items;
+  }, [reportState, recap]);
+
   if (reportState.scope.forbidden) {
     return (
       <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -30,6 +68,8 @@ export function LhpEfficiencyView({
       </p>
     );
   }
+
+  const totalRows = reportState.report?.pagination.total ?? 0;
 
   return (
     <section className="flex min-w-0 flex-col gap-5">
@@ -60,6 +100,7 @@ export function LhpEfficiencyView({
         dateTo={reportState.dateTo}
         searchInput={reportState.searchInput}
         detailInput={reportState.detailInput}
+        activeFilterCount={reportState.activeFilterCount}
         invalidRange={reportState.invalidRange}
         loading={reportState.loading}
         exporting={reportState.exporting}
@@ -68,21 +109,14 @@ export function LhpEfficiencyView({
         onRecapChange={onRecapChange}
         onCloseDetail={reportState.closeDetail}
         onAreaChange={reportState.setArea}
-        onMonthChange={reportState.setMonth}
-        onDateFromChange={reportState.setDateFrom}
-        onDateToChange={reportState.setDateTo}
+        onMonthChange={reportState.handleMonthChange}
+        onDateFromChange={reportState.handleDateFromChange}
+        onDateToChange={reportState.handleDateToChange}
         onSearchInputChange={reportState.setSearchInput}
+        onClearSearch={reportState.clearSearch}
         onDetailInputChange={reportState.setDetailInput}
-        onApplyMainFilter={() => {
-          reportState.setSearch(reportState.searchInput);
-          reportState.setPage(1);
-          void reportState.load();
-        }}
-        onApplyDetailSearch={() => {
-          reportState.setDetailSearch(reportState.detailInput);
-          reportState.setPage(1);
-          void reportState.load();
-        }}
+        onClearDetailSearch={reportState.clearDetailSearch}
+        onResetAll={reportState.resetAllFilters}
         onResetPage={() => reportState.setPage(1)}
         onReload={() => void reportState.load()}
         onExport={reportState.handleExport}
@@ -108,6 +142,19 @@ export function LhpEfficiencyView({
         onPageChange={reportState.setPage}
         onPageSizeChange={reportState.setPageSize}
         onSelectEntity={reportState.openDetail}
+        chips={
+          <ActiveFilterChips
+            chips={chips}
+            onResetAll={reportState.resetAllFilters}
+            resultSummary={
+              reportState.loading
+                ? "Memuat..."
+                : `${totalRows.toLocaleString("id-ID")} baris ditemukan`
+            }
+          />
+        }
+        hasActiveFilters={reportState.activeFilterCount > 0}
+        onResetFilters={reportState.resetAllFilters}
       />
 
       {reportState.report && reportState.selection ? (

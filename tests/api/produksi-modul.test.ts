@@ -134,6 +134,20 @@ describe.each(MODULE_SLUGS)("produksi module %s", (slug) => {
     );
   });
 
+  it("GET list: forwards shift, hasReject, and productName filters to repo.listEntries", async () => {
+    const { list } = await routesFor(slug);
+    const res = await list.GET(
+      makeRequest(`/api/cs/produksi/${slug}?shift=2&hasReject=1&productName=IR&productName=OR`, {
+        token: tokenFor(admin),
+      }),
+    );
+    await expectCsOk(res, 200);
+    expect(vi.mocked(repo.listEntries)).toHaveBeenCalledWith(
+      expect.objectContaining({ slug }),
+      expect.objectContaining({ shift: 2, hasReject: true, productName: ["IR", "OR"] }),
+    );
+  });
+
   it("POST: 403 without the area create rule", async () => {
     const { list } = await routesFor(slug);
     const res = await list.POST(
